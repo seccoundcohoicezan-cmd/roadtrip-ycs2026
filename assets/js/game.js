@@ -147,11 +147,21 @@
   $('#dapat-bagi').addEventListener('click', () => bagikan(`Aku ikut kalahkan Raja Batu di YCS 2026 dan dapat kode undian ${$('#dapat-kode').textContent}! Ayo ikut, siapa tahu kamu yang bawa pulang HP:`));
   tampilKode();
 
+  // Alamat server YCS langsung (tanpa Vercel) untuk /api/monster. Domain lain (preview, lokal) tetap lewat /api.
+  const LANGSUNG = /^(roadtrip-ycs2026\.vercel\.app|ycs\.topstar\.id|[\w-]+\.stekom\.ac\.id)$/.test(location.hostname) ? 'https://ycs-data.169-58-232-156.sslip.io/api/monster' : '';
+  let lobiLangsung = LANGSUNG;
+  const ambilMonster = async () => {
+    const q = uji ? '?uji=' + encodeURIComponent(uji) : '';
+    if (lobiLangsung) { try { return await (await fetch(lobiLangsung + q, { cache: 'no-store' })).json(); } catch (e) { lobiLangsung = ''; } }
+    return (await fetch('/api/monster' + q, { cache: 'no-store' })).json();
+  };
   let monApi = null;
   if (window.YCSMonster) {
     try {
       monApi = window.YCSMonster.pasang({
         stage, festApi, now, endpoint: '/api/monster',
+        // Tap, login & status langsung ke server YCS (hemat kuota Vercel); hanya di domain yang diizinkan CORS server.
+        endpointLangsung: LANGSUNG,
         identitas: () => baca('ycs_identitas'),
         saya: () => saya,
         bolehTap: () => !!saya,
@@ -267,8 +277,11 @@
   let target = 0;
   async function muatStatus() {
     try {
+      // Saat bertanding, arena (monster.js) sudah memegang status terbaru dari respons tap & pemantauannya sendiri,
+      // jadi lobi tidak perlu meminta /api/monster lagi (dulu: 2 pemantau terpisah per HP).
+      const sa = monApi && monApi.status;
       const [m, c] = await Promise.all([
-        fetch('/api/monster' + (uji ? '?uji=' + encodeURIComponent(uji) : ''), { cache: 'no-store' }).then((r) => r.json()),
+        sa && sa.fase === 'tanding' ? Promise.resolve(sa) : ambilMonster(),
         cfg ? Promise.resolve(cfg) : fetch('/api/config').then((r) => r.json()),
       ]);
       stMon = m; cfg = c;
@@ -319,7 +332,14 @@
   }
   setInterval(tik, 1000);
   muatStatus();
-  setInterval(() => { if (!document.hidden) muatStatus(); }, 5000);
+  // Lobi: cek status tiap 15 dtk (dulu 5 dtk = 720 request/jam per HP yang membuka /game/). Mendekati jadwal (≤ 2 menit)
+  // dan saat bertanding tetap tiap 5 dtk; saat bertanding status diambil dari arena tanpa request baru.
+  let cekTerakhir = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    const dekat = (target && target - now() < 120000) || (stMon && stMon.fase === 'tanding');
+    if (dekat || Date.now() - cekTerakhir >= 15000) { cekTerakhir = Date.now(); muatStatus(); }
+  }, 5000);
   // Ingatkan: Google Kalender langsung / notifikasi Chrome / .ics (assets/js/pengingat.js)
   const PG = window.YCSPengingat;
   if (PG) PG.atur({ toast });
