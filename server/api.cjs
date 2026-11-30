@@ -6,6 +6,7 @@ const {buatDuta} = require('./duta.cjs');
 const {buatDummy} = require('./dummy.cjs');
 const {buatPlaza} = require('./plaza.cjs');
 const {buatGambar} = require('./gambar.cjs');
+const {buatPopupTampil} = require('./popup-tampil.cjs');
 
 // Kode galat → status HTTP (galat lain → 422).
 const STATUS = {kata_ditolak: 422, nama_ditolak: 422, validation: 400, sesi_habis: 401, sandi_salah: 401, terlalu_banyak: 429, rate_limit: 429, busy: 503, server: 502, save_failed: 502, connection: 502};
@@ -32,12 +33,13 @@ const CACHE = {
 const ipHash = (ip) => (ip ? crypto.createHash('sha256').update((process.env.YCS_IP_SALT || 'ycs2026-salt') + ip).digest('base64url').slice(0, 32) : '');
 const opsional = (v, max, re) => v === undefined || v === '' || (typeof v === 'string' && v.length <= max && (!re || re.test(v)));
 
-function buatApi(data) {
+function buatApi(data, o = {}) {
   const app = () => data.app;
   const duta = buatDuta(app, {state: () => data.monster.state, ubah: () => data.tandai()});
   const dummy = buatDummy({state: () => data.monster.state, ubah: () => data.tandai()});
   const plaza = buatPlaza();
   const gambar = buatGambar(data.dataDir);
+  const popupTampil = buatPopupTampil({config: () => app().get('config'), gambar, ambil: o.ambilGambar});
   const nAsli = () => { try { const d = app().get('kata'); return d && d.ok ? d.total || 0 : 0; } catch (e) { return 0; } };
   const kataDiblokir = (k) => { try { return !!app().ctx.kataDiblokir_(k, app().ctx.bacaPengaturan_()); } catch (e) { return false; } };
   const jawab = (body, cache = CACHE.tidak, kode, header) => ({kode: kode || (body.ok ? 200 : (STATUS[body.error] || 422)), body, cache, header});
@@ -139,6 +141,7 @@ function buatApi(data) {
       const tepat = url.searchParams.get('v') === g.v;
       return {kode: 200, mentah: g.buf, cache: tepat ? 'public, max-age=31536000, immutable' : 'public, max-age=0, s-maxage=30', header: {'Content-Type': g.mime}};
     }},
+    'GET popup-tampil': {fn: (p, ip, url) => popupTampil(p, ip, url)},
     'GET now': {fn: () => jawab({ok: true, now: Date.now()})},
     'GET stats': {fn: () => { const d = baca('stats'); return d.ok === true ? jawab(d, CACHE.stats) : jawab({ok: false, error: 'connection'}); }},
     'GET reveal': {fn: reveal},
