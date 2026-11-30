@@ -107,3 +107,57 @@ test('gambar pop-up: unggah lewat admin-primer, dilayani biner dengan cache sesu
   assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {popup_aktif: 'YA', popup_gambar: ok.body.url}}).ok, true);
   assert.equal(app.get('config').popup.gambar, ok.body.url);
 });
+
+test('popup-tampil: alamat tetap gambar pop-up (LCP) — Drive diambil sekali & disimpan, mati → 404', async () => {
+  const {buatPopupTampil} = require('../server/popup-tampil.cjs');
+  const ID = 'https://lh3.googleusercontent.com/d/1Zaean0Wv85UW2H6keEcFoYON3suwhui9';
+  let cfg = {ok: true, popup: {aktif: true, gambar: ID + '=w800-rw'}};
+  let t = 1000;
+  const diminta = [];
+  let gagal = false;
+  const ambil = async (u) => {
+    diminta.push(u);
+    if (gagal) throw new Error('jaringan');
+    return {ok: true, headers: new Map([['content-type', 'image/webp']]), arrayBuffer: async () => new TextEncoder().encode('webp:' + u).buffer};
+  };
+  const unggahan = {ambil: () => ({v: 'abc', mime: 'image/png', buf: Buffer.from('png')})};
+  const fn = buatPopupTampil({config: () => cfg, gambar: unggahan, ambil, jam: () => t});
+
+  const [a, b] = await Promise.all([fn(null, '', url('popup-tampil?w=640')), fn(null, '', url('popup-tampil?w=640'))]);
+  assert.equal(a.kode, 200); assert.equal(a.header['Content-Type'], 'image/webp');
+  assert.equal(a.mentah.toString(), 'webp:' + ID + '=w640-rw');
+  assert.match(a.cache, /max-age=60/);
+  assert.equal(b.mentah.toString(), a.mentah.toString());
+  assert.deepEqual(diminta, [ID + '=w640-rw']); // dua permintaan bersamaan → satu unduhan
+
+  const besar = await fn(null, '', url('popup-tampil?w=9999')); // lebar tak dikenal → 800
+  assert.equal(besar.mentah.toString(), 'webp:' + ID + '=w800-rw');
+
+  // Drive gagal setelah kedaluwarsa → salinan lama tetap dilayani
+  t += 11 * 60 * 1000; gagal = true;
+  const lama = await fn(null, '', url('popup-tampil?w=640'));
+  assert.equal(lama.kode, 200); assert.equal(lama.mentah.toString(), a.mentah.toString());
+
+  cfg = {ok: true, popup: {aktif: true, gambar: '/api/popup-gambar?v=abc'}};
+  const u = await fn(null, '', url('popup-tampil?w=640'));
+  assert.equal(u.kode, 200); assert.equal(u.header['Content-Type'], 'image/png');
+
+  cfg = {ok: true, popup: {aktif: true, gambar: 'https://contoh.id/a.webp'}};
+  const r = await fn(null, '', url('popup-tampil'));
+  assert.equal(r.kode, 302); assert.equal(r.header.Location, 'https://contoh.id/a.webp');
+
+  cfg = {ok: true, popup: {aktif: false}};
+  assert.equal((await fn(null, '', url('popup-tampil'))).kode, 404);
+  cfg = {ok: true, popup: {aktif: true, gambar: 'javascript:alert(1)'}};
+  assert.equal((await fn(null, '', url('popup-tampil'))).kode, 404);
+
+  // Drive gagal tanpa salinan → 502 (img onerror menyembunyikan gambar, pop-up tetap tampil)
+  cfg = {ok: true, popup: {aktif: true, gambar: 'https://lh3.googleusercontent.com/d/2Zaean0Wv85UW2H6keEcFoYON3suwhui9=w800-rw'}};
+  assert.equal((await fn(null, '', url('popup-tampil'))).kode, 502);
+});
+
+test('popup-tampil terdaftar di rute API & mengikuti pengaturan admin', async () => {
+  const {rute} = siapkan();
+  const j = await rute['GET popup-tampil'].fn(null, '', url('popup-tampil?w=640'));
+  assert.equal(j.kode, 404); // pop-up bawaan mati
+});

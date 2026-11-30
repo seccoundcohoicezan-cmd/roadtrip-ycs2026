@@ -23,6 +23,7 @@ Formulir mengirim `requestId` (UUID) agar kiriman ulang tidak tercatat dua kali.
 | `GET /api/config` | 30 dtk | pengaturan publik: `pengumuman`, `fase` (`pra`/`pasca`), `live[]`, `linkLive`, `klaim`, `survei`, `dana`, `event`, `saluran`, `acara`, `popup`, `monster` |
 | `GET /api/now` | — | `{now}` jam server (ms) untuk hitung mundur |
 | `GET /api/popup-gambar?v=` | 1 tahun bila `v` cocok | gambar pop-up hasil unggah admin (biner JPEG/PNG/WebP); 404 bila belum ada |
+| `GET /api/popup-tampil?w=640\|800` | 60 dtk (browser & CDN) | gambar pop-up yang sedang aktif di alamat tetap (dipreload `<head>` beranda untuk LCP). Unggahan admin dilayani langsung, gambar Google Drive diambil server & disimpan di memori 10 menit, URL https lain → 302; 404 bila pop-up mati/tanpa gambar |
 | `GET /api/stats` | 120 dtk | `road {current, target}`, leaderboard `provinsi[]`, `kota[]` |
 | `GET /api/reveal` | 5 mnt | `finalis[]` setelah `waktu_pengumuman`; sebelum itu 425 |
 | `GET /api/kata` | 60 dtk | awan kata `kata[[kata, n]]`, warga festival `orang[[nama, kata, provinsi, karakter]]`, `total` |

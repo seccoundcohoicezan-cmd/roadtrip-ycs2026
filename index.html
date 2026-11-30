@@ -17,9 +17,62 @@
   <meta property="og:url" content="https://events.stekom.ac.id/ycs2026">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="preload" as="image" href="assets/img/bali/bg-uludanu2-m.webp" media="(max-width: 47.99rem)">
-  <link rel="preload" as="image" href="assets/img/bali/bg-uludanu2-1440.webp" media="(min-width: 48rem)">
-  <link rel="preload" as="image" href="assets/img/ycs-delegasi-danau-800.webp" imagesrcset="assets/img/ycs-delegasi-danau-480.webp 480w, assets/img/ycs-delegasi-danau-800.webp 800w, assets/img/ycs-delegasi-danau-1600.webp 1600w" imagesizes="(min-width: 64rem) 34rem, 90vw">
+  <!-- Preload hanya gambar slide 1, persis sama dengan srcset/sizes <img> hero agar tidak mengunduh dua berkas.
+       (Dulu HP mem-preload bg-uludanu2-m.webp 88 KB yang tidak dipakai + foto slide 2 → rebutan bandwidth dengan LCP.) -->
+  <link rel="preload" as="image" href="assets/img/bali/bg-uludanu2-800.webp" imagesrcset="assets/img/bali/bg-uludanu2-800.webp 800w, assets/img/bali/bg-uludanu2-1440.webp 1440w" imagesizes="(min-width: 64rem) 100vw, 94vw" fetchpriority="high">
+  <script>
+    // Gambar pop-up adalah LCP di HP. Server melayaninya di alamat tetap /api/popup-tampil (domain sendiri), jadi
+    // kunjungan pertama bisa langsung mem-preload-nya di sini, sebelum gladi.js & stylesheet, tanpa menunggu /api/config.
+    (function () {
+      try {
+        var q = location.search;
+        if (/[?&]gladi=/.test(q) || sessionStorage.getItem('gladi:kode')) return; // mode gladi memakai pop-up tiruan
+        if (localStorage.getItem('ycs_popup_data')) return; // pernah melihat pop-up → diputuskan setelah gladi.js (di bawah)
+        var l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';
+        l.href = '/api/popup-tampil?w=' + (matchMedia('(max-width: 30rem)').matches ? 640 : 800);
+        document.head.appendChild(l);
+      } catch (e) {}
+    })();
+  </script>
+  <script src="assets/js/gladi.js"></script>
+  <script>
+    // /api/config diambil di sini — sebelum stylesheet (skrip inline menunggu CSS) dan setelah gladi.js (mode gladi tetap
+    // membungkus fetch). Pop-up & skrip utama memakai ulang hasilnya lewat window.YCS_POP, jadi tidak ada permintaan ganda.
+    (function () {
+      var langsung = function (u) {
+        var m = /^https:\/\/(?:(?:drive|docs)\.google\.com\/(?:file\/d\/([\w-]{20,})|(?:open|uc|thumbnail)\?(?:.*&)?id=([\w-]{20,}))|lh3\.googleusercontent\.com\/d\/([\w-]{20,})(?:=[\w-]*)?$)/.exec(String(u || '').trim());
+        return m ? 'https://lh3.googleusercontent.com/d/' + (m[1] || m[2] || m[3]) + '=w800-rw' : (u || '');
+      };
+      // Pop-up selebar layar HP (≤ 412 px CSS): 640 px cukup tajam & ±35% lebih ringan dari 800 px.
+      var tetap = '/api/popup-tampil?w=' + (window.matchMedia && matchMedia('(max-width: 30rem)').matches ? 640 : 800);
+      // Mode gladi memakai pop-up tiruan → pakai URL gambarnya langsung, bukan gambar pop-up asli dari server.
+      var tampil = function (u) { return window.YCS_GLADI || !u ? u : tetap; };
+      var kunci = function (d) { return [d.judul, d.teks, d.link, langsung(d.gambar)].join('|'); };
+      var sudah = {};
+      try { sudah[tetap] = !window.YCS_GLADI && !localStorage.getItem('ycs_popup_data'); } catch (e) {} // sudah di-preload skrip di atas
+      var muat = function (d) {
+        try {
+          if (!d || !d.aktif || !d.gambar || localStorage.getItem('ycs_popup') === kunci(d)) return;
+          var u = tampil(langsung(d.gambar));
+          if (sudah[u]) return;
+          sudah[u] = 1;
+          var l = document.createElement('link');
+          l.rel = 'preload'; l.as = 'image'; l.href = u; l.fetchPriority = 'high';
+          document.head.appendChild(l);
+        } catch (e) {}
+      };
+      try { muat(JSON.parse(localStorage.getItem('ycs_popup_data') || 'null')); } catch (e) {}
+      var config = null;
+      try {
+        config = fetch('/api/config', { headers: { Accept: 'application/json' }, cache: 'no-cache' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (d && d.ok) muat(d.popup); return d; });
+        config.catch(function () {});
+      } catch (e) { config = null; }
+      window.YCS_POP = { langsung: langsung, tampil: tampil, config: config };
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
@@ -1270,11 +1323,90 @@
     }
   </style>
   <link rel="stylesheet" href="assets/css/komponen.css">
-  <script src="assets/js/gladi.js"></script>
 </head>
 
 <body>
   <a class="skip-link" href="#konten">Langsung ke konten utama</a>
+
+  <!-- ========== Pop-up informasi (diatur admin) ========== -->
+  <dialog class="info-pop" id="info-pop" aria-labelledby="info-pop-title">
+    <a id="info-pop-img-link" href="#" tabindex="-1" aria-hidden="true"><img class="info-pop__img" id="info-pop-img" alt="" width="800" height="450" decoding="async" fetchpriority="high" hidden></a>
+    <div class="info-pop__body">
+      <span class="info-pop__badge">Info YCS</span>
+      <h2 id="info-pop-title"></h2>
+      <p id="info-pop-text"></p>
+      <div class="info-pop__actions">
+        <a class="btn btn--cta" id="info-pop-cta" href="#">Lihat</a>
+        <button class="btn btn--ghost" type="button" data-pop-close>Nanti saja</button>
+      </div>
+    </div>
+    <button class="icon-btn info-pop__close" type="button" data-pop-close aria-label="Tutup informasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </dialog>
+
+  <script>
+  // Pop-up informasi. Markup + skripnya sengaja di awal <body>, bukan di akhir halaman: gambar pop-up adalah LCP di HP,
+  // jadi pop-up harus bisa tampil tanpa menunggu seluruh konten, pengingat.js, festival.js, dan skrip utama.
+  (() => {
+    'use strict';
+    const $ = (s, el = document) => el.querySelector(s);
+    const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+    const YCS_POP = window.YCS_POP || {};
+    // Muncul sekali per isi pop-up; bila panitia mengubah isinya, pop-up tampil lagi.
+    const pop = $('#info-pop');
+    // Tampil langsung: data pop-up terakhir disimpan di perangkat, jadi kunjungan berikutnya tidak menunggu /api/config.
+    // Saat config tiba, pop-up diperbarui atau ditutup bila panitia mematikannya.
+    let popKunci = '';
+    const kunciPop = (d) => [d.judul, d.teks, d.link, d.gambar].join('|');
+    const popSah = (d) => !!(d && d.aktif && (d.judul || d.teks || d.gambar));
+    // YCS_POP.langsung (di <head>) = gambarLangsung_ di Code.gs, untuk config lama dari cache CDN / perangkat yang masih berisi link berbagi Drive.
+    const gambarLangsung = (u) => (YCS_POP.langsung ? YCS_POP.langsung(u) : (u || ''));
+    // Alamat yang benar-benar diunduh (/api/popup-tampil, HP 640 px). Sama persis dengan preload di <head> agar tidak diunduh dua kali.
+    const gambarTampil = (u) => (YCS_POP.tampil ? YCS_POP.tampil(u) : u);
+    function tampilPopup(d) {
+      if (!popSah(d) || !pop.showModal) return;
+      d = {...d, gambar: gambarLangsung(d.gambar)};
+      const kunci = kunciPop(d);
+      try { if (localStorage.getItem('ycs_popup') === kunci) return; } catch (e) {}
+      if (pop.open && popKunci === kunci) return;
+      popKunci = kunci;
+      const luar = /^https?:/i.test(d.link || '');
+      const link = d.link || '#';
+      $('#info-pop-title').textContent = d.judul || '';
+      $('#info-pop-title').hidden = !d.judul;
+      $('#info-pop-text').textContent = d.teks || '';
+      $('#info-pop-text').hidden = !d.teks;
+      if (d.judul) pop.setAttribute('aria-labelledby', 'info-pop-title'); else { pop.removeAttribute('aria-labelledby'); pop.setAttribute('aria-label', 'Info YCS'); }
+      const cta = $('#info-pop-cta');
+      cta.textContent = d.tombol || 'Lihat selengkapnya';
+      cta.hidden = !d.link;
+      [cta, $('#info-pop-img-link')].forEach((a) => { a.href = link; if (luar) { a.target = '_blank'; a.rel = 'noopener'; } });
+      const img = $('#info-pop-img');
+      img.hidden = !d.gambar;
+      const src = d.gambar && gambarTampil(d.gambar);
+      // /api/popup-tampil gagal (mis. server belum diperbarui) → coba URL gambar langsung; gagal juga (mis. file Drive
+      // belum dibagikan publik) → pop-up tetap tampil tanpa gambar.
+      img.onerror = () => { if (src !== d.gambar && img.getAttribute('src') !== d.gambar) img.src = d.gambar; else img.hidden = true; };
+      if (src) { if (img.getAttribute('src') !== src) img.src = src; } else img.removeAttribute('src');
+      if (!pop.open && !document.querySelector('dialog[open]')) pop.showModal();
+    }
+    let popSimpan = null;
+    try { popSimpan = JSON.parse(localStorage.getItem('ycs_popup_data') || 'null'); } catch (e) {}
+    if (popSimpan) tampilPopup(popSimpan);
+    const cfgP = YCS_POP.config || fetch('/api/config', { headers: { Accept: 'application/json' }, cache: 'no-cache' }).then((r) => r.json());
+    cfgP.then((cfg) => {
+      if (!cfg || !cfg.ok) return; // config gagal dimuat → biarkan pop-up tersimpan
+      const d = cfg.popup;
+      try { if (popSah(d)) localStorage.setItem('ycs_popup_data', JSON.stringify(d)); else localStorage.removeItem('ycs_popup_data'); } catch (e) {}
+      if (!popSah(d)) { if (pop.open) pop.close(); return; }
+      tampilPopup(d);
+    }).catch(() => {});
+    const tutupPopup = () => { try { localStorage.setItem('ycs_popup', popKunci); } catch (e) {} pop.close(); };
+    $$('[data-pop-close]', pop).forEach((b) => b.addEventListener('click', tutupPopup));
+    [$('#info-pop-cta'), $('#info-pop-img-link')].forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem('ycs_popup', popKunci); } catch (e) {} pop.close(); }));
+    pop.addEventListener('cancel', () => { try { localStorage.setItem('ycs_popup', popKunci); } catch (e) {} });
+    pop.addEventListener('click', (e) => { if (e.target === pop) tutupPopup(); });
+  })();
+  </script>
 
   <!-- SVG sprite ikon -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -1958,7 +2090,7 @@
           <li class="stat"><strong>Gratis</strong><span>seluruh biaya delegasi ditanggung</span></li>
         </ul>
         <ul class="trip-grid" aria-label="Foto perjalanan">
-          <li><figure class="trip-photo"><img src="assets/img/ycs-rombongan-banner-800.webp" srcset="assets/img/ycs-rombongan-banner-480.webp 480w, assets/img/ycs-rombongan-banner-800.webp 800w, assets/img/ycs-rombongan-banner-1600.webp 1600w" sizes="(min-width: 72rem) 36rem, (min-width: 48rem) 50vw, 78vw" width="1600" height="1066" alt="Rombongan Duta Teladan STEKOM berfoto bersama spanduk program di taman air Bali" decoding="async"><figcaption>Foto bersama satu rombongan</figcaption></figure></li>
+          <li><figure class="trip-photo"><img src="assets/img/ycs-rombongan-banner-800.webp" srcset="assets/img/ycs-rombongan-banner-480.webp 480w, assets/img/ycs-rombongan-banner-800.webp 800w, assets/img/ycs-rombongan-banner-1600.webp 1600w" sizes="(min-width: 72rem) 36rem, (min-width: 48rem) 50vw, 78vw" width="1600" height="1066" alt="Rombongan Duta Teladan STEKOM berfoto bersama spanduk program di taman air Bali" loading="lazy" decoding="async"><figcaption>Foto bersama satu rombongan</figcaption></figure></li>
           <li><figure class="trip-photo"><img src="assets/img/ycs-kayak-800.webp" srcset="assets/img/ycs-kayak-480.webp 480w, assets/img/ycs-kayak-800.webp 800w, assets/img/ycs-kayak-1600.webp 1600w" sizes="(min-width: 72rem) 17rem, (min-width: 48rem) 25vw, 78vw" width="1600" height="1066" alt="Tiga pelajar mendayung kayak di teluk dengan kapal layar di belakang" loading="lazy" decoding="async"><figcaption>Kayak di teluk</figcaption></figure></li>
           <li><figure class="trip-photo"><img src="assets/img/ycs-busana-bali-800.webp" srcset="assets/img/ycs-busana-bali-480.webp 480w, assets/img/ycs-busana-bali-800.webp 800w, assets/img/ycs-busana-bali-1600.webp 1600w" sizes="(min-width: 72rem) 17rem, (min-width: 48rem) 25vw, 78vw" width="1600" height="1066" alt="Tiga pelajar berbusana adat Bali di tangga pura" loading="lazy" decoding="async"><figcaption>Belajar budaya Bali</figcaption></figure></li>
           <li><figure class="trip-photo"><img src="assets/img/ycs-squad-danau-800.webp" srcset="assets/img/ycs-squad-danau-480.webp 480w, assets/img/ycs-squad-danau-800.webp 800w, assets/img/ycs-squad-danau-1600.webp 1600w" sizes="(min-width: 72rem) 17rem, (min-width: 48rem) 25vw, 78vw" width="1600" height="1066" alt="Empat pelajar putri berpose di dermaga tepi danau" loading="lazy" decoding="async"><figcaption>Teman baru se-Indonesia</figcaption></figure></li>
@@ -2198,20 +2330,6 @@
       <a class="icon-btn" href="https://www.tiktok.com/@universitasstekom" target="_blank" rel="noopener" aria-label="TikTok (tab baru)"><svg aria-hidden="true"><use href="#i-tiktok"/></svg></a>
       <a class="icon-btn" href="https://www.youtube.com/@universitasstekom" target="_blank" rel="noopener" aria-label="YouTube (tab baru)"><svg aria-hidden="true"><use href="#i-youtube"/></svg></a>
     </div>
-  </dialog>
-
-  <dialog class="info-pop" id="info-pop" aria-labelledby="info-pop-title">
-    <a id="info-pop-img-link" href="#" tabindex="-1" aria-hidden="true"><img class="info-pop__img" id="info-pop-img" alt="" width="800" height="450" decoding="async" fetchpriority="high" hidden></a>
-    <div class="info-pop__body">
-      <span class="info-pop__badge">Info YCS</span>
-      <h2 id="info-pop-title"></h2>
-      <p id="info-pop-text"></p>
-      <div class="info-pop__actions">
-        <a class="btn btn--cta" id="info-pop-cta" href="#">Lihat</a>
-        <button class="btn btn--ghost" type="button" data-pop-close>Nanti saja</button>
-      </div>
-    </div>
-    <button class="icon-btn info-pop__close" type="button" data-pop-close aria-label="Tutup informasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg></button>
   </dialog>
 
   <dialog class="sheet kode-dialog" id="kode-dialog" aria-labelledby="kode-title">
@@ -2454,9 +2572,10 @@
       } catch (e) { /* pakai jam perangkat */ }
     })();
     let cfg = null;
-    const ambilConfig = () => fetch(CONFIG.configEndpoint, { headers: { Accept: 'application/json' }, cache: 'no-cache' })
-      .then((r) => r.json()).then((d) => { if (d && d.ok) cfg = d; return cfg; }).catch(() => cfg);
-    const cfgAwal = ambilConfig(); // satu permintaan awal, dipakai bersama (fase, pop-up, orb)
+    const ambilConfig = (awal) => (awal || fetch(CONFIG.configEndpoint, { headers: { Accept: 'application/json' }, cache: 'no-cache' }).then((r) => r.json()))
+      .then((d) => { if (d && d.ok) cfg = d; return cfg; }).catch(() => cfg);
+    // Permintaan awal sudah dimulai di <head> (YCS_POP.config) agar gambar pop-up (LCP) tidak menunggu skrip ini.
+    const cfgAwal = ambilConfig(window.YCS_POP && window.YCS_POP.config); // dipakai bersama (fase, pop-up, orb)
 
     const fmtTgl = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
     const fmtTglPendek = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
@@ -3682,55 +3801,6 @@
       if (/\d/.test(road)) $('#lain-road-sub').textContent = `${road.trim()} / ${roadT.trim()} dukungan`;
     }
 
-    /* ---------- Pop-up informasi ---------- */
-    // Muncul sekali per isi pop-up; bila panitia mengubah isinya, pop-up tampil lagi.
-    const pop = $('#info-pop');
-    // Tampil langsung: data pop-up terakhir disimpan di perangkat, jadi kunjungan berikutnya tidak menunggu /api/config.
-    // Saat config tiba, pop-up diperbarui atau ditutup bila panitia mematikannya.
-    let popKunci = '';
-    const kunciPop = (d) => [d.judul, d.teks, d.link, d.gambar].join('|');
-    const popSah = (d) => !!(d && d.aktif && (d.judul || d.teks || d.gambar));
-    // Sama dengan gambarLangsung_ di Code.gs, untuk config lama dari cache CDN / perangkat yang masih berisi link berbagi Drive.
-    const gambarLangsung = (u) => { const m = /^https:\/\/(?:(?:drive|docs)\.google\.com\/(?:file\/d\/([\w-]{20,})|(?:open|uc|thumbnail)\?(?:.*&)?id=([\w-]{20,}))|lh3\.googleusercontent\.com\/d\/([\w-]{20,})(?:=[\w-]*)?$)/.exec(String(u || '').trim()); return m ? 'https://lh3.googleusercontent.com/d/' + (m[1] || m[2] || m[3]) + '=w800-rw' : (u || ''); };
-    function tampilPopup(d) {
-      if (!popSah(d) || !pop.showModal) return;
-      d = {...d, gambar: gambarLangsung(d.gambar)};
-      const kunci = kunciPop(d);
-      try { if (localStorage.getItem('ycs_popup') === kunci) return; } catch (e) {}
-      if (pop.open && popKunci === kunci) return;
-      popKunci = kunci;
-      const luar = /^https?:/i.test(d.link || '');
-      const link = d.link || '#';
-      $('#info-pop-title').textContent = d.judul || '';
-      $('#info-pop-title').hidden = !d.judul;
-      $('#info-pop-text').textContent = d.teks || '';
-      $('#info-pop-text').hidden = !d.teks;
-      if (d.judul) pop.setAttribute('aria-labelledby', 'info-pop-title'); else { pop.removeAttribute('aria-labelledby'); pop.setAttribute('aria-label', 'Info YCS'); }
-      const cta = $('#info-pop-cta');
-      cta.textContent = d.tombol || 'Lihat selengkapnya';
-      cta.hidden = !d.link;
-      [cta, $('#info-pop-img-link')].forEach((a) => { a.href = link; if (luar) { a.target = '_blank'; a.rel = 'noopener'; } });
-      const img = $('#info-pop-img');
-      img.hidden = !d.gambar;
-      img.onerror = () => { img.hidden = true; }; // gambar gagal dimuat (mis. file Drive belum dibagikan publik) → pop-up tetap tampil tanpa gambar
-      if (d.gambar) { if (img.getAttribute('src') !== d.gambar) img.src = d.gambar; } else img.removeAttribute('src');
-      if (!pop.open && !document.querySelector('dialog[open]')) pop.showModal();
-    }
-    let popSimpan = null;
-    try { popSimpan = JSON.parse(localStorage.getItem('ycs_popup_data') || 'null'); } catch (e) {}
-    if (popSimpan) tampilPopup(popSimpan);
-    cfgAwal.then(() => {
-      if (!cfg) return; // config gagal dimuat → biarkan pop-up tersimpan
-      const d = cfg.popup;
-      try { if (popSah(d)) localStorage.setItem('ycs_popup_data', JSON.stringify(d)); else localStorage.removeItem('ycs_popup_data'); } catch (e) {}
-      if (!popSah(d)) { if (pop.open) pop.close(); return; }
-      tampilPopup(d);
-    });
-    const tutupPopup = () => { try { localStorage.setItem('ycs_popup', popKunci); } catch (e) {} pop.close(); };
-    $$('[data-pop-close]', pop).forEach((b) => b.addEventListener('click', tutupPopup));
-    [$('#info-pop-cta'), $('#info-pop-img-link')].forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem('ycs_popup', popKunci); } catch (e) {} pop.close(); }));
-    pop.addEventListener('cancel', () => { try { localStorage.setItem('ycs_popup', popKunci); } catch (e) {} });
-    pop.addEventListener('click', (e) => { if (e.target === pop) tutupPopup(); });
     Promise.all([cfgAwal, offsetReady]).then(() => { syncOrb(); setInterval(syncOrb, 30000); });
   })();
   </script>
