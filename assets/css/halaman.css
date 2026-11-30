@@ -25,6 +25,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .p-header__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 4rem; }
 .p-brand { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--white); text-decoration: none; min-height: 44px; }
 .p-brand svg { width: 2.25rem; height: 2.25rem; flex: none; }
+.p-brand__img { display: block; flex: none; width: auto; height: 2.5rem; filter: drop-shadow(0 0 .3rem rgb(255 255 255 / .35)); }
 .p-brand strong { display: block; font-size: .9375rem; line-height: 1.1; }
 .p-brand span span { display: block; font-size: .75rem; color: var(--sun-400); font-weight: 700; letter-spacing: .06em; }
 .p-header__tools { display: flex; align-items: center; gap: var(--space-2); }
