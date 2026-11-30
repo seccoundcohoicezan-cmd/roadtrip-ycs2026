@@ -1267,6 +1267,7 @@
     }
     function ketuk(ev) {
       if (!st || st.fase !== 'tanding') return;
+      if (ev && ev.isTrusted === false) return; // tap palsu dari skrip (dispatchEvent) tidak dihitung
       if (ev.type === 'keydown') ev.preventDefault();
       if (!bolehTap()) { opsi.saatTerkunci && opsi.saatTerkunci(); return; }
       if (blokir) { tampilkan(true); return; }
@@ -1323,7 +1324,7 @@
       if (!masukJalan) masukJalan = (async () => {
         const idt = (opsi.identitas && opsi.identitas()) || {};
         if (!idt.email && !idt.wa && !uji) { blokir = { error: 'tanpa_identitas' }; throw new Error('tanpa_identitas'); }
-        const d = await minta({ aksi: 'masuk', perangkat: idPerangkat(), fp: await sidik(), email: idt.email || '', wa: idt.wa || '', uji });
+        const d = await minta({ aksi: 'masuk', perangkat: idPerangkat(), fp: await sidik(), wd: navigator.webdriver === true, email: idt.email || '', wa: idt.wa || '', uji });
         if (!d.ok) {
           if (PESAN_BLOKIR[d.error]) { blokir = d; antre.n = 0; antre.kirim = null; simpan(KUNCI_ANTRE, antre); if (st) tampilkan(true); }
           throw new Error(d.error || 'masuk');
@@ -1356,6 +1357,11 @@
         if (!d.ok) {
           if (d.error === 'sesi_habis') { token = null; simpan(KUNCI_TOKEN, null); }
           throw new Error(d.error);
+        }
+        if (d.diskualifikasi) { // ditandai curang & didiskualifikasi panitia: tap tidak dihitung lagi di event ini
+          antre.kirim = null; antre.n = 0; simpan(KUNCI_ANTRE, antre);
+          tampilAjak('Kontribusimu di event ini dihentikan panitia karena terdeteksi kecurangan. Hubungi panitia bila ini keliru.', 6000);
+          terapkan(d.status); return;
         }
         const sisa = d.dup || d.buang ? 0 : antre.kirim.n - d.terima; // kelebihan karena batas kecepatan diantrekan lagi
         antre.kirim = null;

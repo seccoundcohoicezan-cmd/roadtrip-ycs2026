@@ -1,7 +1,9 @@
 // Mesin "Lawan Monster" di server data (satu proses Node → setiap operasi atomik tanpa Redis).
 // - jadwal(): event dari pemicu admin, memakai jam server.
 // - masuk(): 1 perangkat = 1 peserta festival (email terdaftar di Satu Kata), ikatan permanen sampai admin melepasnya.
-// - tap(): batas 10 tap/detik (token bucket, burst 30), seq anti-duplikat, poin dari level, naik level/kalah.
+// - tap(): batas 10 tap/detik (token bucket, burst 30) + batas tap per menit, seq anti-duplikat, poin dari level, naik level/kalah.
+// - anti-curang: pemain yang terus menabrak batas per menit (pola bot), perangkat otomasi (webdriver), atau satu perangkat
+//   untuk banyak email ditandai "curiga" → tidak ikut hadiah Top; admin bisa memulihkan atau mendiskualifikasi (tiket & Top batal).
 // - tiket: tiap peserta yang berkontribusi mendapat 1 tiket per event → tab "Tiket Monster" (diteruskan ke Sheet).
 // - spin(): undian tiket saat live, acak di server (crypto), pemenang dicatat.
 const crypto = require('node:crypto');
@@ -120,6 +122,19 @@ function buatMonster(app, opsi = {}) {
     if (!st.events[id]) st.events[id] = {lvl: 1, tenaga: 0, total: 0, kalah: 0, naik: 0, u: {}, tiket: {}, n: 0, final: false, nyawa: 100, jurusKe: 0, totalJurus: 0, monsterMenang: 0, jurusInfo: null};
     return st.events[id];
   }
+  /* ---------- Anti-curang ---------- */
+  const LANGGAR_BOT = 3; // menit berbeda yang menabrak batas per menit → pola bot
+  const ALASAN = {pola_bot: 'tap terus-menerus di batas maksimum (pola auto-clicker)', otomasi: 'browser otomasi (webdriver)', perangkat_kembar: 'satu perangkat & jaringan dipakai banyak email', admin: 'ditandai panitia'};
+  function tandai(e, pid, alasan) {
+    e.curang = e.curang || {};
+    const c = e.curang[pid] || (e.curang[pid] = {status: 'curiga', alasan: [], t: now()});
+    if (c.status === 'aman' && alasan !== 'admin') return c; // sudah dipulihkan panitia → jangan ditandai ulang otomatis
+    if (!c.alasan.includes(alasan)) { c.alasan.push(alasan); ubah(); }
+    return c;
+  }
+  const statusCurang = (e, pid) => (e && e.curang && e.curang[pid] ? e.curang[pid].status : '');
+  const tanpaHadiahTop = (e, pid) => ['curiga', 'diskualifikasi'].includes(statusCurang(e, pid));
+
   function jumlahAktif(id) {
     const m = aktif.get(id);
     if (!m) return 0;
@@ -289,11 +304,17 @@ function buatMonster(app, opsi = {}) {
     if (ada && ada.email !== kunci) return {ok: false, error: 'perangkat_dipakai', nama: namaTampil((peserta(ada.email) || {}).nama)};
     if (!ada && st.email[kunci] && st.email[kunci] !== perangkat) return {ok: false, error: 'email_perangkat_lain'};
     if (!ada) {
-      st.perangkat[perangkat] = {email: kunci, fp: String(p.fp || '').slice(0, 40), ip: String(ip || '').slice(0, 40), t: now()};
+      const fp = String(p.fp || '').slice(0, 40), ipT = String(ip || '').slice(0, 40);
+      // Perangkat yang sidik jari + IP-nya sama dengan ≥ 2 email lain = satu orang memakai banyak akun (ditandai, tidak diblokir:
+      // HP sekolah/lab bisa sama persis).
+      const kembar = fp ? Object.values(st.perangkat).filter((x) => x.fp === fp && x.ip === ipT && x.email !== kunci).length : 0;
+      st.perangkat[perangkat] = {email: kunci, fp, ip: ipT, t: now()};
+      if (kembar >= 2) st.perangkat[perangkat].curiga = ['perangkat_kembar'];
       st.email[kunci] = perangkat;
       pidKe.set(pidDari(perangkat), perangkat);
       ubah();
     }
+    if (p.wd === true) { const d = st.perangkat[perangkat]; d.curiga = [...new Set([...(d.curiga || []), 'otomasi'])]; ubah(); }
     const pid = pidDari(perangkat);
     const j = jadwal(cfg(), now());
     const e = j.id && st.events[j.id];
@@ -483,6 +504,7 @@ function buatMonster(app, opsi = {}) {
     prosesJurus(c, j, e, t);
     const kunciKu = kunciPemain(pid);
     if (e.mati && kunciKu && e.mati[kunciKu]) return {ok: true, terima: 0, mati: true, saya: (e.u[pid] || {}).p || 0, tiket: e.tiket[pid] || null, status: status(c, j, t)};
+    if (statusCurang(e, pid) === 'diskualifikasi') return {ok: true, terima: 0, diskualifikasi: true, saya: (e.u[pid] || {}).p || 0, tiket: null, status: status(c, j, t)};
     const u = e.u[pid] || (e.u[pid] = {p: 0, q: -1});
     let terima = 0;
     const dup = seq <= u.q;
@@ -492,9 +514,19 @@ function buatMonster(app, opsi = {}) {
       b.s = Math.min(burst, b.s + Math.max(0, t - b.t) * a.batasTap / 1000);
       b.t = t;
       terima = Math.max(0, Math.min(n, Math.floor(b.s)));
+      // Batas per menit: tap di atas batas tidak dihitung. Menabrak batas di LANGGAR_BOT menit berbeda = pola bot.
+      const menit = Math.floor(t / MENIT);
+      if (u.m !== menit) { u.m = menit; u.mn = 0; u.ml = 0; }
+      const sisaMenit = Math.max(0, a.batasMenit - u.mn);
+      if (terima > sisaMenit) {
+        terima = sisaMenit;
+        if (!u.ml) { u.ml = 1; u.lg = (u.lg || 0) + 1; if (u.lg >= LANGGAR_BOT && pid[0] !== '~') tandai(e, pid, 'pola_bot'); }
+      }
+      u.mn += terima;
       b.s -= terima;
       ember.set(pid, b);
       u.q = seq;
+      if (terima > 0 && !u.cek && pid[0] !== '~') { u.cek = 1; (((st.perangkat[pidKe.get(pid)] || {}).curiga) || []).forEach((x) => tandai(e, pid, x)); }
       if (e.lvl > maks) e.lvl = maks;
       if (terima > 0) {
         const pts = terima * (a.poin[e.lvl - 1] || e.lvl);
@@ -523,7 +555,8 @@ function buatMonster(app, opsi = {}) {
     e.top = []; e.topT = now();
     if (!nominal.length) return;
     if (syarat === 'menang' && !out.kalah) { e.topCatatan = 'bos tidak tumbang'; return; }
-    const urut = Object.entries(e.u).filter(([, u]) => u.p > 0).sort((a, b) => b[1].p - a[1].p).slice(0, nominal.length);
+    // Pemain yang ditandai curang (curiga / diskualifikasi) tidak ikut hadiah Top; posisinya diisi peringkat berikutnya.
+    const urut = Object.entries(e.u).filter(([pid, u]) => u.p > 0 && !tanpaHadiahTop(e, pid)).sort((a, b) => b[1].p - a[1].p).slice(0, nominal.length);
     e.top = urut.map(([pid, u], i) => ({pid, p: u.p, peringkat: i + 1, nominal: nominal[i]}));
     if (id[0] === 'u') return; // event uji: hanya tampilan, tidak dicatat
     const sh = app.sheets['Top Kontributor'] || app.ctx.tab_(app.ss, 'top');
@@ -675,7 +708,7 @@ function buatMonster(app, opsi = {}) {
       out.push({id: 'w:' + String(r[0]).toUpperCase(), sumber: 'wildcard', nama: String(r[2] || '').trim() || email.replace(/^(.{2}).*(@.*)$/, '$1***$2'), sekolah: '', kota: '', provinsi: '', jalur: 'Wild card', kode: String(r[0]).toUpperCase(), status: String(r[3] || '')});
     });
     const duta = sumber === 'tiket' ? setDuta() : null;
-    if (sumber === 'tiket' && event) barisTiket(event).filter(({r}) => !duta.has(kunciOrang(r[3], r[4]))).forEach(({r}) => out.push({id: 't:' + String(r[2]), sumber: 'tiket', nama: String(r[3] || ''), sekolah: String(r[4] || ''), kota: '', provinsi: String(r[5] || ''), jalur: 'Tiket ' + String(r[2]), kontribusi: Number(r[8]) || 0, statusTiket: String(r[9] || '')}));
+    if (sumber === 'tiket' && event) barisTiket(event).filter(({r}) => !duta.has(kunciOrang(r[3], r[4])) && !/^DISKUALIFIKASI/.test(String(r[9]))).forEach(({r}) => out.push({id: 't:' + String(r[2]), sumber: 'tiket', nama: String(r[3] || ''), sekolah: String(r[4] || ''), kota: '', provinsi: String(r[5] || ''), jalur: 'Tiket ' + String(r[2]), kontribusi: Number(r[8]) || 0, statusTiket: String(r[9] || '')}));
     // satu orang = satu entri (data yang terimpor dua kali tidak menggandakan peluang)
     const unik = new Set();
     for (let i = out.length - 1; i >= 0; i--) { if (unik.has(out[i].id)) out.splice(i, 1); else unik.add(out[i].id); }
@@ -793,6 +826,46 @@ function buatMonster(app, opsi = {}) {
     return misiPublik();
   }
 
+  // Daftar pemain yang ditandai di satu event (untuk ditinjau panitia).
+  function curangInfo(id) {
+    const e = st.events[id];
+    const out = e && e.curang ? Object.entries(e.curang).map(([pid, c]) => {
+      const o = identitas(pid);
+      return {pid, nama: o.nama, sekolah: o.sekolah, provinsi: o.provinsi, status: c.status, alasan: c.alasan.map((x) => ALASAN[x] || x), tenaga: (e.u[pid] || {}).p || 0, tiket: e.tiket[pid] || null, t: c.t};
+    }).sort((a, b) => b.tenaga - a.tenaga) : [];
+    return {ok: true, event: id || null, pemain: out};
+  }
+  // status: diskualifikasi = tap ditolak, tiket batal, keluar dari Top; aman = dipulihkan (tidak ditandai ulang otomatis).
+  function curangAtur(p) {
+    const e = st.events[p.event], pid = String(p.pid || '');
+    if (!e || !e.u[pid] || !['diskualifikasi', 'aman', 'curiga'].includes(p.status)) return {ok: false, error: 'validation'};
+    e.curang = e.curang || {};
+    const c = e.curang[pid] || (e.curang[pid] = {status: 'curiga', alasan: [], t: now()});
+    if (p.status !== 'aman' && !c.alasan.length) c.alasan.push('admin');
+    c.status = p.status; c.oleh = 'admin'; c.ubah = now();
+    const nomor = e.tiket[pid];
+    const sh = nomor && p.event[0] !== 'u' ? app.sheets['Tiket Monster'] : null;
+    const rows = p.event[0] === 'u' ? (e.ujiRows || []).map((r) => ({r})) : sh ? sh.rows.map((r, i) => ({r, i})).filter((x) => x.i && x.r[1] === p.event) : [];
+    rows.filter(({r}) => String(r[2]) === nomor).forEach(({r}) => {
+      if (p.status === 'diskualifikasi' && !/^MENANG/.test(String(r[9]))) r[9] = 'DISKUALIFIKASI · ' + c.alasan.map((x) => x.replace('_', ' ')).join(', ');
+      if (p.status !== 'diskualifikasi' && /^DISKUALIFIKASI/.test(String(r[9]))) r[9] = !e.final || e.kalah ? 'aktif' : 'hangus · bos tidak tumbang';
+    });
+    // Event sudah selesai & hadiah Top belum dibayar → susun ulang Top sesuai status terbaru.
+    let topUlang = false;
+    if (e.final && e.top && p.event[0] !== 'u') {
+      const st2 = app.sheets['Top Kontributor'];
+      const baris = st2 ? st2.rows.filter((r, i) => i && r[1] === p.event) : [];
+      if (baris.every((r) => r[9] === 'belum dibayar')) {
+        if (st2) for (let i = st2.rows.length - 1; i > 0; i--) if (st2.rows[i][1] === p.event) st2.rows.splice(i, 1);
+        tetapkanTop(p.event, e, {kalah: e.kalah});
+        topUlang = true;
+      }
+    }
+    app.ctx.logAdmin_('anti-curang ' + p.status, p.event + ' ' + (identitas(pid).nama || pid) + (nomor ? ' ' + nomor : ''));
+    ubah();
+    return {ok: true, topUlang, ...curangInfo(p.event)};
+  }
+
   function admin(p) {
     if (!adminSah(p.token)) return {ok: false, error: 'sesi_habis'};
     const daftar = ringkasEvent();
@@ -825,6 +898,8 @@ function buatMonster(app, opsi = {}) {
       return {ok: true, uji: null};
     }
     if (p.aksi === 'uji') return {ok: true, uji: infoUji()};
+    if (p.aksi === 'curang-info') return curangInfo(id);
+    if (p.aksi === 'curang-atur') return curangAtur({...p, event: id});
     if (p.aksi === 'lepas-perangkat') {
       const email = kunciKontak(p.email);
       const d = st.email[email];

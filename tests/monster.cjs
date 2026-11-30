@@ -10,10 +10,22 @@ const {buatPrimer} = require('../server/index.cjs');
 const T = (s) => Date.parse(s);
 
 test('aturan: daftar target, rumus, poin & skala per level', () => {
-  assert.deepEqual(aturan({target: '5000,15000,40000'}), {target: [5000, 15000, 40000], poin: [1, 2, 3], skala: [1, 1.3, 1.6], interval: 1000, batasTap: 10});
-  assert.deepEqual(aturan({target: '', level: '4', targetDasar: '5000', targetKali: '2.8'}).target, [5000, 14000, 39200, 109800]);
+  assert.deepEqual(aturan({target: '5000,15000,40000', satuan: 'tenaga'}), {target: [5000, 15000, 40000], tap: [5000, 7500, 13334], satuan: 'tenaga', poin: [1, 2, 3], skala: [1, 1.3, 1.6], interval: 1000, batasTap: 10, batasMenit: 300});
+  assert.deepEqual(aturan({target: '', level: '4', targetDasar: '5000', targetKali: '2.8', satuan: 'tenaga'}).target, [5000, 14000, 39200, 109800]);
   assert.deepEqual(aturan({target: '10,20', poin: '5'}).poin, [5, 2]);
   assert.equal(aturan({target: '1,1,1,1,1,1,1,1,1,1', skalaNaik: '1'}).skala[9], 2.5);
+});
+
+test('aturan bawaan: 8 level, 5.000 tap lalu naik 25%, target dalam jumlah tap', () => {
+  const a = aturan({});
+  assert.deepEqual(a.tap, [5000, 6300, 7800, 9800, 12200, 15300, 19100, 23800]);
+  assert.equal(a.satuan, 'tap');
+  assert.deepEqual(a.target, a.tap.map((t, i) => t * (i + 1)), 'tenaga target = tap × poin level');
+  for (let i = 1; i < a.tap.length; i++) assert.ok(a.tap[i] > a.tap[i - 1], 'jumlah tap selalu naik');
+  // manual per level
+  assert.deepEqual(aturan({target: '5000,7000,9000', poin: '1'}).tap, [5000, 7000, 9000]);
+  assert.deepEqual(aturan({target: '100,200', poin: '3,4'}).target, [300, 800]);
+  assert.equal(aturan({batasMenit: '5'}).batasMenit, 60, 'batas per menit minimal 60');
 });
 
 test('jadwal: sebelum_live, jadwal, manual, darurat STOP', () => {
@@ -56,7 +68,7 @@ function siapkanMonster(target = '50,100') {
     kt.rows.push(['2026-11-19 10:00', 'k' + i, 'maju', 'Bali', 'web', 'YA', n, 'SMA ' + i, e, 'Ya', 1]));
   const peng = app.sheets.Pengaturan.rows;
   const atur = (k, v) => { const r = peng.find((x) => x[0] === k); r[1] = v; };
-  atur('monster_aktif', 'YA'); atur('monster_pemicu', 'manual'); atur('monster_darurat', 'MULAI'); atur('monster_mulai_manual', String(jam.now - 1000)); atur('monster_target', target);
+  atur('monster_aktif', 'YA'); atur('monster_pemicu', 'manual'); atur('monster_darurat', 'MULAI'); atur('monster_mulai_manual', String(jam.now - 1000)); atur('monster_target', target); atur('monster_target_satuan', 'tenaga');
   app.cache.remove('cfg');
   const m = buatMonster(app, {now: () => jam.now, rahasia: 'r'.repeat(40)});
   return {jam, app, m};
@@ -565,4 +577,57 @@ test('papan peringkat: Top kontributor event terakhir tetap tampil di status lob
   assert.equal(s.juaraTop.event, id);
   assert.deepEqual(s.juaraTop.top.map((x) => [x.peringkat, x.nama]), [[1, 'Budi S.'], [2, 'Ani L.']]);
   assert.ok(!JSON.stringify(s.juaraTop).includes('@'));
+});
+
+test('anti-curang: batas per menit, pola bot keluar dari Top, diskualifikasi & pulihkan, webdriver, perangkat kembar', () => {
+  const {jam, app, m} = siapkanMonster('200');
+  const peng = app.sheets.Pengaturan.rows;
+  peng.find((x) => x[0] === 'monster_batas_menit')[1] = '60';
+  peng.find((x) => x[0] === 'monster_jurus_aktif')[1] = 'TIDAK'; // fokus anti-curang: monster tidak menyerang
+  app.cache.remove('cfg'); m.segarkan();
+  const id = m.lihat().id;
+  const ta = m.masuk({perangkat: 'dev-aaaaaaaaaaaaaaaa', email: 'ani@mail.com', fp: 'f1'}, '1.1.1.1').token;
+  const tb = m.masuk({perangkat: 'dev-bbbbbbbbbbbbbbbb', email: 'budi@mail.com', fp: 'f1'}, '1.1.1.1').token;
+  // Cici: perangkat & jaringan sama dengan 2 email lain + browser otomasi
+  const tc = m.masuk({perangkat: 'dev-cccccccccccccccc', email: 'cici@mail.com', fp: 'f1', wd: true}, '1.1.1.1').token;
+  const token = app.post({aksi: 'admin-login', sandi: app.sheets.Admin.rows[1][1]}).token;
+  // Ani: auto-clicker, menabrak batas 60 tap/menit di 3 menit berbeda
+  let seq = 0;
+  for (let menit = 0; menit < 3; menit++) {
+    jam.now = Math.ceil((jam.now + 1) / 60000) * 60000 + 100;
+    let dapat = 0;
+    for (let d = 0; d < 10; d++) { dapat += m.tap({token: ta, n: 10, seq: ++seq, e: id}).terima; jam.now += 1000; }
+    assert.equal(dapat, 60, 'menit ' + menit + ': hanya 60 tap dihitung');
+  }
+  let info = m.admin({token, aksi: 'curang-info', event: id});
+  assert.equal(info.pemain.length, 1);
+  assert.equal(info.pemain[0].nama, 'Ani Lestari'); assert.equal(info.pemain[0].status, 'curiga');
+  assert.match(info.pemain[0].alasan.join(), /auto-clicker/);
+  m.tap({token: tb, n: 15, seq: 1, e: id});
+  jam.now += 2000;
+  m.tap({token: tc, n: 3, seq: 1, e: id});
+  info = m.admin({token, aksi: 'curang-info', event: id});
+  const cici = info.pemain.find((x) => x.nama === 'Cici Ayu');
+  assert.ok(cici, 'perangkat Cici ditandai saat mulai berkontribusi');
+  assert.match(cici.alasan.join(), /webdriver/); assert.match(cici.alasan.join(), /banyak email/);
+  // Bos tumbang → Top: Ani (180) & Cici dilewati, Budi juara 1
+  jam.now += 3000;
+  const r = m.tap({token: tb, n: 30, seq: 2, e: id});
+  assert.equal(r.status.fase, 'menang');
+  let top = app.sheets['Top Kontributor'].rows.slice(1);
+  assert.deepEqual(top.map((x) => x[3]), ['Budi Santoso']);
+  // Diskualifikasi Ani: tiket batal, tidak ikut spin
+  const pidAni = info.pemain.find((x) => x.nama === 'Ani Lestari').pid;
+  assert.equal(m.admin({token, aksi: 'curang-atur', event: id, pid: pidAni, status: 'diskualifikasi'}).ok, true);
+  const tiketAni = app.sheets['Tiket Monster'].rows.find((x) => x[3] === 'Ani Lestari');
+  assert.match(tiketAni[9], /^DISKUALIFIKASI/);
+  const calon = m.admin({token, aksi: 'peserta', sumber: 'tiket', event: id}).peserta.map((x) => x.nama);
+  assert.ok(!calon.includes('Ani Lestari'), 'tiket diskualifikasi tidak ikut undian');
+  // Pulihkan Ani: tiket aktif lagi, Top disusun ulang (hadiah belum dibayar)
+  const pul = m.admin({token, aksi: 'curang-atur', event: id, pid: pidAni, status: 'aman'});
+  assert.equal(pul.ok, true); assert.equal(pul.topUlang, true);
+  assert.equal(app.sheets['Tiket Monster'].rows.find((x) => x[3] === 'Ani Lestari')[9], 'aktif');
+  top = app.sheets['Top Kontributor'].rows.slice(1);
+  assert.deepEqual(top.map((x) => x[3]), ['Ani Lestari', 'Budi Santoso']);
+  assert.equal(m.admin({token, aksi: 'curang-atur', event: id, pid: 'tidak-ada', status: 'aman'}).error, 'validation');
 });
