@@ -1313,9 +1313,18 @@
     const simpanAntre = () => { if (!simpanTimer) simpanTimer = setTimeout(() => { simpanTimer = 0; simpan(KUNCI_ANTRE, antre); }, 400); };
 
     /* ---------- Jaringan ---------- */
+    // POST (masuk/tap/…) dikirim langsung ke server YCS bila tersedia (opsi.endpointLangsung): tidak menghabiskan kuota
+    // request Vercel, dan tap adalah request terbanyak saat event. text/plain = "simple request" CORS (tanpa preflight).
+    // Gagal karena jaringan/CORS (mis. domain server diblokir jaringan sekolah) → kembali lewat /api Vercel untuk sesi ini.
+    // Aman diulang: tap memakai seq, server menolak duplikat.
+    let langsung = opsi.endpointLangsung || '';
     async function minta(body) {
-      const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
-      return r.json();
+      const kirimKe = async (url, polos) => (await fetch(url, { method: 'POST', headers: { 'Content-Type': polos ? 'text/plain;charset=UTF-8' : 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined })).json();
+      if (langsung) {
+        try { return await kirimKe(langsung, true); }
+        catch (e) { if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) throw e; langsung = ''; }
+      }
+      return kirimKe(endpoint, false);
     }
     let masukJalan = null;
     function pastikanToken() {
@@ -1388,13 +1397,16 @@
     window.addEventListener('online', () => { gagalBeruntun = 0; kirim(); if (st) tampilkan(true); });
     window.addEventListener('offline', () => { if (st) tampilkan(true); });
 
-    // Pemantauan status: jarang saat tidak ada event (respons di-cache CDN), lebih rapat saat bertanding.
+    // Pemantauan status: jarang saat tidak ada event, lebih rapat saat bertanding. Langsung ke server YCS bila tersedia
+    // (tidak memakai kuota Vercel); gagal jaringan/CORS → lewat /api Vercel (di-cache CDN).
     async function poll(tunda) {
       clearTimeout(timerPoll);
       timerPoll = setTimeout(async () => {
+        const q = uji ? '?uji=' + encodeURIComponent(uji) : '';
+        const ambil = async (url) => terapkan(await (await fetch(url + q, { headers: { Accept: 'application/json' } })).json());
         try {
-          const r = await fetch(uji ? endpoint + '?uji=' + encodeURIComponent(uji) : endpoint, { headers: { Accept: 'application/json' } });
-          terapkan(await r.json());
+          if (langsung) { try { await ambil(langsung); } catch (e) { langsung = ''; await ambil(endpoint); } }
+          else await ambil(endpoint);
         } catch (e) { /* coba lagi nanti */ }
         poll(jedaPoll());
       }, tunda);

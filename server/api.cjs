@@ -40,7 +40,12 @@ function buatApi(data, o = {}) {
   const plaza = buatPlaza();
   const gambar = buatGambar(data.dataDir);
   const popupTampil = buatPopupTampil({config: () => app().get('config'), gambar, ambil: o.ambilGambar});
-  const nAsli = () => { try { const d = app().get('kata'); return d && d.ok ? d.total || 0 : 0; } catch (e) { return 0; } };
+  const hitungAsli = () => { try { const d = app().get('kata'); return d && d.ok ? d.total || 0 : 0; } catch (e) { return 0; } };
+  // Jumlah warga asli untuk "pejuang tampilan" di GET /api/monster. app.get('kata') menyusun seluruh daftar Satu Kata
+  // (±3 ms untuk 5.000 baris) → dimemo 5 detik agar ribuan permintaan status per detik tetap ringan.
+  let memoAsli = {t: -Infinity, n: 0};
+  const nAsliCepat = () => { const t = Date.now(); if (t - memoAsli.t >= 5000) memoAsli = {t, n: hitungAsli()}; return memoAsli.n; };
+  const nAsli = hitungAsli;
   const kataDiblokir = (k) => { try { return !!app().ctx.kataDiblokir_(k, app().ctx.bacaPengaturan_()); } catch (e) { return false; } };
   const jawab = (body, cache = CACHE.tidak, kode, header) => ({kode: kode || (body.ok ? 200 : (STATUS[body.error] || 422)), body, cache, header});
   // GET Code.gs: bila skema ikut diperbarui (pastikanSkema_), tandai agar tersimpan & diteruskan.
@@ -121,7 +126,7 @@ function buatApi(data, o = {}) {
   /* ---------- Lawan Monster ---------- */
   function monsterGet(uji) {
     let st = data.monster.lihat(uji);
-    if (!uji && st.id && st.fase !== 'tunggu') { const r = dummy.ramai(nAsli()); if (r) st = {...st, ramai: r}; } // pejuang tampilan (warga plaza)
+    if (!uji && st.id && st.fase !== 'tunggu') { const r = dummy.ramai(nAsliCepat()); if (r) st = {...st, ramai: r}; } // pejuang tampilan (warga plaza)
     const cache = uji ? CACHE.tidak : st.fase === 'tanding' ? 'public, max-age=0, s-maxage=1, stale-while-revalidate=2'
       : st.mulai && st.fase === 'tunggu' ? 'public, max-age=0, s-maxage=' + Math.max(1, Math.min(15, Math.floor((Date.parse(st.mulai) - Date.now()) / 1000) - 1)) : 'public, max-age=0, s-maxage=10';
     return jawab(st, cache);

@@ -1,6 +1,33 @@
 {
   "headers": [
     {
+      "source": "/assets/img/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=21600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/assets/svg/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=21600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(js|css|data)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
       "source": "/admin/(.*)",
       "headers": [
         {
