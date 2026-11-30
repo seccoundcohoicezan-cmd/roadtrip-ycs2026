@@ -439,3 +439,50 @@ body.is-retak .g-tidur > .g-tidur__bos { filter: drop-shadow(0 14px 24px color-m
 #g-latihan .g-panah { position: absolute; right: 1.25rem; }
 .g-gabung { box-shadow: var(--e2); }
 .g-gabung .btn svg { width: 1rem; height: 1rem; }
+
+/* ============ Redesain Misi harian & Papan hadiah (MRKT-90, mockup "Lawan Raja Batu"); palet tetap navy/biru/kuning YCS ============ */
+.g-bar { background: linear-gradient(115deg, var(--navy-900) 0%, var(--blue-700) 45%, var(--blue-500) 100%); color: var(--white); border-radius: 0 0 var(--r-xl) var(--r-xl); box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--blue-700) 80%, transparent); }
+.g-bar .icon-btn { background: color-mix(in srgb, var(--white) 16%, transparent); color: var(--white); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 22%, transparent); }
+.g-bar__judul span { color: var(--blue-100); }
+.g-kartu__head h2 { display: flex; align-items: center; gap: var(--space-3); }
+.g-kartu__ikon { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--r-md); background: linear-gradient(145deg, var(--blue-500), var(--blue-700)); color: var(--white); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--blue-600) 75%, transparent); }
+.g-kartu__ikon svg { width: 1.375rem; height: 1.375rem; }
+.g-pil { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; }
+.g-pil svg { width: 1rem; height: 1rem; }
+.g-pil--soft { padding: 6px 12px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--blue-500) 10%, var(--surface)); color: var(--heading); font-size: var(--fs-xs); font-weight: 700; box-shadow: inset 0 0 0 1px var(--line); }
+/* Papan hadiah: kartu putih, banner HP biru, podium di kartu biru muda */
+.g-papan { background: var(--surface); }
+.g-hp { background: radial-gradient(90% 80% at 85% 35%, color-mix(in srgb, var(--blue-500) 70%, transparent) 0%, transparent 65%), linear-gradient(135deg, var(--navy-900) 0%, var(--blue-700) 55%, var(--blue-500) 100%); box-shadow: 0 16px 30px -16px color-mix(in srgb, var(--blue-700) 85%, transparent), inset 0 0 0 1px rgba(255,255,255,.1); }
+.g-hp__model { color: color-mix(in srgb, var(--white) 88%, transparent); }
+.g-lb { background: linear-gradient(180deg, color-mix(in srgb, var(--blue-500) 9%, var(--surface)) 0%, var(--surface) 100%); box-shadow: inset 0 0 0 1px var(--line), var(--e1); border: 0; }
+.g-cara-cta { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), var(--e1); }
+.g-cara-cta__bintang { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; color: var(--sun-400); filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--sun-500) 50%, transparent)); }
+.g-cara-cta__bintang svg { width: 2.25rem; height: 2.25rem; }
+.g-cara-cta > .g-cara-cta__panah { width: 1.25rem; height: 1.25rem; color: var(--blue-600); }
+/* Misi harian: tas pejuang terang, kartu potion putih, chip Hari ini biru */
+.g-tas__bekal { background: color-mix(in srgb, var(--blue-500) 7%, var(--surface)); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.g-tas__judul { justify-self: start; padding: 6px 14px; border-radius: var(--r-pill); background: linear-gradient(145deg, var(--blue-500), var(--blue-700)); color: var(--white); letter-spacing: .04em; }
+.g-tas__nyawa span { color: var(--heading); opacity: 1; font-weight: 800; }
+.g-tas__pot li { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), var(--e1); }
+.g-tas__pot strong { color: var(--heading); }
+.g-tas__pot small { color: var(--text-2); opacity: 1; }
+.g-tas__pot b { color: var(--heading); }
+.g-tas__pot li.is-kosong b { color: var(--text-3); }
+.g-tas__info { display: flex; align-items: flex-start; gap: 8px; color: var(--text-2); opacity: 1; }
+.g-tas__info svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: 1px; color: var(--blue-600); }
+.g-tas__info:has(#g-tas-info:empty) { display: none; }
+.g-tas__peti { background: color-mix(in srgb, var(--blue-500) 7%, var(--surface)); box-shadow: inset 0 0 0 1px var(--line); }
+.g-gilir li { opacity: 1; box-shadow: inset 0 0 0 1px var(--line), var(--e1); }
+.g-gilir li small { display: inline-block; margin-top: 2px; padding: 1px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--blue-500) 10%, var(--surface)); color: var(--text-2); }
+.g-gilir li.is-hari-ini { background: linear-gradient(150deg, var(--blue-500), var(--blue-700)); color: var(--white); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--blue-600) 80%, transparent); }
+.g-gilir li.is-hari-ini strong { color: var(--white); }
+.g-gilir li.is-hari-ini small { background: color-mix(in srgb, var(--white) 22%, transparent); color: var(--white); }
+.g-misi { gap: var(--space-2); }
+.g-misi li { padding: 10px 12px; border: 0; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), var(--e1); }
+.g-misi__btn { gap: 4px; flex: none; }
+.g-misi__btn svg { width: 1rem; height: 1rem; }
+.g-kartu__head h2 { font-size: clamp(1.3125rem, 5.8vw, 1.75rem); white-space: nowrap; }
+.g-tas__peti small { color: var(--text-2); }
+.g-misi li .menu-list__txt strong { font-size: .9375rem; line-height: 1.25; }
+.g-misi li .menu-list__txt small { font-size: .8125rem; line-height: 1.3; }
+.g-misi__btn { min-height: 2.25rem; padding-inline: 12px 8px; }

@@ -432,8 +432,8 @@
     $('#g-misi').innerHTML = MISI.map((x) => {
       const ok = !!m[x.id], sub = x.subTampil();
       const aksi = ok ? '<span class="g-misi__stempel"><svg aria-hidden="true"><use href="#i-check"/></svg>Selesai</span>'
-        : x.href ? `<a class="btn btn--soft btn--sm" href="${x.href}" data-misi="${x.id}"${x.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>Kerjakan</a>`
-          : `<button class="btn btn--soft btn--sm" type="button" data-misi="${x.id}">Kerjakan</button>`;
+        : x.href ? `<a class="btn btn--primary btn--sm g-misi__btn" href="${x.href}" data-misi="${x.id}"${x.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>Kerjakan<svg aria-hidden="true"><use href="#i-chevron"/></svg></a>`
+          : `<button class="btn btn--primary btn--sm g-misi__btn" type="button" data-misi="${x.id}">Kerjakan<svg aria-hidden="true"><use href="#i-chevron"/></svg></button>`;
       const e = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       return `<li class="${ok ? 'is-ok' : ''}${baru === x.id ? ' is-baru' : ''}"><span class="ico ${ok ? 'ico--dana' : 'ico--info'}" aria-hidden="true"><svg><use href="#${x.ikon}"/></svg></span><span class="menu-list__txt"><strong>${e(x.judul)}</strong><small>${e(sub)}</small></span>${aksi}</li>`;
     }).join('');
