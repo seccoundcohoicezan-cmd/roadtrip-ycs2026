@@ -148,7 +148,7 @@
   tampilKode();
 
   // Alamat server YCS langsung (tanpa Vercel) untuk /api/monster. Domain lain (preview, lokal) tetap lewat /api.
-  const LANGSUNG = location.origin === 'https://roadtrip-ycs2026.vercel.app' ? 'https://ycs-data.169-58-232-156.sslip.io/api/monster' : '';
+  const LANGSUNG = /^(roadtrip-ycs2026\.vercel\.app|[\w-]+\.stekom\.ac\.id)$/.test(location.hostname) ? 'https://ycs-data.169-58-232-156.sslip.io/api/monster' : '';
   let lobiLangsung = LANGSUNG;
   const ambilMonster = async () => {
     const q = uji ? '?uji=' + encodeURIComponent(uji) : '';
