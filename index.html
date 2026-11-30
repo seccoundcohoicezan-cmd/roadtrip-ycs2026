@@ -17,9 +17,10 @@
   <meta property="og:url" content="https://events.stekom.ac.id/ycs2026">
   <meta name="twitter:card" content="summary_large_image">
 
-  <link rel="preload" as="image" href="assets/img/bali/bg-uludanu2-m.webp" media="(max-width: 47.99rem)">
-  <link rel="preload" as="image" href="assets/img/bali/bg-uludanu2-1440.webp" media="(min-width: 48rem)">
-  <link rel="preload" as="image" href="assets/img/ycs-delegasi-danau-800.webp" imagesrcset="assets/img/ycs-delegasi-danau-480.webp 480w, assets/img/ycs-delegasi-danau-800.webp 800w, assets/img/ycs-delegasi-danau-1600.webp 1600w" imagesizes="(min-width: 64rem) 34rem, 90vw">
+  <!-- Preload hanya gambar slide 1, persis sama dengan srcset/sizes <img> hero agar tidak mengunduh dua berkas.
+       (Dulu HP mem-preload bg-uludanu2-m.webp 88 KB yang tidak dipakai + foto slide 2 → rebutan bandwidth dengan LCP.) -->
+  <link rel="preload" as="image" href="assets/img/bali/bg-uludanu2-800.webp" imagesrcset="assets/img/bali/bg-uludanu2-800.webp 800w, assets/img/bali/bg-uludanu2-1440.webp 1440w" imagesizes="(min-width: 64rem) 100vw, 94vw" fetchpriority="high">
+  <link rel="preconnect" href="https://lh3.googleusercontent.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
@@ -1271,6 +1272,42 @@
   </style>
   <link rel="stylesheet" href="assets/css/komponen.css">
   <script src="assets/js/gladi.js"></script>
+  <script>
+    // Gambar pop-up adalah LCP di HP. Jangan tunggu HTML selesai + skrip utama: ambil /api/config dan gambar pop-up
+    // sedini mungkin di <head> (setelah gladi.js agar mode gladi tetap membungkus fetch). Skrip utama memakai ulang
+    // hasilnya lewat window.YCS_POP, jadi tidak ada permintaan ganda.
+    (function () {
+      var langsung = function (u) {
+        var m = /^https:\/\/(?:(?:drive|docs)\.google\.com\/(?:file\/d\/([\w-]{20,})|(?:open|uc|thumbnail)\?(?:.*&)?id=([\w-]{20,}))|lh3\.googleusercontent\.com\/d\/([\w-]{20,})(?:=[\w-]*)?$)/.exec(String(u || '').trim());
+        return m ? 'https://lh3.googleusercontent.com/d/' + (m[1] || m[2] || m[3]) + '=w800-rw' : (u || '');
+      };
+      // Pop-up selebar layar HP (≤ 412 px CSS): 640 px cukup tajam & ±35% lebih ringan dari 800 px.
+      var kecil = window.matchMedia && matchMedia('(max-width: 30rem)').matches;
+      var tampil = function (u) { return kecil ? String(u).replace(/^(https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+)=w800-rw$/, '$1=w640-rw') : u; };
+      var kunci = function (d) { return [d.judul, d.teks, d.link, langsung(d.gambar)].join('|'); };
+      var sudah = {};
+      var muat = function (d) {
+        try {
+          if (!d || !d.aktif || !d.gambar || localStorage.getItem('ycs_popup') === kunci(d)) return;
+          var u = tampil(langsung(d.gambar));
+          if (sudah[u]) return;
+          sudah[u] = 1;
+          var l = document.createElement('link');
+          l.rel = 'preload'; l.as = 'image'; l.href = u; l.fetchPriority = 'high';
+          document.head.appendChild(l);
+        } catch (e) {}
+      };
+      try { muat(JSON.parse(localStorage.getItem('ycs_popup_data') || 'null')); } catch (e) {}
+      var config = null;
+      try {
+        config = fetch('/api/config', { headers: { Accept: 'application/json' }, cache: 'no-cache' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (d && d.ok) muat(d.popup); return d; });
+        config.catch(function () {});
+      } catch (e) { config = null; }
+      window.YCS_POP = { langsung: langsung, tampil: tampil, config: config };
+    })();
+  </script>
 </head>
 
 <body>
@@ -2454,9 +2491,10 @@
       } catch (e) { /* pakai jam perangkat */ }
     })();
     let cfg = null;
-    const ambilConfig = () => fetch(CONFIG.configEndpoint, { headers: { Accept: 'application/json' }, cache: 'no-cache' })
-      .then((r) => r.json()).then((d) => { if (d && d.ok) cfg = d; return cfg; }).catch(() => cfg);
-    const cfgAwal = ambilConfig(); // satu permintaan awal, dipakai bersama (fase, pop-up, orb)
+    const ambilConfig = (awal) => (awal || fetch(CONFIG.configEndpoint, { headers: { Accept: 'application/json' }, cache: 'no-cache' }).then((r) => r.json()))
+      .then((d) => { if (d && d.ok) cfg = d; return cfg; }).catch(() => cfg);
+    // Permintaan awal sudah dimulai di <head> (YCS_POP.config) agar gambar pop-up (LCP) tidak menunggu skrip ini.
+    const cfgAwal = ambilConfig(window.YCS_POP && window.YCS_POP.config); // dipakai bersama (fase, pop-up, orb)
 
     const fmtTgl = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
     const fmtTglPendek = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
@@ -3692,6 +3730,8 @@
     const popSah = (d) => !!(d && d.aktif && (d.judul || d.teks || d.gambar));
     // Sama dengan gambarLangsung_ di Code.gs, untuk config lama dari cache CDN / perangkat yang masih berisi link berbagi Drive.
     const gambarLangsung = (u) => { const m = /^https:\/\/(?:(?:drive|docs)\.google\.com\/(?:file\/d\/([\w-]{20,})|(?:open|uc|thumbnail)\?(?:.*&)?id=([\w-]{20,}))|lh3\.googleusercontent\.com\/d\/([\w-]{20,})(?:=[\w-]*)?$)/.exec(String(u || '').trim()); return m ? 'https://lh3.googleusercontent.com/d/' + (m[1] || m[2] || m[3]) + '=w800-rw' : (u || ''); };
+    // Ukuran yang benar-benar diunduh (HP: 640 px). Sama persis dengan preload di <head> agar gambar tidak diunduh dua kali.
+    const gambarTampil = (u) => (window.YCS_POP ? window.YCS_POP.tampil(u) : u);
     function tampilPopup(d) {
       if (!popSah(d) || !pop.showModal) return;
       d = {...d, gambar: gambarLangsung(d.gambar)};
@@ -3713,7 +3753,8 @@
       const img = $('#info-pop-img');
       img.hidden = !d.gambar;
       img.onerror = () => { img.hidden = true; }; // gambar gagal dimuat (mis. file Drive belum dibagikan publik) → pop-up tetap tampil tanpa gambar
-      if (d.gambar) { if (img.getAttribute('src') !== d.gambar) img.src = d.gambar; } else img.removeAttribute('src');
+      const src = d.gambar && gambarTampil(d.gambar);
+      if (src) { if (img.getAttribute('src') !== src) img.src = src; } else img.removeAttribute('src');
       if (!pop.open && !document.querySelector('dialog[open]')) pop.showModal();
     }
     let popSimpan = null;
