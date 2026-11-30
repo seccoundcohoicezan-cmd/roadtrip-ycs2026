@@ -112,7 +112,12 @@
     .mon-adm-jadwal li + li { margin-top: .25rem; }
     .mon-adm-tabel { width: 100%; min-width: 30rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
     #p-monster .panel-grid { margin-bottom: var(--space-4); }
-    [data-pemicu][hidden] { display: none; }
+    [data-pemicu][hidden], [data-target-mode][hidden] { display: none; }
+    .waktu-24 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .waktu-24 input[type="date"] { flex: 1 1 11rem; min-width: 11rem; }
+    .waktu-24 .select { width: 5.25rem; }
+    .mon-adm-lewat { color: #B42318; font-weight: 700; }
+    #target-manual .input { max-width: 11rem; font-variant-numeric: tabular-nums; }
     .spin-alat { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-top: var(--space-3); }
     .spin-alat .field { min-width: 14rem; }
     .spin-panggung { margin-top: var(--space-4); padding: clamp(1.25rem, 4vw, 2.5rem); border-radius: 1.25rem; background: radial-gradient(circle at 50% 0%, var(--sun-100), var(--sun-500) 55%, var(--navy-900)); color: var(--white); text-align: center; }
@@ -447,22 +452,30 @@
                 <label class="switch" for="m-monster_aktif"><span>Fitur Lawan Monster aktif<small>Mati = monster tidak pernah muncul.</small></span><input type="checkbox" id="m-monster_aktif" data-key="monster_aktif" data-type="bool"></label>
                 <div class="field"><label for="m-monster_pemicu">Pemicu</label><select class="select" id="m-monster_pemicu" data-key="monster_pemicu"><option value="sebelum_live">Sebelum live (otomatis tiap jadwal live)</option><option value="jadwal">Waktu tertentu</option><option value="manual">Manual (tombol Mulai sekarang)</option></select></div>
                 <div class="field" data-pemicu="sebelum_live"><label for="m-monster_menit_sebelum">Muncul berapa menit sebelum live</label><input class="input" type="number" min="1" max="180" step="1" id="m-monster_menit_sebelum" data-key="monster_menit_sebelum"><p class="field__hint">Jadwal live diambil dari tab <strong>Jadwal Live</strong>. Event berakhir saat live dimulai.</p></div>
-                <div class="field" data-pemicu="jadwal"><label for="m-monster_waktu">Waktu monster muncul (WIB)</label><input class="input" type="datetime-local" id="m-monster_waktu" data-key="monster_waktu" data-type="waktu"></div>
+                <div class="field" data-pemicu="jadwal"><span class="label" id="lbl-mon-waktu">Waktu monster muncul (WIB, format 24 jam)</span>
+                  <input type="hidden" id="m-monster_waktu" data-key="monster_waktu" data-type="waktu">
+                  <div class="waktu-24" role="group" aria-labelledby="lbl-mon-waktu"><input class="input" type="date" id="mw-tgl" aria-label="Tanggal"><select class="select" id="mw-jam" aria-label="Jam (00-23)"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select><span aria-hidden="true">.</span><select class="select" id="mw-menit" aria-label="Menit"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select><span class="muted small">WIB</span></div>
+                  <p class="field__hint">Jam 00–23: 12.00 = siang, 00.10 = lewat tengah malam.</p></div>
                 <div class="field" data-pemicu="jadwal manual"><label for="m-monster_durasi">Durasi event (menit)</label><input class="input" type="number" min="1" max="180" step="1" id="m-monster_durasi" data-key="monster_durasi"><p class="field__hint">Juga dipakai tombol Mulai sekarang.</p></div>
                 <div class="field field--full"><span class="label">Jadwal kemunculan berikutnya</span><ul class="mon-adm-jadwal" id="mon-jadwal"></ul></div>
               </div>
             </section>
             <section class="set-card" aria-labelledby="g-mon-level">
-              <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><div><h2 id="g-mon-level">Level, target &amp; poin</h2><p>Poin per tap naik tiap level; monster membesar. Isi daftar target, atau kosongkan untuk memakai rumus.</p></div></header>
+              <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><div><h2 id="g-mon-level">Tabel target tap per level</h2><p>Monster naik level otomatis setiap target tap tercapai: poin per tap naik dan monster membesar. Pilih target <strong>otomatis</strong> (naik sekian % tiap level) atau isi <strong>manual</strong> per level.</p></div></header>
               <div class="set-grid">
-                <div class="field field--full"><label for="m-monster_target">Target tap (tenaga) per level <span class="opt">(pisahkan koma; jumlah angka = jumlah level)</span></label><input class="input input--mono" id="m-monster_target" data-key="monster_target" placeholder="5000,15000,40000"></div>
-                <div class="field"><label for="m-monster_level">Rumus: jumlah level</label><input class="input" type="number" min="1" max="10" step="1" id="m-monster_level" data-key="monster_level"></div>
-                <div class="field"><label for="m-monster_target_dasar">Rumus: target level 1</label><input class="input" type="number" min="10" step="1" id="m-monster_target_dasar" data-key="monster_target_dasar"></div>
-                <div class="field"><label for="m-monster_target_kali">Rumus: pengali per level</label><input class="input" inputmode="decimal" id="m-monster_target_kali" data-key="monster_target_kali" placeholder="2.8"><p class="field__hint">Target level L = dasar × pengali<sup>L−1</sup>.</p></div>
+                <div class="field"><label for="m-target-mode">Cara menentukan target</label><select class="select" id="m-target-mode"><option value="otomatis">Otomatis: naik % tiap level</option><option value="manual">Manual: isi target tiap level</option></select></div>
+                <div class="field"><label for="m-monster_level">Jumlah level</label><input class="input" type="number" min="1" max="10" step="1" id="m-monster_level" data-key="monster_level"><p class="field__hint">Bawaan 8 level (maksimal 10).</p></div>
+                <div class="field" data-target-mode="otomatis"><label for="m-monster_target_dasar">Target tap level 1</label><input class="input" type="number" min="10" step="1" id="m-monster_target_dasar" data-key="monster_target_dasar"><p class="field__hint">Bawaan 5.000 tap.</p></div>
+                <div class="field" data-target-mode="otomatis"><label for="m-naik-persen">Naik per level (%)</label><input class="input" type="number" min="0" max="1900" step="1" id="m-naik-persen" inputmode="numeric"><input type="hidden" id="m-monster_target_kali" data-key="monster_target_kali"><p class="field__hint">Bawaan 25%: 5.000 → 6.300 → 7.800 → … (dibulatkan ke ratusan).</p></div>
+                <div class="field field--full" data-target-mode="manual"><span class="label" id="lbl-target-manual">Target tap tiap level</span>
+                  <input type="hidden" id="m-monster_target" data-key="monster_target">
+                  <div class="table-wrap"><table class="mon-adm-tabel" aria-labelledby="lbl-target-manual"><thead><tr><th scope="col">Level</th><th scope="col">Target tap</th><th scope="col">Naik dari level sebelumnya</th></tr></thead><tbody id="target-manual"></tbody></table></div>
+                  <div class="mon-adm-aksi"><button class="btn btn--soft btn--sm" type="button" id="target-isi-rumus">Isi ulang: level 1 = 5.000, naik 25%</button></div>
+                </div>
                 <div class="field"><label for="m-monster_poin">Poin per tap <span class="opt">(opsional, pisahkan koma)</span></label><input class="input input--mono" id="m-monster_poin" data-key="monster_poin" placeholder="kosong = 1, 2, 3, …"></div>
                 <div class="field"><label for="m-monster_skala_naik">Pertambahan ukuran per level</label><input class="input" inputmode="decimal" id="m-monster_skala_naik" data-key="monster_skala_naik" placeholder="0.3"><p class="field__hint">Ukuran = 1 + nilai × (level − 1), maksimal 2,5×.</p></div>
                 <div class="field field--full"><span class="label">Pratinjau</span>
-                  <div class="table-wrap"><table class="mon-adm-tabel"><thead><tr><th scope="col">Level</th><th scope="col">Poin per tap</th><th scope="col">Target tenaga</th><th scope="col">Ukuran monster</th><th scope="col">Tap bila 1.000 pemain</th></tr></thead><tbody id="mon-pratinjau"></tbody></table></div>
+                  <div class="table-wrap"><table class="mon-adm-tabel"><thead><tr><th scope="col">Level</th><th scope="col">Target tap</th><th scope="col">Poin per tap</th><th scope="col">Tenaga (tap × poin)</th><th scope="col">Ukuran monster</th><th scope="col">Tap bila 1.000 pemain</th></tr></thead><tbody id="mon-pratinjau"></tbody></table></div>
                 </div>
               </div>
             </section>
@@ -484,6 +497,7 @@
                 <div class="field"><label for="m-monster_nama">Nama monster</label><input class="input" id="m-monster_nama" data-key="monster_nama" maxlength="40"></div>
                 <div class="field"><label for="m-monster_wujud">Wujud</label><select class="select" id="m-monster_wujud" data-key="monster_wujud"><option value="raja_batu">Raja Batu (ilustrasi panitia)</option><option value="lucu">Monster kartun lucu (ramah anak)</option></select></div>
                 <div class="field"><label for="m-monster_batas_tap">Batas tap per detik per pemain</label><input class="input" type="number" min="3" max="30" step="1" id="m-monster_batas_tap" data-key="monster_batas_tap"><p class="field__hint">Tap di atas batas tidak dihitung server (anti-bot).</p></div>
+                <div class="field"><label for="m-monster_batas_menit">Anti-curang: batas tap per menit per pemain</label><input class="input" type="number" min="60" max="600" step="10" id="m-monster_batas_menit" data-key="monster_batas_menit"><p class="field__hint">Bawaan 300 (±5 tap/detik terus-menerus). Pemain yang menabrak batas ini di 3 menit berbeda ditandai <strong>pola bot</strong> dan tidak ikut hadiah Top.</p></div>
                 <div class="field"><label for="m-monster_tiket_min">Minimal tenaga untuk 1 tiket undian</label><input class="input" type="number" min="1" step="1" id="m-monster_tiket_min" data-key="monster_tiket_min"><p class="field__hint">Tiap peserta (1 perangkat = 1 peserta) mendapat 1 tiket per event setelah menyumbang sebanyak ini.</p></div>
                 <div class="field"><label for="m-monster_interval_ms">Jeda kirim tap (ms)</label><input class="input" type="number" min="500" max="5000" step="100" id="m-monster_interval_ms" data-key="monster_interval_ms"><p class="field__hint">Otomatis diperlambat 2–5× saat pemain di atas 300/1.000/3.000 orang.</p></div>
               </div>
@@ -519,6 +533,12 @@
             <div class="spin-alat"><div class="field"><label for="top-event">Event</label><select class="select" id="top-event"></select></div><button class="btn btn--soft btn--sm" type="button" id="top-muat">Muat</button></div>
             <div class="table-wrap" style="margin-top:.75rem"><table class="mon-adm-tabel"><thead><tr><th>#</th><th>Nama</th><th>Sekolah</th><th>Provinsi</th><th>Kontak</th><th>Tenaga</th><th>Hadiah</th></tr></thead><tbody id="top-tabel"><tr><td colspan="7" class="muted small">Pilih event lalu Muat.</td></tr></tbody></table></div>
             <p class="field__hint" id="top-info"></p>
+          </section>
+          <section class="set-card" aria-labelledby="g-mon-curang">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-lock"/></svg></span><div><h2 id="g-mon-curang">Anti-curang</h2><p>Server otomatis menandai pemain dengan pola auto-clicker, browser otomasi, atau satu perangkat untuk banyak email. Pemain <strong>curiga</strong> tetap dapat kode undian tapi tidak ikut hadiah Top. <strong>Diskualifikasi</strong> = tap tidak dihitung lagi, kode undian batal, keluar dari Top. <strong>Pulihkan</strong> = ikut hadiah lagi (Top disusun ulang bila belum dibayar).</p></div></header>
+            <p class="field__hint">Event mengikuti pilihan di kartu <strong>Top kontributor per event</strong> di atas.</p>
+            <div class="table-wrap" style="margin-top:.75rem"><table class="mon-adm-tabel"><thead><tr><th>Nama</th><th>Sekolah</th><th>Tenaga</th><th>Kode</th><th>Alasan</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="curang-tabel"></tbody></table></div>
+            <p class="field__hint" id="curang-info"></p>
           </section>
           <section class="set-card" aria-labelledby="g-mon-misi">
             <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-gear"/></svg></span><div><h2 id="g-mon-misi">Misi pejuang</h2><p>Daftar misi di lobi game (/game/). Jenis bawaan dicek otomatis; jenis "Link" selesai saat pemain membuka link-nya.</p></div></header>
@@ -946,6 +966,62 @@
       monInputs().forEach((el) => { out[el.dataset.key] = el.dataset.type === 'bool' ? (el.checked ? 'YA' : 'TIDAK') : el.dataset.type === 'waktu' ? dariInput(el.value) : el.value.trim(); });
       return out;
     }
+    const msWaktu = (v) => Date.parse(String(v).replace(' ', 'T').slice(0, 16) + ':00+07:00');
+    const durasiTeks = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? m + ' menit' : m < 2880 ? Math.round(m / 60) + ' jam' : Math.round(m / 1440) + ' hari'; };
+    // Waktu jadwal monster: tanggal + jam 00–23 + menit, selalu WIB 24 jam (input datetime-local mengikuti format 12 jam
+    // browser, sehingga "12:10 AM" mudah terbaca siang padahal 00.10 dini hari).
+    const mw = {tgl: $('#mw-tgl'), jam: $('#mw-jam'), menit: $('#mw-menit'), h: $('#m-monster_waktu')};
+    function waktuKeTampil() {
+      const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(mw.h.value);
+      mw.tgl.value = m ? m[1] : ''; mw.jam.value = m ? m[2] : '19'; mw.menit.value = m ? m[3] : '00';
+    }
+    const waktuDariTampil = () => { mw.h.value = mw.tgl.value ? `${mw.tgl.value}T${mw.jam.value}:${mw.menit.value}` : ''; };
+    [mw.tgl, mw.jam, mw.menit].forEach((el) => { el.addEventListener('input', waktuDariTampil); el.addEventListener('change', waktuDariTampil); });
+
+    // Tabel target tap: otomatis (level 1 + naik % tiap level) atau manual per level. Nilai disimpan ke
+    // monster_target (kosong = rumus), monster_level, monster_target_dasar, monster_target_kali.
+    const tgtMode = $('#m-target-mode'), naikP = $('#m-naik-persen'), kaliEl = $('#m-monster_target_kali'), tgtEl = $('#m-monster_target'), lvEl = $('#m-monster_level');
+    const aturanMon = (v) => window.YCSMonsterAturan.aturan({target: v.monster_target, level: v.monster_level, targetDasar: v.monster_target_dasar, targetKali: v.monster_target_kali, poin: v.monster_poin, skalaNaik: v.monster_skala_naik, satuan: cfgVal('monster_target_satuan') || 'tap'});
+    const rumusTap = (n, dasar = 5000, kali = 1.25) => window.YCSMonsterAturan.aturan({level: n, targetDasar: dasar, targetKali: kali, poin: '1'}).tap;
+    function barisManual(daftar) {
+      $('#target-manual').innerHTML = daftar.map((t, i) => `<tr><td>${i + 1}</td><td><input class="input" type="number" min="1" step="1" inputmode="numeric" data-lv="${i}" value="${t}" aria-label="Target tap level ${i + 1}"></td><td data-naik="${i}"></td></tr>`).join('');
+      naikManual();
+    }
+    const nilaiManual = () => $$('#target-manual [data-lv]').map((x) => Math.round(Number(x.value)) || 0);
+    function naikManual() {
+      const v = nilaiManual();
+      $$('#target-manual [data-naik]').forEach((td, i) => { td.textContent = i && v[i - 1] ? (v[i] >= v[i - 1] ? '+' : '') + Math.round((v[i] / v[i - 1] - 1) * 100) + '%' : '–'; });
+    }
+    function sinkronTarget() {
+      kaliEl.value = String(Math.round((1 + (Number(naikP.value) || 0) / 100) * 10000) / 10000);
+      tgtEl.value = tgtMode.value === 'manual' ? nilaiManual().filter((x) => x > 0).join(',') : '';
+      $$('#f-monster [data-target-mode]').forEach((el) => { el.hidden = el.dataset.targetMode !== tgtMode.value; });
+    }
+    function targetKeTampil() {
+      naikP.value = Math.round(((Number(String(kaliEl.value).replace(',', '.')) || 1.25) - 1) * 100);
+      const daftar = String(tgtEl.value || '').split(/[,;\s]+/).map(Number).filter((x) => x > 0);
+      tgtMode.value = daftar.length ? 'manual' : 'otomatis';
+      if (daftar.length) lvEl.value = daftar.length;
+      barisManual(daftar.length ? daftar : rumusTap(Number(lvEl.value) || 8, Number($('#m-monster_target_dasar').value) || 5000, Number(kaliEl.value) || 1.25));
+      sinkronTarget();
+    }
+    tgtMode.addEventListener('change', () => {
+      if (tgtMode.value === 'manual') barisManual(rumusTap(Number(lvEl.value) || 8, Number($('#m-monster_target_dasar').value) || 5000, 1 + (Number(naikP.value) || 0) / 100));
+      sinkronTarget();
+    });
+    naikP.addEventListener('input', sinkronTarget);
+    lvEl.addEventListener('input', () => {
+      if (tgtMode.value !== 'manual') return;
+      const n = Math.min(10, Math.max(1, Math.round(Number(lvEl.value)) || 1)), v = nilaiManual();
+      while (v.length < n) v.push(Math.round((v[v.length - 1] || 4000) * 1.25 / 100) * 100);
+      barisManual(v.slice(0, n)); sinkronTarget();
+    });
+    $('#target-manual').addEventListener('input', () => { naikManual(); sinkronTarget(); });
+    $('#target-isi-rumus').addEventListener('click', () => {
+      lvEl.value = 8; barisManual(rumusTap(8)); sinkronTarget();
+      $('#f-monster').dispatchEvent(new Event('input'));
+    });
+
     function renderMonster() {
       monInputs().forEach((el) => {
         const v = cfgVal(el.dataset.key);
@@ -954,15 +1030,17 @@
         else el.value = v;
       });
       kunciWa(true);
+      waktuKeTampil();
+      targetKeTampil();
       $('#mon-set-status').textContent = 'Tidak ada perubahan.';
       const mode = (cfgVal('monster_darurat') || 'NORMAL').toUpperCase();
-      $('#mon-mode').textContent = !/^YA$/i.test(cfgVal('monster_aktif')) ? 'Fitur sedang dimatikan.' : mode === 'STOP' ? 'Mode: STOP darurat (monster disembunyikan).' : mode === 'MULAI' ? 'Mode: dimulai manual.' : 'Mode: mengikuti pemicu.';
+      $('#mon-mode').textContent = !/^YA$/i.test(cfgVal('monster_aktif')) ? 'Fitur sedang dimatikan.' : mode === 'STOP' ? 'Mode: STOP darurat (monster disembunyikan).' : mode === 'MULAI' && Number(cfgVal('monster_mulai_manual')) + (Number(cfgVal('monster_durasi')) || 20) * 60000 > (data ? Date.parse(data.sekarang) : Date.now()) ? 'Mode: dimulai manual (sedang berjalan).' : 'Mode: mengikuti pemicu.';
       pratinjauMon();
     }
     function pratinjauMon() {
       const v = nilaiMon();
-      const a = window.YCSMonsterAturan.aturan({target: v.monster_target, level: v.monster_level, targetDasar: v.monster_target_dasar, targetKali: v.monster_target_kali, poin: v.monster_poin, skalaNaik: v.monster_skala_naik});
-      $('#mon-pratinjau').innerHTML = a.target.map((t, i) => `<tr><td>${i + 1}</td><td>${nf.format(a.poin[i])}</td><td>${nf.format(t)}</td><td>${String(a.skala[i]).replace('.', ',')}×</td><td>±${nf.format(Math.ceil(t / a.poin[i] / 1000))} tap/orang</td></tr>`).join('');
+      const a = aturanMon(v);
+      $('#mon-pratinjau').innerHTML = a.target.map((t, i) => `<tr><td>${i + 1}</td><td><strong>${nf.format(a.tap[i])}</strong></td><td>${nf.format(a.poin[i])}</td><td>${nf.format(t)}</td><td>${String(a.skala[i]).replace('.', ',')}×</td><td>±${nf.format(Math.ceil(a.tap[i] / 1000))} tap/orang</td></tr>`).join('');
       $$('#f-monster [data-pemicu]').forEach((el) => { el.hidden = !el.dataset.pemicu.split(' ').includes(v.monster_pemicu); });
       const jd = Number(v.monster_jurus_detik) || 8, dm = Number(v.monster_jurus_damage) || 0;
       $('#jurus-ringkas').textContent = v.monster_jurus_aktif !== 'YA' ? 'Jurus mati.' : dm ? `Tiap jurus memukul ±${dm}% warga (−1 nyawa); tanpa perlawanan & tanpa HINDAR, warga habis dalam ±${Math.ceil(100 / dm) * (Number(v.monster_hp_warga) || 5) * jd} detik di level 1. Perisai level 1 = ${nf.format(Math.round(a.target[0] * (Number(v.monster_perisai) || 0) / 100))} tenaga per ${jd} detik.` : 'Damage 0: jurus hanya efek visual.';
@@ -974,7 +1052,13 @@
         item = (data ? data.live : []).filter((r) => r[0] && /^YA$/i.test(r[6] || 'YA')).map((r) => ({judul: r[0], t: Date.parse(String(r[2]).replace(' ', 'T') + ':00+07:00')}))
           .filter((x) => x.t > sekarang).sort((x, y) => x.t - y.t).slice(0, 4)
           .map((x) => `Monster muncul ${waktu(new Date(x.t - menit * 60000).toISOString())}, ${menit} menit sebelum <em>${esc(x.judul)}</em>`);
-      } else if (v.monster_pemicu === 'jadwal' && v.monster_waktu) item = [`Monster muncul ${waktu(new Date(Date.parse(v.monster_waktu.replace(' ', 'T') + ':00+07:00')).toISOString())} selama ${v.monster_durasi || 20} menit`];
+      } else if (v.monster_pemicu === 'jadwal' && v.monster_waktu) {
+        const t = msWaktu(v.monster_waktu);
+        item = [t + (Number(v.monster_durasi) || 20) * 60000 <= sekarang
+          ? `<span class="mon-adm-lewat">${waktu(new Date(t).toISOString())} sudah lewat, jadi monster tidak akan muncul. Pilih tanggal &amp; jam yang akan datang (format 24 jam).</span>`
+          : `Monster muncul ${waktu(new Date(t).toISOString())} selama ${v.monster_durasi || 20} menit${t > sekarang ? ` (±${durasiTeks(t - sekarang)} lagi)` : ' (sedang berlangsung)'}`];
+        if ((cfgVal('monster_darurat') || '').toUpperCase() === 'STOP') item.push('<span class="mon-adm-lewat">Mode STOP darurat aktif: tekan <strong>Kembali ikut jadwal</strong> agar jadwal ini berjalan.</span>');
+      }
       else if (v.monster_pemicu === 'manual') item = ['Hanya saat tombol <strong>Mulai sekarang</strong> ditekan.'];
       $('#mon-jadwal').innerHTML = (item.length ? item : ['Belum ada jadwal yang akan datang.']).map((x) => `<li>${x}</li>`).join('');
     }
@@ -1002,7 +1086,9 @@
       const nilai = nilaiMon(), ubah = {};
       Object.keys(nilai).forEach((k) => { if (nilai[k] !== cfgVal(k)) ubah[k] = nilai[k]; });
       if (!Object.keys(ubah).length) { $('#mon-set-status').textContent = 'Tidak ada perubahan.'; return; }
-      if (nilai.monster_pemicu === 'jadwal' && !nilai.monster_waktu) { $('#mon-set-status').textContent = 'Isi waktu monster muncul.'; $('#m-monster_waktu').focus(); return; }
+      if (nilai.monster_pemicu === 'jadwal' && !nilai.monster_waktu) { $('#mon-set-status').textContent = 'Isi waktu monster muncul.'; $('#mw-tgl').focus(); return; }
+      if (nilai.monster_pemicu === 'jadwal' && 'monster_waktu' in ubah && msWaktu(nilai.monster_waktu) < (data ? Date.parse(data.sekarang) : Date.now())) { $('#mon-set-status').textContent = 'Waktu monster muncul sudah lewat. Pilih waktu yang akan datang (format 24 jam WIB).'; $('#mw-jam').focus(); return; }
+      if (tgtMode.value === 'manual' && !nilai.monster_target) { $('#mon-set-status').textContent = 'Isi target tap tiap level.'; return; }
       const btn = $('#btn-simpan-mon');
       sibuk(btn, true);
       const ok = await simpanMon(ubah, 'Pengaturan monster tersimpan.');
@@ -1432,6 +1518,7 @@
       const d = await monAdmin({aksi: 'tiket', event: event || ''});
       if (d.ok && !event) $('#top-event').innerHTML = d.events.length ? d.events.map((e) => `<option value="${esc(e.id)}">${e.uji ? 'UJI · ' : ''}${esc(e.id)} · ${nf.format(e.pemain)} pemain${e.kalah ? ' · bos tumbang' : ''}</option>`).join('') : '<option value="">Belum ada event</option>';
       const id = event || $('#top-event').value;
+      muatCurang(id);
       if (!id) return;
       const t = await monAdmin({aksi: 'top-info', event: id});
       if (!t.ok) { $('#top-info').textContent = pesan(t); return; }
@@ -1440,6 +1527,27 @@
     }
     $('#top-muat').addEventListener('click', () => muatTop($('#top-event').value));
     $('#top-event').addEventListener('change', () => muatTop($('#top-event').value));
+
+    /* ---------- Anti-curang ---------- */
+    const STATUS_CURANG = {curiga: 'Curiga · tanpa hadiah Top', diskualifikasi: 'Diskualifikasi', aman: 'Dipulihkan'};
+    async function muatCurang(id) {
+      if (!id) { $('#curang-tabel').innerHTML = ''; $('#curang-info').textContent = 'Belum ada event.'; return; }
+      const d = await monAdmin({aksi: 'curang-info', event: id});
+      if (!d.ok) { $('#curang-info').textContent = pesan(d); return; }
+      $('#curang-tabel').innerHTML = d.pemain.map((x) => `<tr><td>${esc(x.nama)}</td><td>${esc(x.sekolah)}</td><td>${nf.format(x.tenaga)}</td><td>${esc(x.tiket || '–')}</td><td>${x.alasan.map(esc).join('; ')}</td><td><strong>${STATUS_CURANG[x.status] || esc(x.status)}</strong></td><td style="white-space:nowrap">${x.status !== 'diskualifikasi' ? `<button class="btn btn--soft btn--sm mon-adm-stop" type="button" data-curang="diskualifikasi" data-pid="${esc(x.pid)}">Diskualifikasi</button>` : ''} ${x.status !== 'aman' ? `<button class="btn btn--soft btn--sm" type="button" data-curang="aman" data-pid="${esc(x.pid)}">Pulihkan</button>` : ''}</td></tr>`).join('');
+      $('#curang-info').textContent = d.pemain.length ? `${nf.format(d.pemain.length)} pemain ditandai di event ini.` : 'Tidak ada pemain yang ditandai di event ini.';
+    }
+    $('#curang-tabel').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-curang]'); if (!b) return;
+      const status = b.dataset.curang, id = $('#top-event').value;
+      if (status === 'diskualifikasi' && !confirm('Diskualifikasi pemain ini? Tapnya tidak dihitung lagi, kode undiannya batal, dan ia keluar dari Top.')) return;
+      sibuk(b, true);
+      const d = await monAdmin({aksi: 'curang-atur', event: id, pid: b.dataset.pid, status});
+      sibuk(b, false);
+      if (!d.ok) { toast(pesan(d)); return; }
+      toast(status === 'aman' ? 'Pemain dipulihkan.' : 'Pemain didiskualifikasi.' + (d.topUlang ? ' Top kontributor disusun ulang.' : ''));
+      muatTop(id);
+    });
 
 
     /* ---------- Warga Festival (warga pembuka/dummy) ---------- */

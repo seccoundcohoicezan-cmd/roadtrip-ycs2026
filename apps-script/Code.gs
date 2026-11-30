@@ -71,14 +71,16 @@ const PENGATURAN = [
   ['monster_durasi', '20', 'Lama event (menit) untuk pemicu jadwal & tombol Mulai sekarang. Pemicu sebelum_live berakhir saat live dimulai.'],
   ['monster_darurat', 'NORMAL', 'NORMAL = ikuti pemicu; MULAI = mulai sekarang (event baru); STOP = hentikan segera.'],
   ['monster_mulai_manual', '', 'Diisi otomatis saat tombol Mulai sekarang ditekan (milidetik jam server). Jangan diubah.'],
-  ['monster_target', '5000,15000,40000', 'Target tenaga per level, dipisah koma. Jumlah angka = jumlah level. Kosongkan untuk memakai rumus.'],
-  ['monster_level', '3', 'Rumus (bila monster_target kosong): jumlah level.'],
+  ['monster_target', '', 'Target per level (satuan monster_target_satuan), dipisah koma. Jumlah angka = jumlah level. Kosongkan untuk memakai rumus.'],
+  ['monster_target_satuan', 'tap', 'tap = target dihitung dalam jumlah tap (tenaga target = tap x poin level); tenaga = cara lama, angka dibandingkan langsung dengan tenaga.'],
+  ['monster_level', '8', 'Rumus (bila monster_target kosong): jumlah level.'],
   ['monster_target_dasar', '5000', 'Rumus: target level 1.'],
-  ['monster_target_kali', '2.8', 'Rumus: target level L = dasar x kali^(L-1).'],
+  ['monster_target_kali', '1.25', 'Rumus: target level L = dasar x kali^(L-1). 1.25 = naik 25% tiap level.'],
   ['monster_poin', '', 'Poin per tap per level, dipisah koma. Kosong = nomor level (L1 = 1, L2 = 2, ...).'],
   ['monster_skala_naik', '0.3', 'Ukuran monster = 1 + naik x (level-1), maksimal 2,5x.'],
   ['monster_interval_ms', '1000', 'Jeda kirim batch tap (ms, 500-5000). Otomatis diperlambat saat pemain sangat banyak.'],
   ['monster_batas_tap', '10', 'Batas tap per detik per pemain yang dihitung server (anti-bot).'],
+  ['monster_batas_menit', '300', 'Anti-curang: batas tap yang dihitung per pemain per menit (60-600). Pemain yang terus menabrak batas ini ditandai pola bot dan tidak ikut hadiah Top.'],
   ['monster_jurus_aktif', 'YA', 'YA = monster mengeluarkan jurus berkala yang mengurangi nyawa warga; nyawa habis = monster menang.'],
   ['monster_hp_warga', '5', 'Nyawa tiap karakter warga: tumbang setelah kena jurus sebanyak ini (1-20).'],
   ['monster_jurus_anim', '1.6', 'Durasi animasi jurus monster (detik, 0.6-4): bersiap, ledakan, gelombang api.'],
@@ -93,8 +95,8 @@ const PENGATURAN = [
   ['monster_klaim_wa', '6287848775292', 'Nomor WhatsApp panitia untuk klaim hadiah undian (format 62…). Pemenang menekan tombol Klaim di /game/ → wa.me/nomor ini. Batas klaim 2×24 jam setelah diundi.'],
   ['monster_wujud', 'raja_batu', 'raja_batu = ilustrasi Raja Batu dari panitia; lucu = monster kartun gambar kode (lebih ramah anak).']
 ];
-const MONSTER_PILIHAN = {monster_pemicu: ['sebelum_live', 'jadwal', 'manual'], monster_darurat: ['NORMAL', 'MULAI', 'STOP'], monster_wujud: ['raja_batu', 'lucu'], monster_hadiah_top_syarat: ['selalu', 'menang'], monster_hadiah_misi: ['gilir', 'racun', 'petir', 'gempa', 'semua']};
-const MONSTER_ANGKA = {monster_menit_sebelum: [1, 180], monster_durasi: [1, 180], monster_level: [1, 10], monster_target_dasar: [10, 1e9], monster_interval_ms: [500, 5000], monster_batas_tap: [3, 30], monster_tiket_min: [1, 1000000], monster_jurus_detik: [4, 60], monster_jurus_damage: [0, 100], monster_perisai: [0, 100], monster_hp_warga: [1, 20]};
+const MONSTER_PILIHAN = {monster_pemicu: ['sebelum_live', 'jadwal', 'manual'], monster_darurat: ['NORMAL', 'MULAI', 'STOP'], monster_target_satuan: ['tap', 'tenaga'], monster_wujud: ['raja_batu', 'lucu'], monster_hadiah_top_syarat: ['selalu', 'menang'], monster_hadiah_misi: ['gilir', 'racun', 'petir', 'gempa', 'semua']};
+const MONSTER_ANGKA = {monster_menit_sebelum: [1, 180], monster_durasi: [1, 180], monster_level: [1, 10], monster_target_dasar: [10, 1e9], monster_interval_ms: [500, 5000], monster_batas_tap: [3, 30], monster_batas_menit: [60, 600], monster_tiket_min: [1, 1000000], monster_jurus_detik: [4, 60], monster_jurus_damage: [0, 100], monster_perisai: [0, 100], monster_hp_warga: [1, 20]};
 const MONSTER_DESIMAL = {monster_jurus_anim: [0.6, 4]};
 const KUNCI_YA_TIDAK = ['pakai_link_cadangan', 'klaim_aktif', 'survei_aktif', 'dana_aktif', 'dana_tampilkan_sisa', 'popup_aktif', 'monster_aktif', 'monster_jurus_aktif'];
 const KUNCI_WAKTU = ['waktu_pengumuman', 'klaim_berlaku_hingga', 'survei_buka', 'waktu_acara_mulai', 'waktu_acara_selesai', 'monster_waktu'];
@@ -404,6 +406,7 @@ function monsterPublik_(cfg) {
     durasi: cfg.monster_durasi, darurat: cfg.monster_darurat || 'NORMAL', mulaiManual: Number(cfg.monster_mulai_manual) || null,
     target: cfg.monster_target, level: cfg.monster_level, targetDasar: cfg.monster_target_dasar, targetKali: cfg.monster_target_kali,
     poin: cfg.monster_poin, skalaNaik: cfg.monster_skala_naik, interval: cfg.monster_interval_ms, batasTap: cfg.monster_batas_tap,
+    satuan: cfg.monster_target_satuan || 'tap', batasMenit: cfg.monster_batas_menit || '300',
     nama: cfg.monster_nama || 'Raja Batu', wujud: cfg.monster_wujud || 'raja_batu', tiketMin: cfg.monster_tiket_min || '1',
     jurus: cfg.monster_jurus_aktif == null ? true : ya_(cfg.monster_jurus_aktif), jurusDetik: cfg.monster_jurus_detik || '8', jurusDamage: cfg.monster_jurus_damage || '4', perisai: cfg.monster_perisai || '2', jurusAnim: cfg.monster_jurus_anim || '1.6', hpWarga: cfg.monster_hp_warga || '5', hadiahTop: cfg.monster_hadiah_top == null ? '100000,50000,50000' : cfg.monster_hadiah_top, hadiahTopSyarat: cfg.monster_hadiah_top_syarat || 'selalu', hadiahMisi: cfg.monster_hadiah_misi || 'gilir', klaimWa: nomorWa_(cfg.monster_klaim_wa == null ? '6287848775292' : cfg.monster_klaim_wa) || ''
   };
@@ -814,6 +817,8 @@ function admin_(p) {
         let v = teks_(String(nilai[k]), 500);
         if (KUNCI_YA_TIDAK.indexOf(k) >= 0) v = ya_(v) ? 'YA' : 'TIDAK';
         if (KUNCI_WAKTU.indexOf(k) >= 0 && v) { const t = waktu_(v); if (isNaN(t)) { salah.push(k); return; } v = teksWib_(t); }
+        // Jadwal monster di masa lalu tidak akan pernah jalan (mis. salah pilih 12:10 AM = 00.10 dini hari) → tolak.
+        if (k === 'monster_waktu' && v && waktu_(v) < Date.now() - 60000) { salah.push(k); return; }
         if (KUNCI_ANGKA.indexOf(k) >= 0) { if (!/^\d{1,9}$/.test(v)) { salah.push(k); return; } }
         if (/^link/.test(k) && v && !/^https:\/\/\S+$/.test(v)) { salah.push(k); return; }
         if (k === 'popup_gambar' && v) { v = gambarLangsung_(v); if (!/^(https:\/\/\S+|\/api\/popup-gambar\?v=[\w-]+)$/.test(v)) { salah.push(k); return; } }
