@@ -183,19 +183,14 @@
     .nav__dot { width: .5rem; height: .5rem; margin-left: 2px; border-radius: 50%; background: var(--coral-500); animation: k-pulse 1.4s infinite; }
     .header-tools { display: flex; align-items: center; gap: var(--space-3); }
     .header-tools .header-game, .header-tools .nav-code { display: none; }
+    /* Tombol tema: satu ikon (bulan di mode terang → ketuk → mode gelap, ikon jadi matahari) */
     @media (max-width: 63.99rem) {
-      .header-tools .theme-toggle { position: relative; display: inline-flex; align-items: center; justify-content: space-between; width: 4.5rem; height: 2.5rem; padding: 0 .5rem; border-radius: var(--r-pill); background: var(--surface-soft); box-shadow: inset 0 0 0 1px var(--line), var(--e1); color: var(--text-3); transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
-      .header-tools .theme-toggle::before { content: ""; position: absolute; top: .25rem; left: .25rem; width: 2rem; height: 2rem; border-radius: 50%; background: var(--sun-400); box-shadow: 0 2px 6px rgb(0 0 0 / .18); transition: transform 280ms cubic-bezier(.3,1.4,.5,1), background-color var(--dur) var(--ease); }
-      .header-tools .theme-toggle svg { position: relative; z-index: 1; display: block !important; width: 1.125rem; height: 1.125rem; transition: color var(--dur) var(--ease); }
-      .header-tools .theme-toggle .icon-sun { order: -1; color: var(--navy-900); }
-      .header-tools .theme-toggle .icon-moon { color: var(--text-3); }
-      .header-tools .theme-toggle[aria-pressed="true"]::before { transform: translateX(2rem); background: var(--blue-500, #3B6BFF); }
-      .header-tools .theme-toggle[aria-pressed="true"] .icon-sun { color: var(--text-3); }
-      .header-tools .theme-toggle[aria-pressed="true"] .icon-moon { color: #fff; }
-      .header-tools .theme-toggle:hover { background: var(--surface-soft); }
-      .header-tools .theme-toggle:focus-visible { box-shadow: inset 0 0 0 1px var(--line), var(--ring); }
-      @media (prefers-reduced-motion: reduce) { .header-tools .theme-toggle::before { transition: none; } }
+      .header-tools .theme-toggle { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; background: var(--surface); color: var(--heading); box-shadow: var(--e1); }
+      .header-tools .theme-toggle svg { width: 1.375rem; height: 1.375rem; }
     }
+    .theme-toggle .icon-sun { color: var(--sun-400); }
+    .theme-toggle svg { transition: transform 300ms var(--ease); }
+    .theme-toggle:active svg { transform: rotate(-30deg) scale(.9); }
     .theme-toggle .icon-sun { display: none; }
     :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
     :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
@@ -1348,10 +1343,14 @@
       .game-card__art { padding-right: var(--space-2); }
       .game-card__pad { width: 3.5rem; height: 2.5rem; }
       .game-card__txt { position: relative; z-index: 1; }
-      .game-card__txt { max-width: 10.5rem; }
-      .game-card__raja { display: block; position: absolute; z-index: 0; right: -.25rem; bottom: -.75rem; width: 6rem; height: auto; pointer-events: none; filter: drop-shadow(0 6px 12px rgb(0 0 0 / .35)); }
+      /* Raja Batu besar & menonjol: hampir setinggi kartu, cahaya keemasan di belakangnya; ikon stik disembunyikan di HP agar ada ruang */
+      .game-card { grid-template-columns: 1fr auto; min-height: 7.25rem; padding-left: var(--space-4); }
+      .game-card__art { display: none; }
+      .game-card__txt { max-width: 11rem; }
+      .game-card__raja { display: block; position: absolute; z-index: 0; right: 1.75rem; bottom: -.375rem; width: auto; height: calc(100% + .25rem); pointer-events: none; filter: drop-shadow(0 0 18px rgb(255 196 61 / .55)) drop-shadow(0 8px 14px rgb(0 0 0 / .45)) brightness(1.08) saturate(1.1); }
+      .game-card::before { content: ""; position: absolute; z-index: -1; right: 1rem; top: 50%; width: 9rem; height: 9rem; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle, rgb(255 196 61 / .35), transparent 65%); }
       .game-card__go { box-shadow: 0 4px 12px rgb(0 0 0 / .25); }
-      @media (max-width: 23.5rem) { .game-card__txt { max-width: 9rem; } .game-card__raja { width: 5rem; right: -.5rem; } }
+      @media (max-width: 23.5rem) { .game-card__txt { max-width: 9.5rem; } .game-card__raja { right: 1.25rem; height: calc(100% - .25rem); } }
       .game-card__go { position: relative; z-index: 1; }
       .info-acara { padding: var(--space-3); gap: var(--space-2); }
       .info-acara__kiri { padding-right: var(--space-2); }
