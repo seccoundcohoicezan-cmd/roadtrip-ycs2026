@@ -7,7 +7,10 @@
 // - tiket: tiap peserta yang berkontribusi mendapat 1 tiket per event → tab "Tiket Monster" (diteruskan ke Sheet).
 // - spin(): undian tiket saat live, acak di server (crypto), pemenang dicatat.
 const crypto = require('node:crypto');
-const {aturan, intervalUntuk} = require('../assets/js/monster-aturan.js');
+const {aturan: aturanDasar, intervalUntuk} = require('../assets/js/monster-aturan.js');
+// Objek pengaturan monster dimemo ±1 detik (cfg()), jadi aturan cukup dihitung sekali per objek, bukan tiap tap.
+const memoAturan = new WeakMap();
+const aturan = (m) => { if (!m || typeof m !== 'object') return aturanDasar(m); let a = memoAturan.get(m); if (!a) { a = aturanDasar(m); memoAturan.set(m, a); } return a; };
 
 const MENIT = 60000;
 const PASCA = 15 * MENIT;       // hasil event masih tampil 15 menit setelah jendela berakhir
@@ -85,6 +88,22 @@ function buatMonster(app, opsi = {}) {
   const tanda = (pid) => crypto.createHmac('sha256', rahasia).update(pid).digest('base64url').slice(0, 22);
   const pidKe = new Map(); // pid → id perangkat
   Object.keys(st.perangkat).forEach((d) => pidKe.set(pidDari(d), d));
+  // Indeks sidik jari + IP → email (perangkat kembar), agar cek anti-curang O(1), bukan memindai semua perangkat
+  // tiap login (O(N²) saat ribuan peserta masuk bersamaan).
+  const kunciFp = (x) => (x && x.fp ? x.fp + '|' + x.ip : '');
+  const fpIdx = new Map();
+  const fpTambah = (x) => { const k = kunciFp(x); if (!k) return; if (!fpIdx.has(k)) fpIdx.set(k, new Set()); fpIdx.get(k).add(x.email); };
+  Object.values(st.perangkat).forEach(fpTambah);
+  // Per event: sidik jari + IP → kode tiket pertama (catatan "perangkat mirip"); dibangun ulang dari e.tiket setelah restart.
+  const tiketFp = new Map();
+  function fpTiket(id, e) {
+    if (!tiketFp.has(id)) {
+      const m = new Map();
+      Object.entries(e.tiket).forEach(([q, no]) => { const k = kunciFp(st.perangkat[pidKe.get(q)]); if (k && !m.has(k)) m.set(k, no); });
+      tiketFp.set(id, m);
+    }
+    return tiketFp.get(id);
+  }
   function cekToken(t) {
     if (typeof t !== 'string' || t.length > 80) return null;
     const [pid, sig] = t.split('.');
@@ -135,11 +154,18 @@ function buatMonster(app, opsi = {}) {
   const statusCurang = (e, pid) => (e && e.curang && e.curang[pid] ? e.curang[pid].status : '');
   const tanpaHadiahTop = (e, pid) => ['curiga', 'diskualifikasi'].includes(statusCurang(e, pid));
 
+  // Dipanggil di setiap tap/status: pemain kedaluwarsa dibersihkan paling sering sekali per detik per event
+  // (dulu memindai semua pemain tiap permintaan → O(N) per tap, O(N²) per detik saat ribuan pemain).
+  const bersihAktif = new Map();
   function jumlahAktif(id) {
     const m = aktif.get(id);
     if (!m) return 0;
-    const batas = now() - AKTIF_MS;
-    for (const [k, t] of m) if (t < batas) m.delete(k);
+    const t = now();
+    if (t - (bersihAktif.get(id) || 0) >= 1000) {
+      bersihAktif.set(id, t);
+      const batas = t - AKTIF_MS;
+      for (const [k, w] of m) if (w < batas) m.delete(k);
+    }
     return m.size;
   }
 
@@ -307,8 +333,10 @@ function buatMonster(app, opsi = {}) {
       const fp = String(p.fp || '').slice(0, 40), ipT = String(ip || '').slice(0, 40);
       // Perangkat yang sidik jari + IP-nya sama dengan ≥ 2 email lain = satu orang memakai banyak akun (ditandai, tidak diblokir:
       // HP sekolah/lab bisa sama persis).
-      const kembar = fp ? Object.values(st.perangkat).filter((x) => x.fp === fp && x.ip === ipT && x.email !== kunci).length : 0;
+      const sama = fp ? fpIdx.get(fp + '|' + ipT) : null;
+      const kembar = sama ? sama.size - (sama.has(kunci) ? 1 : 0) : 0;
       st.perangkat[perangkat] = {email: kunci, fp, ip: ipT, t: now()};
+      fpTambah(st.perangkat[perangkat]);
       if (kembar >= 2) st.perangkat[perangkat].curiga = ['perangkat_kembar'];
       st.email[kunci] = perangkat;
       pidKe.set(pidDari(perangkat), perangkat);
@@ -387,15 +415,14 @@ function buatMonster(app, opsi = {}) {
       return nomor;
     }
     const orang = peserta(info.email) || {};
+    const idx = fpTiket(id, e); // dibangun sebelum tiket ini ditambahkan
     e.n += 1; // jumlah tiket event ini (ringkasan Monster Event)
     const nomor = nomorBaru(false);
     e.tiket[pid] = nomor;
     // Tanda perangkat mirip (sidik jari + IP sama) untuk ditinjau panitia, bukan diblokir otomatis (HP sekolah bisa sama).
     let catatan = '';
-    if (info.fp) {
-      const kembar = Object.entries(e.tiket).find(([q, no]) => q !== pid && (st.perangkat[pidKe.get(q)] || {}).fp === info.fp && (st.perangkat[pidKe.get(q)] || {}).ip === info.ip);
-      if (kembar) catatan = 'perangkat mirip ' + kembar[1];
-    }
+    const k = kunciFp(info);
+    if (k) { if (idx.has(k)) catatan = 'perangkat mirip ' + idx.get(k); else idx.set(k, nomor); }
     const sh = app.sheets['Tiket Monster'] || app.ctx.tab_(app.ss, 'tiket');
     sh.appendRow([new Date(now()), id, nomor, orang.nama || '', orang.sekolah || '', orang.provinsi || '', kontakTampil(info.email || ''), perangkat.slice(0, 8), e.u[pid].p, 'aktif', catatan]);
     return nomor;
@@ -904,6 +931,7 @@ function buatMonster(app, opsi = {}) {
       const email = kunciKontak(p.email);
       const d = st.email[email];
       if (!d) return {ok: false, error: 'tidak_ditemukan'};
+      const sama = fpIdx.get(kunciFp(st.perangkat[d])); if (sama) sama.delete(email);
       delete st.email[email]; delete st.perangkat[d]; pidKe.delete(pidDari(d));
       app.ctx.logAdmin_('lepas perangkat monster', email.replace(/^(.).*(@.*)$/, '$1***$2'));
       ubah();
