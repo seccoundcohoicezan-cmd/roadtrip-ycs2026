@@ -162,11 +162,11 @@ test('popup-tampil terdaftar di rute API & mengikuti pengaturan admin', async ()
   assert.equal(j.kode, 404); // pop-up bawaan mati
 });
 
-test('CORS: ALLOWED_ORIGINS + subdomain https *.stekom.ac.id (domain di-proxy Cloudflare), domain lain ditolak', async () => {
+test('CORS: daftar ALLOWED_ORIGINS + pola wildcard https://*.stekom.ac.id, domain lain ditolak', async () => {
   const {buatHttp} = require('../server/http.cjs');
   const {app} = siapkan();
   const data = {app, siap: true, tandai() {}, tertunda: () => 0, info: {}, monster: {segarkan() {}, lihat: () => ({ok: true, fase: 'tidak_ada'}), pemenangPublik: () => ({ok: true, pemenang: []})}};
-  const server = buatHttp(data, {origins: 'https://roadtrip-ycs2026.vercel.app', log: () => {}});
+  const server = buatHttp(data, {origins: 'https://ycs.topstar.id,https://roadtrip-ycs2026.vercel.app,https://*.stekom.ac.id', log: () => {}});
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
   const acao = async (origin) => (await fetch(`http://127.0.0.1:${port}/api/now`, {headers: {Origin: origin}})).headers.get('access-control-allow-origin');
