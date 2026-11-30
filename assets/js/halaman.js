@@ -157,7 +157,7 @@
     pita.setAttribute('aria-label', 'Pertempuran berlangsung melawan Raja Batu. Join pertempuran');
     document.body.append(pita);
     // Status bos langsung dari server YCS (tidak memakai kuota request Vercel); gagal jaringan/CORS → lewat /api Vercel.
-    let bosLangsung = /^(roadtrip-ycs2026\.vercel\.app|ycs\.topstar\.id|[\w-]+\.stekom\.ac\.id)$/.test(location.hostname) ? 'https://ycs-data.169-58-232-156.sslip.io/api/monster' : '';
+    let bosLangsung = (window.YCS_API_LANGSUNG ? window.YCS_API_LANGSUNG('/api/monster') : '');
     const ambilBos = async () => {
       if (bosLangsung) { try { return await (await fetch(bosLangsung)).json(); } catch (e) { bosLangsung = ''; } }
       return (await fetch('/api/monster')).json();

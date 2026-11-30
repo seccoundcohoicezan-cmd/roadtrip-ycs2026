@@ -6,6 +6,8 @@
 //   server/gas-memori.cjs  Spreadsheet + layanan Apps Script di memori untuk apps-script/Code.gs
 // Env: PRIMARY_SECRET (wajib), SHEET_URL, DATA_DIR, MONSTER_SECRET, ALLOWED_ORIGINS, SINKRON_MS, MONSTER_BATAS_MASUK, PORT.
 const fs = require('node:fs');
+// Domain web resmi (CORS). Env ALLOWED_ORIGINS MENAMBAH daftar ini (pisahkan koma; dukung pola https://*.domain).
+const ASAL_BAWAAN = 'https://ycs.topstar.id,https://roadtrip-ycs2026.vercel.app,https://*.stekom.ac.id';
 const {buatData} = require('./data.cjs');
 const {buatHttp} = require('./http.cjs');
 
@@ -24,7 +26,7 @@ if (require.main === module) {
   if (!e.PRIMARY_SECRET || e.PRIMARY_SECRET.length < 32) { console.error('PRIMARY_SECRET wajib (≥ 32 karakter)'); process.exit(1); }
   if (e.DATA_DIR) fs.mkdirSync(e.DATA_DIR, {recursive: true});
   const p = buatPrimer({dataDir: e.DATA_DIR || null, sheetUrl: e.SHEET_URL || null, rahasia: e.PRIMARY_SECRET, monsterRahasia: e.MONSTER_SECRET,
-    origins: e.ALLOWED_ORIGINS || 'https://roadtrip-ycs2026.vercel.app', sinkronMs: Number(e.SINKRON_MS) || 3000, batasMasuk: Number(e.MONSTER_BATAS_MASUK) || 300});
+    origins: [ASAL_BAWAAN, e.ALLOWED_ORIGINS].filter(Boolean).join(','), sinkronMs: Number(e.SINKRON_MS) || 3000, batasMasuk: Number(e.MONSTER_BATAS_MASUK) || 300});
   p.server.listen(Number(e.PORT) || 3000, '0.0.0.0', () => console.log('YCS server siap di port', Number(e.PORT) || 3000));
   p.mulai().catch((err) => { console.error(err); process.exit(1); });
   const tutup = () => { try { p.simpanSinkron(); } catch (err) { console.error(err); } process.exit(0); };

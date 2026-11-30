@@ -11,12 +11,16 @@ const ALIAS = {'/monster': 'monster', '/monster/admin': 'monster/admin', '/monst
 function buatHttp(data, o = {}) {
   const log = o.log || ((...a) => console.log(new Date().toISOString(), ...a));
   const {rute} = buatApi(data);
-  const asal = new Set(String(o.origins || '').split(',').map((s) => s.trim()).filter(Boolean));
+  // Domain web yang boleh memanggil API dari browser (CORS). Pola "https://*.contoh.id" = semua subdomain https.
+  const asalDaftar = String(o.origins || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const asal = new Set(asalDaftar.filter((x) => !x.includes('*')));
+  const escRe = (t) => t.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+  const asalPola = asalDaftar.filter((x) => x.includes('*') && x !== '*').map((x) => new RegExp('^' + x.split('*').map(escRe).join('[\\w-]+') + '$'));
+  const asalBoleh = (origin) => asal.has(origin) || asal.has('*') || asalPola.some((re) => re.test(origin));
 
   function kirim(req, res, kode, body, cache = 'no-store', header = {}) {
     const origin = req.headers.origin;
-    // Domain web resmi: daftar ALLOWED_ORIGINS + ycs.topstar.id (domain utama, di-proxy Cloudflare) + subdomain https *.stekom.ac.id.
-    if (origin && (asal.has(origin) || asal.has('*') || /^https:\/\/(ycs\.topstar\.id|[\w-]+\.stekom\.ac\.id)$/.test(origin))) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+    if (origin && asalBoleh(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
     res.writeHead(kode, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache, ...header});
     res.end(JSON.stringify(body));
   }
