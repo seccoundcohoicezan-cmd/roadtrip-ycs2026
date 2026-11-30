@@ -168,6 +168,9 @@
 .tabbar svg { width: 24px; height: 24px; }
 .tabbar [aria-current="page"], .tabbar [aria-expanded="true"] { color: var(--primary); }
 .tabbar [aria-current="page"] .pill, .tabbar [aria-expanded="true"] .pill { background: var(--surface-soft); }
+/* Tab aktif: pil biru solid berisi ikon + label putih (redesain MRKT-90) */
+.tabbar [aria-current="page"] { min-height: calc(var(--tabbar-h) - 14px); border-radius: 18px; background: var(--blue-600); color: var(--white); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--blue-600) 70%, transparent); }
+.tabbar [aria-current="page"] .pill { background: transparent; }
 .tabbar a:focus-visible, .tabbar button:focus-visible { outline: none; }
 .tabbar a:focus-visible .pill, .tabbar button:focus-visible .pill { box-shadow: var(--ring); }
 @media (min-width: 64rem) { .tabbar { display: none; } }

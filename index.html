@@ -1315,6 +1315,65 @@
     .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity 600ms var(--ease), transform 600ms var(--ease); }
     .js .reveal.is-in { opacity: 1; transform: none; }
 
+
+    /* ============ Redesain HP (MRKT-90): beranda ringkas — hero, menu, game & info acara muat di layar pertama ============ */
+    .game-card__raja { display: none; }
+    .field__ikon { display: none; }
+    .wizard__ikon { display: none; }
+    .wizard__aman { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: var(--space-3); font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
+    .wizard__aman svg { width: .875rem; height: .875rem; }
+    @media (max-width: 47.99rem) {
+      .site-header__inner { min-height: 4rem; }
+      .brand__logo { width: 2.5rem; height: 2.5rem; }
+      .brand__name strong, .brand__name span { font-size: .9375rem; }
+      .hero { padding-block: 0 var(--space-5); }
+      .hero__wrap { gap: var(--space-3); }
+      .hero__slide { min-height: 11.75rem; padding: var(--space-4) 38% var(--space-4) 1.25rem; }
+      .hero__title span { font-size: 1rem; line-height: 1.3; }
+      .hero__title strong { font-size: clamp(1.875rem, 9vw, 2.25rem); line-height: 1.1; }
+      .hero__lead { font-size: .75rem; line-height: 1.35; }
+      .hero__cta { min-height: 2.75rem; padding-inline: 1.125rem; font-size: var(--fs-btn-sm); }
+      .hero__script { font-size: 1.75rem; right: .5rem; top: .875rem; }
+      .hero__script::after { width: 3.5rem; margin-left: 1rem; }
+      .hero__dots { margin-top: 0; }
+      .hero__dots button { width: 1.5rem; height: 1.5rem; }
+      .tiles { gap: 8px; }
+      .tile { min-height: 0; gap: 2px; padding: 10px 4px 9px; }
+      .tile__ico { width: 2.25rem; height: 2.25rem; }
+      .tile__art { width: 2rem; height: 2rem; }
+      .tile__txt strong { min-height: 1.75rem; font-size: .8125rem; }
+      .tile__txt small { font-size: .6875rem; line-height: 1.25; }
+      .hero__row { gap: var(--space-3); margin-top: 0; }
+      .game-card { grid-template-columns: 4rem 1fr auto; min-height: 5.5rem; padding-block: var(--space-2); }
+      .game-card__art { padding-right: var(--space-2); }
+      .game-card__pad { width: 3.5rem; height: 2.5rem; }
+      .game-card__txt { position: relative; z-index: 1; }
+      .game-card__txt { max-width: 10.5rem; }
+      .game-card__raja { display: block; position: absolute; z-index: 0; right: -.25rem; bottom: -.75rem; width: 6rem; height: auto; pointer-events: none; filter: drop-shadow(0 6px 12px rgb(0 0 0 / .35)); }
+      .game-card__go { box-shadow: 0 4px 12px rgb(0 0 0 / .25); }
+      @media (max-width: 23.5rem) { .game-card__txt { max-width: 9rem; } .game-card__raja { width: 5rem; right: -.5rem; } }
+      .game-card__go { position: relative; z-index: 1; }
+      .info-acara { padding: var(--space-3); gap: var(--space-2); }
+      .info-acara__kiri { padding-right: var(--space-2); }
+      .info-acara__tgl { font-size: 1.0625rem; }
+      .countdown { gap: 4px; }
+      .countdown__unit { padding: 6px 2px 4px; }
+      .countdown__num { font-size: 1.0625rem; }
+    }
+    /* Wizard Gabung Festival: stepper ikon bulat + label berikon (semua ukuran layar) */
+    .wizard__bar { position: relative; grid-template-columns: repeat(3, 1fr); gap: 0; }
+    .wizard__bar li { position: relative; flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: flex-start !important; gap: 6px; text-align: center; }
+    .wizard__bar li::before { content: ""; position: absolute; z-index: 0; top: 1.125rem; left: -50%; width: 100%; height: 3px; flex: none; border-radius: 2px; background: var(--line); }
+    .wizard__bar li:first-child::before { display: none; }
+    .wizard__bar li.is-done::after { content: none; }
+    .wizard__ikon { position: relative; z-index: 1; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--surface-soft); color: var(--text-3); box-shadow: inset 0 0 0 1.5px var(--line); }
+    .wizard__ikon svg { width: 1.125rem; height: 1.125rem; }
+    .wizard__bar li[aria-current] .wizard__ikon { background: var(--blue-600); color: var(--white); box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--blue-600) 55%, transparent); }
+    .wizard__bar li.is-done .wizard__ikon { background: color-mix(in srgb, var(--blue-600) 14%, var(--surface)); color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--blue-600); }
+    .wizard__bar li.is-done .wizard__lbl::after { content: " ✓"; }
+    .wizard .field > label { display: flex; align-items: center; gap: 8px; }
+    .field__ikon { display: block; width: 1.125rem; height: 1.125rem; flex: none; color: var(--primary); }
+    @media (max-width: 47.99rem) { .wizard__step > .t-body { font-size: var(--fs-sm); line-height: 1.45; } }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
@@ -1567,6 +1626,7 @@
               <span class="btn btn--dark btn--sm game-card__btn" aria-hidden="true"><svg><use href="#i-play"/></svg>Main Sekarang<svg><use href="#i-arrow"/></svg></span>
             </span>
             <span class="game-card__kata" aria-hidden="true"><i>Tap!</i><i>Combo x3</i><i>HINDAR</i><i>Kode #0001</i><i>Menang HP</i></span>
+            <img class="game-card__raja" src="assets/img/monster/raja-banner.webp" width="240" height="212" alt="" loading="lazy" decoding="async" fetchpriority="low">
             <span class="game-card__go" aria-hidden="true"><svg><use href="#i-chevron-right"/></svg></span>
           </a>
 
@@ -1665,19 +1725,19 @@
               <span class="wizard__no" id="fk-no" aria-live="polite">1/3</span>
             </div>
             <ol class="wizard__bar" aria-label="Langkah gabung">
-              <li data-bar="1" aria-current="step">Data diri</li>
-              <li data-bar="2">Kata &amp; karakter</li>
-              <li data-bar="3">Gabung</li>
+              <li data-bar="1" aria-current="step"><span class="wizard__ikon" aria-hidden="true"><svg><use href="#i-user"/></svg></span><span class="wizard__lbl">Data diri</span></li>
+              <li data-bar="2"><span class="wizard__ikon" aria-hidden="true"><svg><use href="#d-star"/></svg></span><span class="wizard__lbl">Kata &amp; karakter</span></li>
+              <li data-bar="3"><span class="wizard__ikon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><span class="wizard__lbl">Gabung</span></li>
             </ol>
 
             <fieldset class="wizard__step" data-step="1">
               <legend class="t-h2" tabindex="-1">Kenalan dulu, yuk</legend>
               <p class="t-body">Nama panggilan dan provinsimu tampil di festival. Email/nomor WA tidak pernah ditampilkan.</p>
               <div class="fest__fields">
-                <div class="field field--wide"><label for="fk-nama">Nama</label><input class="input" id="fk-nama" required minlength="2" maxlength="60" autocomplete="name" placeholder="Contoh: Fauzan Rahman" aria-describedby="fk-nama-error"><p class="field-error" id="fk-nama-error"></p></div>
-                <div class="field field--wide"><label for="fk-sekolah">Sekolah</label><input class="input" id="fk-sekolah" required minlength="2" maxlength="100" placeholder="Contoh: SMAN 1 Semarang" aria-describedby="fk-sekolah-error"><p class="field-error" id="fk-sekolah-error"></p></div>
-                <div class="field"><label for="fk-prov">Provinsi</label><select class="select" id="fk-prov" required aria-describedby="fk-prov-error"><option value="">Pilih provinsi</option></select><p class="field-error" id="fk-prov-error"></p></div>
-                <div class="field"><label for="fk-email">Email atau No. WhatsApp</label><input class="input" type="text" id="fk-email" required maxlength="254" autocomplete="email" placeholder="nama@email.com atau 0812xxxx" aria-describedby="fk-email-error fk-email-saran"><p class="field-error saran-email" id="fk-email-saran" hidden></p><p class="field-error" id="fk-email-error"></p></div>
+                <div class="field field--wide"><label for="fk-nama"><svg class="field__ikon" aria-hidden="true"><use href="#i-user"/></svg>Nama</label><input class="input" id="fk-nama" required minlength="2" maxlength="60" autocomplete="name" placeholder="Contoh: Fauzan Rahman" aria-describedby="fk-nama-error"><p class="field-error" id="fk-nama-error"></p></div>
+                <div class="field field--wide"><label for="fk-sekolah"><svg class="field__ikon" aria-hidden="true"><use href="#i-school"/></svg>Sekolah</label><input class="input" id="fk-sekolah" required minlength="2" maxlength="100" placeholder="Contoh: SMAN 1 Semarang" aria-describedby="fk-sekolah-error"><p class="field-error" id="fk-sekolah-error"></p></div>
+                <div class="field"><label for="fk-prov"><svg class="field__ikon" aria-hidden="true"><use href="#i-pin"/></svg>Provinsi</label><select class="select" id="fk-prov" required aria-describedby="fk-prov-error"><option value="">Pilih provinsi</option></select><p class="field-error" id="fk-prov-error"></p></div>
+                <div class="field"><label for="fk-email"><svg class="field__ikon" aria-hidden="true"><use href="#i-whatsapp"/></svg>Email atau No. WhatsApp</label><input class="input" type="text" id="fk-email" required maxlength="254" autocomplete="email" placeholder="nama@email.com atau 0812xxxx" aria-describedby="fk-email-error fk-email-saran"><p class="field-error saran-email" id="fk-email-saran" hidden></p><p class="field-error" id="fk-email-error"></p></div>
               </div>
             </fieldset>
 
@@ -1724,6 +1784,7 @@
             <div class="wizard__aksi">
               <button class="btn btn--primary btn--lg btn--block" type="button" id="fk-lanjut">Lanjut<svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
               <button class="btn btn--primary btn--lg btn--block" type="submit" id="fk-kirim" hidden>Gabung festival<svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              <p class="wizard__aman"><svg aria-hidden="true"><use href="#i-lock"/></svg>Data kamu aman bersama YCS</p>
             </div>
           </form>
         </div>
