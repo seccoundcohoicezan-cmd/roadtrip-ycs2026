@@ -1,0 +1,14 @@
+.git/
+.github/
+.well-known/
+node_modules/
+server/
+tests/
+tools/
+apps-script/
+docs/
+deploy/
+design/
+README.md
+vercel.json
+*.cjs

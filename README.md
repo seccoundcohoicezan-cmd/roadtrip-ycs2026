@@ -50,7 +50,7 @@ node tools/uji-beban-monster.cjs http://127.0.0.1:8787 400 20
 
 ## Deploy
 
-- **Domain utama: `ycs.topstar.id`** (DNS Cloudflare, proxied → Vercel). `roadtrip-ycs2026.vercel.app` tetap jalan tapi tidak lewat cache Cloudflare.
+- **Domain utama: `ycs.topstar.id`** (DNS Cloudflare, proxied) → **server CloudPanel `46.250.239.207`** (nginx: file statis + proxy `/api/*` ke server data). Panduan & konfigurasi: `deploy/cloudpanel/`. Deploy otomatis dari `main` lewat GitHub Actions (`deploy-server.yml`). `roadtrip-ycs2026.vercel.app` hanya cadangan sampai dimatikan.
   - Cloudflare Cache Rules: `/api/*` & `/admin*` = bypass; `/assets/*` = eligible, Edge TTL ikut header (`vercel.json`); halaman lain = eligible, Edge TTL 2 menit. Browser Cache TTL: *Respect existing headers*. Purge setelah deploy besar.
   - Lalu lintas Lawan Monster (`/api/monster`) dari domain resmi langsung ke server data (tanpa Vercel); CORS server mengizinkan `ycs.topstar.id` & `*.stekom.ac.id`. IP pengunjung dibaca dari `CF-Connecting-IP` bila ada.
 

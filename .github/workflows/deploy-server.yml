@@ -1,0 +1,59 @@
+# Deploy web statis ke server CloudPanel (ycs.topstar.id) setiap push ke main.
+# Aktif hanya bila variabel repo DEPLOY_SERVER = "ya" (Settings → Secrets and variables → Actions → Variables).
+# Butuh: secret DEPLOY_SSH_KEY (kunci privat ed25519; kunci publiknya terpasang di CloudPanel → Site → SSH/FTP → SSH Keys)
+#        variabel DEPLOY_KNOWN_HOSTS (hasil `ssh-keyscan 46.250.239.207`).
+# Opsional: secret CLOUDFLARE_API_TOKEN (izin Zone.Cache Purge) + variabel CLOUDFLARE_ZONE_ID → cache Cloudflare dibersihkan otomatis.
+name: Deploy ke server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_SERVER == 'ya'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOST: 46.250.239.207
+      USER_SITUS: topstar-ycs
+      TUJUAN: htdocs/ycs.topstar.id/
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ZONE: ${{ vars.CLOUDFLARE_ZONE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tes
+        run: node --test tests/*.cjs
+
+      - name: Siapkan SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ vars.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Kirim file statis (rsync)
+        run: |
+          rsync -rlz --checksum --delete --delay-updates \
+            --chmod=D755,F644 \
+            --exclude-from=deploy/rsync-exclude.txt \
+            ./ "$USER_SITUS@$HOST:$TUJUAN"
+
+      - name: Cek situs
+        run: |
+          sleep 3
+          curl -fsS -o /dev/null -w "beranda %{http_code}\n" "https://ycs.topstar.id/?deploy=${GITHUB_SHA::7}" || true
+          curl -fsS -o /dev/null -w "api %{http_code}\n" "https://ycs.topstar.id/api/now" || true
+
+      - name: Bersihkan cache Cloudflare
+        if: env.CF_TOKEN != ''
+        run: |
+          curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE/purge_cache" \
+            -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+            --data '{"purge_everything":true}' | head -c 200
