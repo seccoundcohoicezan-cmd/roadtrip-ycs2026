@@ -21,7 +21,9 @@ function buatHttp(data, o = {}) {
     res.end(JSON.stringify(body));
   }
   // IP asli: entri pertama X-Forwarded-For (diisi Vercel/Traefik).
-  const ipDari = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  // Di belakang Cloudflare → Vercel, X-Forwarded-For berisi IP Cloudflare (ribuan pengunjung jadi "satu IP" dan kena batas
+  // percobaan). CF-Connecting-IP = IP asli pengunjung dari Cloudflare → diutamakan bila ada.
+  const ipDari = (req) => String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   const bacaBody = (req, maks) => new Promise((ok, gagal) => {
     let b = '';
     req.on('data', (c) => { b += c; if (b.length > maks) { gagal(Object.assign(new Error('besar'), {besar: true})); req.destroy(); } });
