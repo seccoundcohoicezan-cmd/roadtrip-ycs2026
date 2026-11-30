@@ -15,8 +15,8 @@ function buatHttp(data, o = {}) {
 
   function kirim(req, res, kode, body, cache = 'no-store', header = {}) {
     const origin = req.headers.origin;
-    // Domain web resmi: daftar ALLOWED_ORIGINS + semua subdomain https *.stekom.ac.id (mis. domain yang di-proxy Cloudflare).
-    if (origin && (asal.has(origin) || asal.has('*') || /^https:\/\/[\w-]+\.stekom\.ac\.id$/.test(origin))) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+    // Domain web resmi: daftar ALLOWED_ORIGINS + ycs.topstar.id (domain utama, di-proxy Cloudflare) + subdomain https *.stekom.ac.id.
+    if (origin && (asal.has(origin) || asal.has('*') || /^https:\/\/(ycs\.topstar\.id|[\w-]+\.stekom\.ac\.id)$/.test(origin))) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
     res.writeHead(kode, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache, ...header});
     res.end(JSON.stringify(body));
   }

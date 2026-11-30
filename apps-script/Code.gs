@@ -322,7 +322,7 @@ function siapkanSkema_(ss) {
     const adm = ss.getSheetByName(TAB.admin) || ss.insertSheet(TAB.admin);
     adm.clear();
     adm.getRange('A1:B4').setValues([
-      ['Panel admin', 'https://roadtrip-ycs2026.vercel.app/admin/'],
+      ['Panel admin', 'https://ycs.topstar.id/admin/'],
       ['Password awal', sandi],
       ['Dibuat', teksWib_(Date.now()) + ' WIB'],
       ['Catatan', 'Ganti password di panel admin (menu Keamanan), lalu hapus isi sel B2. Jangan bagikan tab ini.']

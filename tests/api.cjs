@@ -173,6 +173,8 @@ test('CORS: ALLOWED_ORIGINS + subdomain https *.stekom.ac.id (domain di-proxy Cl
   try {
     assert.equal(await acao('https://roadtrip-ycs2026.vercel.app'), 'https://roadtrip-ycs2026.vercel.app');
     assert.equal(await acao('https://ycs.stekom.ac.id'), 'https://ycs.stekom.ac.id');
+    assert.equal(await acao('https://ycs.topstar.id'), 'https://ycs.topstar.id');
+    assert.equal(await acao('https://ycs.topstar.id.jahat.com'), null);
     assert.equal(await acao('https://jahat.example.com'), null);
     assert.equal(await acao('https://stekom.ac.id.jahat.com'), null);
     assert.equal(await acao('http://ycs.stekom.ac.id'), null, 'hanya https');
