@@ -25,6 +25,7 @@
 <body class="game">
   <a class="skip-link" href="#arena">Langsung ke arena</a>
   <svg class="svg-sprite" width="0" height="0" aria-hidden="true">
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></g></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5m0-5-5 5"/></g></symbol>
@@ -83,7 +84,7 @@
         </div>
         <p class="g-tidur__sub" id="g-status-sub">Sambil menunggu, asah jarimu di mode latihan.</p>
         <div class="g-tidur__aksi">
-          <button class="btn btn--cta btn--lg g-pulse" type="button" id="g-latihan"><svg aria-hidden="true"><use href="#i-sword"/></svg>Main latihan</button>
+          <button class="btn btn--cta btn--lg g-pulse" type="button" id="g-latihan"><svg aria-hidden="true"><use href="#i-sword"/></svg>Main latihan<svg class="g-panah" aria-hidden="true"><use href="#i-chevron"/></svg></button>
           <button class="btn btn--light" type="button" id="g-ingat" hidden><svg aria-hidden="true"><use href="#i-bell"/></svg>Ingatkan</button>
         </div>
       </div>
@@ -94,7 +95,7 @@
       <a class="g-gabung" id="g-gabung" href="/?ke=game#satu-kata" hidden>
         <span class="ico ico--festival" aria-hidden="true"><svg><use href="#i-users"/></svg></span>
         <span class="menu-list__txt"><strong>Gabung Festival Satu Kata dulu</strong><small>Karaktermu ikut bertarung. Gratis, 1 menit.</small></span>
-        <span class="btn btn--primary btn--sm" aria-hidden="true">Gabung</span>
+        <span class="btn btn--primary btn--sm" aria-hidden="true">Gabung<svg aria-hidden="true"><use href="#i-chevron"/></svg></span>
       </a>
 
       <!-- Papan hadiah: HP undian + papan peringkat Top kontributor -->
