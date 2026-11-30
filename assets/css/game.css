@@ -419,3 +419,23 @@ dialog.g-cara .g-langkah { margin-top: 0; }
 .g-tidur__aksi:has(#g-ingat:not([hidden])) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); width: min(100%, 24rem); }
 .g-tidur__aksi:has(#g-ingat:not([hidden])) .btn { min-width: 0; padding-inline: 12px; white-space: nowrap; }
 .g-tidur__aksi:has(#g-ingat:not([hidden])) .btn--lg { min-height: var(--tap); font-size: var(--fs-body); }
+
+/* ============ Redesain lobi (MRKT-90): lobi terang seperti mockup; mode gelap & arena layar penuh tetap navy ============ */
+body.game { background: radial-gradient(120% 34rem at 50% -6rem, color-mix(in srgb, var(--blue-500) 22%, var(--bg)) 0, var(--bg) 70%) var(--bg) no-repeat; }
+@media (min-width: 64rem) { body.game { background: radial-gradient(120% 40rem at 50% -6rem, color-mix(in srgb, var(--blue-500) 22%, var(--bg)) 0, var(--bg) 70%) var(--bg) no-repeat; } }
+.g-bar { background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--heading); }
+.g-bar .icon-btn { background: var(--surface); color: var(--heading); box-shadow: var(--e1); }
+.g-bar__judul span { color: var(--text-2); }
+.g-info { color: var(--text-2); }
+body.is-tanding .g-info { color: var(--text); }
+.g-arena:fullscreen .g-info, .g-arena.is-penuh .g-info { color: var(--white); }
+/* Kartu bos tidur: plaza di belakang diburamkan agar judul & Raja Batu tidak bertumpuk dengan nama warga */
+.g-tidur::before { content: ""; position: absolute; inset: 0; z-index: -1; backdrop-filter: blur(3px) saturate(1.1); -webkit-backdrop-filter: blur(3px) saturate(1.1); }
+.g-tidur { isolation: isolate; }
+.g-tidur > .g-tidur__bos { filter: drop-shadow(0 14px 24px color-mix(in srgb, var(--navy-950) 55%, transparent)); }
+body.is-retak .g-tidur > .g-tidur__bos { filter: drop-shadow(0 14px 24px color-mix(in srgb, var(--navy-950) 55%, transparent)); }
+.g-tidur__judul { color: var(--white); text-shadow: 0 2px 10px color-mix(in srgb, var(--navy-950) 60%, transparent); }
+#g-latihan { position: relative; justify-content: center; }
+#g-latihan .g-panah { position: absolute; right: 1.25rem; }
+.g-gabung { box-shadow: var(--e2); }
+.g-gabung .btn svg { width: 1rem; height: 1rem; }

@@ -1374,6 +1374,17 @@
     .wizard .field > label { display: flex; align-items: center; gap: 8px; }
     .field__ikon { display: block; width: 1.125rem; height: 1.125rem; flex: none; color: var(--primary); }
     @media (max-width: 47.99rem) { .wizard__step > .t-body { font-size: var(--fs-sm); line-height: 1.45; } }
+
+    /* Dana Kaget (MRKT-90): label pil, kado berwarna, kilau di ikon gembok, tombol WA berpanah */
+    .dana-hero .t-over { display: inline-flex; align-items: center; padding: .3rem .75rem; border-radius: var(--r-pill); background: color-mix(in srgb, var(--white) 16%, transparent); color: var(--white); letter-spacing: .04em; }
+    .dana-hero__kado3d { position: absolute; z-index: 0; top: var(--space-4); right: var(--space-4); width: 4.75rem; height: 4.75rem; transform: rotate(8deg); filter: drop-shadow(0 8px 14px rgb(0 0 0 / .28)); }
+    .dana-hero__judul { position: relative; z-index: 1; max-width: calc(100% - 5.25rem); }
+    .dk-state__art { position: relative; }
+    .dk-state__art::before, .dk-state__art::after { content: ""; position: absolute; top: 50%; width: 1.5rem; height: 1.75rem; translate: 0 -50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cg fill='none' stroke='%233B6BFF' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 5l12 5'/%3E%3Cpath d='M4 14h15'/%3E%3Cpath d='M5 23l12-5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; opacity: .7; }
+    .dk-state__art::before { right: calc(100% + .375rem); transform: scaleX(-1); }
+    .dk-state__art::after { left: calc(100% + .375rem); }
+    .dk-wa { gap: .5rem; padding-inline: 1.25rem; }
+    @media (min-width: 64rem) { .dana-hero__kado3d { width: 6rem; height: 6rem; } }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
@@ -1930,6 +1941,7 @@
               <li>Panitia menghubungimu lewat email</li>
             </ol>
             <svg class="dana-hero__kado" aria-hidden="true"><use href="#i-gift"/></svg>
+            <svg class="dana-hero__kado3d" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="22" width="30" height="20" rx="2.5" style="fill:var(--blue-600)"/><rect x="6.5" y="15" width="35" height="9" rx="2.5" style="fill:var(--blue-700)"/><rect x="21" y="15" width="6" height="27" style="fill:var(--sun-400)"/><path d="M24 15c-3.5-7-11-8-11.5-3.6C12.2 14.6 17 15 24 15Zm0 0c3.5-7 11-8 11.5-3.6.3 3.2-4.5 3.6-11.5 3.6Z" fill="none" style="stroke:var(--sun-400)" stroke-width="3.2" stroke-linejoin="round"/></svg>
           </div>
 
         <div class="dk-card reveal" aria-live="polite">
@@ -1939,7 +1951,7 @@
             <span class="dk-state__art" aria-hidden="true"><svg><use href="#i-lock"/></svg></span>
             <h3>Dana Kaget belum dibuka</h3>
             <p id="dk-teks-tutup">Form akan dibuka saat panitia mengumumkannya lewat live dan saluran WhatsApp YCS. Simpan halaman ini, ya!</p>
-            <a class="btn btn--wa btn--sm" href="https://whatsapp.com/channel/0029Vb5vVIaId7nEqecJ1I1G" target="_blank" rel="noopener" data-saluran><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>Ikuti saluran WhatsApp YCS</a>
+            <a class="btn btn--wa dk-wa" href="https://whatsapp.com/channel/0029Vb5vVIaId7nEqecJ1I1G" target="_blank" rel="noopener" data-saluran><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>Ikuti saluran WhatsApp YCS<svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
           </div>
 
           <div class="dk-state" id="dk-habis" hidden>
