@@ -31,6 +31,9 @@ jobs:
       - name: Tes
         run: node --test tests/*.cjs
 
+      - name: Versi aset (cache-busting CSS/JS)
+        run: deploy/versi-aset.sh "${GITHUB_SHA::8}"
+
       - name: Siapkan SSH
         run: |
           install -m 700 -d ~/.ssh
