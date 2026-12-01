@@ -282,3 +282,26 @@ test('SMTP_PASS berisi teks contoh → ditolak sebelum login, dengan peringatan 
   assert.equal(buatSmtp({pass: 'PasswordUjiPalsu_1234567890-abcdef'}).passContoh(), false);
   smtp.tutup();
 });
+
+test('status per penerima: siap dikirim, filter, cari, halaman; subjek berupa email ditolak', async () => {
+  const t = await siapkan();
+  let st = (await t.blast({aksi: 'status', kampanye: 'wb'})).body;
+  assert.equal(st.totalKode, 4); assert.equal(st.siapDikirim, 3);
+  const belum = (await t.blast({aksi: 'daftar', kampanye: 'wb', filter: 'belum'})).body;
+  assert.equal(belum.total, 4); assert.equal(belum.baris[0].status, 'belum dikirim');
+  assert.equal((await t.blast({aksi: 'mulai', kampanye: 'wb', subjek: 'panitia@stekom.ac.id'})).kode, 400, 'subjek hasil autofill email ditolak');
+  await t.blast({aksi: 'mulai', kampanye: 'wb'});
+  await t.api.blast.langkah(5);
+  st = (await t.blast({aksi: 'status', kampanye: 'wb'})).body;
+  assert.equal(st.siapDikirim, 0);
+  const semua = (await t.blast({aksi: 'daftar', kampanye: 'wb', filter: 'semua', n: 2})).body;
+  assert.equal(semua.total, 3); assert.equal(semua.baris.length, 2); assert.equal(semua.berikutnya, 2);
+  assert.ok(semua.baris[0].waktuKirim, 'waktu kirim terisi');
+  const cari = (await t.blast({aksi: 'daftar', kampanye: 'wb', cari: 'budi'})).body;
+  assert.equal(cari.total, 1); assert.equal(cari.baris[0].email, 'budi@contoh.id');
+  const id = t.baris()[0][K.id];
+  await t.api.rute['GET blast/klik'].fn(null, '', new URL('http://x/api/blast/klik?i=' + id));
+  assert.equal((await t.blast({aksi: 'daftar', kampanye: 'wb', filter: 'diklik'})).body.total, 1);
+  assert.equal((await t.blast({aksi: 'daftar', kampanye: 'wb', filter: 'gagal'})).body.total, 0);
+  t.smtp.tutup(); await t.palsu.tutup();
+});
