@@ -86,7 +86,7 @@ function buatBlast(o) {
   /* ---------- antrean ---------- */
   function antrekan(kampanye) {
     const rows = barisBlast();
-    const sudah = new Set(rows.filter((r, i) => i > 0 && r[K.kampanye] === kampanye && (r[K.status] === ST.antre || r[K.status] === ST.terkirim)).map((r) => String(r[K.email]).toLowerCase()));
+    const sudah = new Set(rows.filter((r, i) => i > 0 && r[K.kampanye] === kampanye && (r[K.status] === ST.antre || r[K.status] === ST.terkirim || r[K.status] === ST.gagal)).map((r) => String(r[K.email]).toLowerCase()));
     let ditambah = 0, klaim = 0;
     const waktu = teksWib(now());
     barisKode().forEach((r, i) => {
@@ -105,6 +105,7 @@ function buatBlast(o) {
     const subjek = String(d.subjek || '').trim();
     const tmpl = String(d.template || 'wildcard-bali');
     if (!/^[a-z0-9_-]{2,40}$/.test(kampanye) || subjek.length > 150 || !TEMPLATE[tmpl]) return null;
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subjek)) return null; // subjek terisi alamat email (autofill browser) → tolak
     return {kampanye, subjek: subjek || TEMPLATE[tmpl].subjek, template: tmpl};
   }
   function mulai(d) {
@@ -117,7 +118,7 @@ function buatBlast(o) {
     log('blast mulai', `${a.kampanye}: +${h.ditambah} antre`);
     ubah();
     jalankan();
-    return {ok: true, ...h, ...status()};
+    return {ok: true, ...h, ...status(a.kampanye)};
   }
   function jeda() {
     const a = aktif();
@@ -242,7 +243,35 @@ function buatBlast(o) {
   }
 
   /* ---------- admin ---------- */
-  function status() {
+  // Kode belum klaim yang emailnya belum antre/terkirim di kampanye ini = akan dikirimi saat "Mulai blasting".
+  function siapDikirim(kampanye) {
+    const sudah = new Set(barisBlast().filter((r, i) => i > 0 && r[K.kampanye] === kampanye && (r[K.status] === ST.antre || r[K.status] === ST.terkirim || r[K.status] === ST.gagal)).map((r) => String(r[K.email]).toLowerCase()));
+    return barisKode().filter((r, i) => i > 0 && r[0] && r[1] && (!r[3] || String(r[3]).trim().toLowerCase() === 'belum klaim') && !sudah.has(String(r[1]).trim().toLowerCase())).length;
+  }
+  // Tabel status per penerima (panel admin): filter, cari, halaman.
+  function daftar(d) {
+    const kampanye = String(d.kampanye || '').trim().toLowerCase();
+    const filter = String(d.filter || 'semua'), cari = String(d.cari || '').trim().toLowerCase().slice(0, 80);
+    const dari = Math.max(0, Math.floor(Number(d.dari)) || 0), n = Math.max(1, Math.min(200, Math.floor(Number(d.n)) || 50));
+    const kode = statusKode();
+    let isi;
+    if (filter === 'belum') {
+      const sudah = new Set(barisBlast().filter((r, i) => i > 0 && r[K.kampanye] === kampanye && (r[K.status] === ST.antre || r[K.status] === ST.terkirim || r[K.status] === ST.gagal)).map((r) => String(r[K.email]).toLowerCase()));
+      isi = barisKode().filter((r, i) => i > 0 && r[0] && r[1] && !sudah.has(String(r[1]).trim().toLowerCase()))
+        .map((r) => ({nama: String(r[2] || ''), email: String(r[1]).trim().toLowerCase(), kode: String(r[0]).toUpperCase(), status: 'belum dikirim', klaim: String(r[3] || 'belum klaim').toLowerCase(), waktuKirim: '', dibuka: 0, diklik: 0, ket: ''}));
+    } else {
+      isi = barisBlast().filter((r, i) => i > 0 && (!kampanye || r[K.kampanye] === kampanye)).map((r) => ({
+        nama: String(r[K.nama] || ''), email: r[K.email], kode: r[K.kode], status: r[K.status], klaim: kode[r[K.kode]] || '', waktuKirim: r[K.kirim] ? String(r[K.kirim]) : '',
+        dibuka: Number(r[K.buka]) || 0, waktuBuka: r[K.wBuka] ? String(r[K.wBuka]) : '', diklik: Number(r[K.klik]) || 0, waktuKlik: r[K.wKlik] ? String(r[K.wKlik]) : '', ket: String(r[K.ket] || '')}));
+      const f = {antre: (x) => x.status === ST.antre, terkirim: (x) => x.status === ST.terkirim, gagal: (x) => x.status === ST.gagal, batal: (x) => x.status === ST.batal,
+        dibuka: (x) => x.dibuka > 0, diklik: (x) => x.diklik > 0, klaim: (x) => x.klaim === 'sudah klaim'}[filter];
+      if (f) isi = isi.filter(f);
+      isi.reverse(); // terbaru di atas
+    }
+    if (cari) isi = isi.filter((x) => (x.nama + ' ' + x.email + ' ' + x.kode).toLowerCase().includes(cari));
+    return {ok: true, total: isi.length, baris: isi.slice(dari, dari + n), berikutnya: dari + n < isi.length ? dari + n : null};
+  }
+  function status(kampanyeLihat) {
     const kode = statusKode();
     const per = {};
     barisBlast().forEach((r, i) => {
@@ -259,7 +288,10 @@ function buatBlast(o) {
     const belum = barisKode().filter((r, i) => i > 0 && r[0] && (!r[3] || String(r[3]).trim().toLowerCase() === 'belum klaim')).length;
     const at = atur();
     const sisaAntre = Object.values(per).reduce((x, k) => x + (aktif() && k.kampanye === aktif().kampanye ? k.antre : 0), 0);
+    const kampLihat = String(kampanyeLihat || (aktif() && aktif().kampanye) || 'wildcard_bali').trim().toLowerCase();
+    const totalKode = barisKode().filter((r, i) => i > 0 && r[0]).length;
     return {aktif: aktif(), smtp: smtp ? smtp.info() : {siap: false}, hariIni: hariIni(), ...at, batas: BATAS, terbang: terbang.size, kodeBelumKlaim: belum,
+      totalKode, siapDikirim: siapDikirim(kampLihat), kampanyeLihat: kampLihat,
       perkiraanMenit: sisaAntre ? Math.ceil(sisaAntre / at.perMenit) : 0,
       kampanye: Object.values(per), gagalTerakhir, templates: Object.keys(TEMPLATE),
       subjek: props().get('blast_subjek') || TEMPLATE['wildcard-bali'].subjek};
@@ -286,7 +318,8 @@ function buatBlast(o) {
   }
   async function admin(d) {
     const aksi = d && d.aksi;
-    if (aksi === 'status') return {ok: true, ...status()};
+    if (aksi === 'status') return {ok: true, ...status(d.kampanye)};
+    if (aksi === 'daftar') return daftar(d);
     if (aksi === 'mulai') return mulai(d);
     if (aksi === 'jeda') return jeda();
     if (aksi === 'atur') return simpanAtur(d);
