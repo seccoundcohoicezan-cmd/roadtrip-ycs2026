@@ -257,3 +257,18 @@ test('cek SMTP: login berhasil → port; port mati → pindah otomatis; password
   assert.equal(r.ok, false); assert.equal(r.error, 'smtp_auth');
   await new Promise((x) => tolak.close(x)); await palsu.tutup();
 });
+
+test('env SMTP dirapikan: kutip & spasi dibuang; info hanya menampilkan petunjuk password', () => {
+  const {smtpDariEnv, bersihEnv} = require('../server/blast.cjs');
+  assert.equal(bersihEnv('  "rahasia-123"  '), 'rahasia-123');
+  assert.equal(bersihEnv("'a b'"), 'a b');
+  assert.equal(bersihEnv('nilai\r'), 'nilai');
+  assert.equal(bersihEnv('﻿x'), 'x');
+  const s = smtpDariEnv({SMTP_HOST: ' smtp.mailgun.org ', SMTP_PORT: '"2525"', SMTP_USER: '"dutateladan@mg.topstar.id" ', SMTP_PASS: "'abcd-1234-WXYZ' ", SMTP_FROM: '"Panitia YCS 2026 <dutateladan@mg.topstar.id>"'});
+  const i = s.info();
+  assert.equal(i.host, 'smtp.mailgun.org'); assert.equal(i.user, 'dutateladan@mg.topstar.id'); assert.equal(i.port, 2525);
+  assert.equal(i.dari, 'Panitia YCS 2026 <dutateladan@mg.topstar.id>');
+  assert.equal(i.pass, '14 karakter, berakhiran …WXYZ');
+  assert.ok(!JSON.stringify(i).includes('abcd-1234'), 'password utuh tidak pernah keluar');
+  s.tutup();
+});

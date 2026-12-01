@@ -180,7 +180,9 @@ function buatSmtp(cfg = {}) {
     } catch (e) { return {ok: false, error: jenisGalat(e), detail: String(e.message || e).slice(0, 200)}; }
   }
 
-  return {kirim, tutup, siap, cek, info: () => ({siap: siap(), host: cfg.host || '', dari: cfg.from || '', user: cfg.user || '', port: portAktif})};
+  // Petunjuk password untuk admin (panjang + 4 karakter terakhir), tidak pernah password utuh.
+  const petunjukPass = () => { const p = String(cfg.pass || ''); return p ? p.length + ' karakter, berakhiran …' + p.slice(-4) + (/\s/.test(p) ? ', ADA SPASI' : '') : 'kosong'; };
+  return {kirim, tutup, siap, cek, info: () => ({siap: siap(), host: cfg.host || '', dari: cfg.from || '', user: cfg.user || '', port: portAktif, pass: petunjukPass()})};
 }
 
 // Kumpulan koneksi SMTP untuk blasting massal: tiap koneksi mengirim berurutan, beberapa koneksi berjalan bersamaan.

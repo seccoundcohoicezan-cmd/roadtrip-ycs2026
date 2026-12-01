@@ -278,7 +278,7 @@ function buatBlast(o) {
     if (!a || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) return {ok: false, error: 'validation'};
     if (!smtp || !smtp.siap()) return {ok: false, error: 'smtp_belum_diatur'};
     const m = render(contoh({email}), a, false);
-    try { await smtp.kirim({...m, ke: email, subjek: '[TES] ' + m.subjek}); } catch (e) { return {ok: false, error: jenisGalat(e), detail: String(e.message || e).slice(0, 200)}; }
+    try { await smtp.kirim({...m, ke: email, subjek: '[TES] ' + m.subjek}); } catch (e) { return {ok: false, error: jenisGalat(e), detail: String(e.message || e).slice(0, 200), smtp: smtp.info()}; }
     log('blast email uji', email);
     return {ok: true};
   }
@@ -307,10 +307,14 @@ function buatBlast(o) {
 }
 
 // Konfigurasi dari env (server/index.cjs). Tanpa SMTP_HOST, fitur tetap tampil di admin dengan status "belum diatur".
+// Nilai env dirapikan: spasi/CR di tepi dan tanda kutip pembungkus ("..." atau '...') dibuang.
+// Editor env Dokploy menyimpan kutip & spasi apa adanya → password jadi salah dan Mailgun membalas 535.
+const bersihEnv = (v) => { const t = String(v == null ? '' : v).replace(/^\uFEFF/, '').trim(); const m = t.match(/^(["'])([\s\S]*)\1$/); return (m ? m[2] : t).trim(); };
 function smtpDariEnv(e = process.env) {
   const {buatPool} = require('./smtp.cjs');
-  return buatPool({host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER, pass: e.SMTP_PASS, from: e.SMTP_FROM || e.SMTP_USER, replyTo: e.SMTP_REPLY_TO,
-    secure: e.SMTP_SECURE === 'none' ? 'none' : e.SMTP_SECURE || undefined}, jepit(e.BLAST_PARALEL, 1, BATAS.paralel, 5));
+  const g = (k) => bersihEnv(e[k]);
+  return buatPool({host: g('SMTP_HOST'), port: g('SMTP_PORT'), user: g('SMTP_USER'), pass: g('SMTP_PASS'), from: g('SMTP_FROM') || g('SMTP_USER'), replyTo: g('SMTP_REPLY_TO'),
+    secure: g('SMTP_SECURE') === 'none' ? 'none' : g('SMTP_SECURE') || undefined}, jepit(g('BLAST_PARALEL'), 1, BATAS.paralel, 5));
 }
 
-module.exports = {buatBlast, smtpDariEnv, K, ST, BATAS};
+module.exports = {buatBlast, smtpDariEnv, bersihEnv, K, ST, BATAS};
