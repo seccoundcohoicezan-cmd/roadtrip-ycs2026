@@ -31,9 +31,22 @@ function susunPesan({dari, ke, subjek, html, teks, balasKe, header = {}}) {
     + bagian('text/plain', teks || '') + bagian('text/html', html || '') + '--' + batas + '--\r\n';
 }
 
+// Jenis galat SMTP → kode yang dipahami panel admin.
+function jenisGalat(e) {
+  const k = e && e.kode;
+  if (k === 535 || k === 534 || k === 530 || k === 454) return 'smtp_auth';
+  if (k >= 550 && k < 560) return 'smtp_ditolak';
+  if (!k) return 'smtp_koneksi';
+  return 'smtp_gagal';
+}
+const galatKoneksi = (e) => !e.kode && !e.tlsGagal;
+
 function buatSmtp(cfg = {}) {
-  const port = Number(cfg.port) || 465;
-  const aman = cfg.secure || (port === 465 ? 'tls' : 'starttls');
+  // Port utama dari env; bila tidak bisa dihubungi (diblokir/timeout), coba port Mailgun/umum lain otomatis.
+  const portUtama = Number(cfg.port) || 2525;
+  const daftarPort = cfg.portTetap ? [portUtama] : [portUtama, 2525, 587, 465].filter((p, i, a) => a.indexOf(p) === i);
+  const modus = (p) => cfg.secure || (p === 465 ? 'tls' : 'starttls');
+  let portAktif = portUtama;
   const batasWaktu = cfg.timeout || 30000;
   let sesi = null; // {sock, baca} yang sudah login
   let antre = Promise.resolve();
@@ -85,6 +98,17 @@ function buatSmtp(cfg = {}) {
   }
 
   async function sambung() {
+    let galat = null;
+    for (const p of [portAktif, ...daftarPort.filter((x) => x !== portAktif)]) {
+      try { const s = await sambungPort(p); portAktif = p; return s; } catch (e) {
+        galat = e;
+        if (!galatKoneksi(e)) throw e; // login/penerima ditolak: ganti port tidak membantu
+      }
+    }
+    throw galat;
+  }
+  async function sambungPort(port) {
+    const aman = modus(port);
     const sock = await new Promise((ok, gagal) => {
       const s = aman === 'tls' ? tls.connect({host: cfg.host, port, servername: cfg.host}) : net.connect({host: cfg.host, port});
       s.setTimeout(batasWaktu, () => s.destroy(new Error('SMTP timeout')));
@@ -92,6 +116,11 @@ function buatSmtp(cfg = {}) {
       s.once('error', gagal);
     });
     const s = {sock, baca: pembaca(sock)};
+    try { await jabatTangan(s, sock, aman); } catch (e) { try { s.sock.destroy(); sock.destroy(); } catch (_) {} throw e; }
+    s.sock.on('close', () => { if (sesi === s) sesi = null; });
+    return s;
+  }
+  async function jabatTangan(s, sock, aman) {
     const nama = cfg.helo || 'ycs.topstar.id';
     await perintah(s, null, [220]);
     let ehlo = await perintah(s, 'EHLO ' + nama, [250]);
@@ -99,7 +128,7 @@ function buatSmtp(cfg = {}) {
       if (!/STARTTLS/i.test(ehlo.teks)) throw new Error('server SMTP tidak mendukung STARTTLS');
       await perintah(s, 'STARTTLS', [220]);
       s.sock.removeAllListeners('data'); s.sock.removeAllListeners('error'); s.sock.removeAllListeners('close');
-      s.sock = await new Promise((ok, gagal) => { const t = tls.connect({socket: sock, servername: cfg.host}, () => ok(t)); t.once('error', gagal); });
+      s.sock = await new Promise((ok, gagal) => { const t = tls.connect({socket: sock, servername: cfg.host}, () => ok(t)); t.once('error', (e) => gagal(Object.assign(e, {tlsGagal: true}))); });
       s.baca = pembaca(s.sock);
       ehlo = await perintah(s, 'EHLO ' + nama, [250]);
     }
@@ -107,8 +136,6 @@ function buatSmtp(cfg = {}) {
       if (/AUTH[^\n]*PLAIN/i.test(ehlo.teks)) await perintah(s, 'AUTH PLAIN ' + Buffer.from('\0' + cfg.user + '\0' + cfg.pass).toString('base64'), [235]);
       else { await perintah(s, 'AUTH LOGIN', [334]); await perintah(s, b64(cfg.user), [334]); await perintah(s, b64(cfg.pass), [235]); }
     }
-    s.sock.on('close', () => { if (sesi === s) sesi = null; });
-    return s;
   }
 
   function tutup() {
@@ -144,7 +171,16 @@ function buatSmtp(cfg = {}) {
     return p;
   }
 
-  return {kirim, tutup, siap, info: () => ({siap: siap(), host: cfg.host || '', dari: cfg.from || ''})};
+  // Uji koneksi + login tanpa mengirim email.
+  async function cek() {
+    try {
+      const s = await sambungPort(portAktif).catch((e) => { if (galatKoneksi(e)) return sambung(); throw e; });
+      try { s.sock.end('QUIT\r\n'); } catch (_) {}
+      return {ok: true, port: portAktif};
+    } catch (e) { return {ok: false, error: jenisGalat(e), detail: String(e.message || e).slice(0, 200)}; }
+  }
+
+  return {kirim, tutup, siap, cek, info: () => ({siap: siap(), host: cfg.host || '', dari: cfg.from || '', user: cfg.user || '', port: portAktif})};
 }
 
 // Kumpulan koneksi SMTP untuk blasting massal: tiap koneksi mengirim berurutan, beberapa koneksi berjalan bersamaan.
@@ -167,7 +203,7 @@ function buatPool(cfg = {}, n = 1) {
     }
   }
   const siap = () => klien[0].siap();
-  return {kirim, atur, siap, tutup: () => klien.forEach((k) => k.tutup()), info: () => ({...klien[0].info(), koneksi: klien.length})};
+  return {kirim, atur, siap, cek: () => klien[0].cek(), tutup: () => klien.forEach((k) => k.tutup()), info: () => ({...klien[0].info(), koneksi: klien.length})};
 }
 
-module.exports = {buatSmtp, buatPool, susunPesan};
+module.exports = {buatSmtp, buatPool, susunPesan, jenisGalat};

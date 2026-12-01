@@ -725,6 +725,7 @@
               <div class="field" style="align-self:end"><button class="btn btn--soft btn--sm" type="button" id="blast-simpan-batas">Simpan batas</button></div>
             </fieldset>
             <div class="dt-alat">
+              <button class="btn btn--ghost btn--sm" type="button" id="blast-cek">Tes koneksi SMTP</button>
               <button class="btn btn--ghost btn--sm" type="button" id="blast-pratinjau">Pratinjau</button>
               <button class="btn btn--soft btn--sm" type="button" id="blast-tes">Kirim email uji</button>
               <button class="btn btn--cta btn--sm" type="button" id="blast-mulai">Mulai blasting</button>
@@ -1795,7 +1796,7 @@
     });
 
     /* ---------- Blast email kode wildcard (server/blast.cjs) ---------- */
-    const ERR_BLAST = {smtp_belum_diatur: 'SMTP server belum diatur (env SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM di Dokploy).', smtp_gagal: 'Server SMTP menolak/gagal mengirim.', validation: 'Periksa nama kampanye (huruf kecil/angka/_/-) dan email.'};
+    const ERR_BLAST = {smtp_belum_diatur: 'SMTP server belum diatur (env SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM di Dokploy).', smtp_gagal: 'Server SMTP menolak/gagal mengirim.', smtp_auth: 'Login SMTP ditolak: periksa SMTP_USER (alamat lengkap, mis. nama@mg.topstar.id) dan SMTP_PASS di Dokploy.', smtp_koneksi: 'Server SMTP tidak bisa dihubungi di port 2525/587/465 (diblokir atau host salah).', smtp_ditolak: 'Alamat pengirim/penerima ditolak server SMTP: periksa SMTP_FROM (harus @mg.topstar.id).', validation: 'Periksa nama kampanye (huruf kecil/angka/_/-) dan email.'};
     let blastTimer = 0, batasDiisi = false;
     const PRESET_BLAST = {gmail: {perMenit: 20, maksHari: 500, paralel: 1}, workspace: {perMenit: 60, maksHari: 2000, paralel: 3}, bulk: {perMenit: 3000, maksHari: 1000000, paralel: 20}};
     const blastApi = (data) => api('admin-primer', {perintah: 'blast', data});
@@ -1807,7 +1808,7 @@
       $('#blast-smtp').hidden = d.smtp.siap;
       $('#blast-smtp').textContent = ERR_BLAST.smtp_belum_diatur;
       if (!batasDiisi) { $('#blast-permenit').value = d.perMenit; $('#blast-maks-hari').value = d.maksHari; $('#blast-paralel').value = d.paralel; batasDiisi = true; }
-      $('#blast-ringkas').textContent = (a ? `Sedang mengirim kampanye "${a.kampanye}" (±${nf.format(d.perMenit)} email/menit, ${d.paralel} koneksi${d.perkiraanMenit ? `, perkiraan selesai ±${nf.format(d.perkiraanMenit)} menit` : ''}${d.hariIni >= d.maksHari ? '; batas harian tercapai, lanjut besok 00.00 WIB' : ''}). ` : 'Tidak ada pengiriman berjalan. ') + `${nf.format(d.kodeBelumKlaim)} kode belum diklaim · hari ini ${nf.format(d.hariIni)}/${nf.format(d.maksHari)} email` + (d.smtp.dari ? ` · pengirim ${d.smtp.dari}` : '');
+      $('#blast-ringkas').textContent = (a ? `Sedang mengirim kampanye "${a.kampanye}" (±${nf.format(d.perMenit)} email/menit, ${d.paralel} koneksi${d.perkiraanMenit ? `, perkiraan selesai ±${nf.format(d.perkiraanMenit)} menit` : ''}${d.hariIni >= d.maksHari ? '; batas harian tercapai, lanjut besok 00.00 WIB' : ''}). ` : 'Tidak ada pengiriman berjalan. ') + `${nf.format(d.kodeBelumKlaim)} kode belum diklaim · hari ini ${nf.format(d.hariIni)}/${nf.format(d.maksHari)} email` + (d.smtp.dari ? ` · pengirim ${d.smtp.dari}` : '') + (d.smtp.port ? ` · port ${d.smtp.port}` : '');
       $('#blast-tiles').innerHTML = [['Antre', s.antre, a ? 'sedang dikirim' : s.antre ? 'dijeda' : ''], ['Terkirim', s.terkirim, `kampanye ${a ? a.kampanye : kamp}`], ['Gagal', s.gagal, s.batal ? nf.format(s.batal) + ' dibatalkan' : ''],
         ['Dibuka', s.dibuka, pct(s.dibuka)], ['Diklik', s.diklik, pct(s.diklik)], ['Sudah klaim', s.diklaim, pct(s.diklaim)]]
         .map(([l, v, m]) => `<div class="tile"><p class="tile__label">${esc(l)}</p><p class="tile__value">${nf.format(v)}</p><p class="tile__meta">${esc(m)}</p></div>`).join('');
@@ -1837,6 +1838,12 @@
       renderBlast(d);
     }
     $('#blast-segarkan').addEventListener('click', muatBlast);
+    $('#blast-cek').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; sibuk(btn, true);
+      const d = await blastApi({aksi: 'cek-smtp'});
+      sibuk(btn, false);
+      $('#blast-status').textContent = d.ok ? `Koneksi SMTP berhasil: login ${d.smtp.user || ''} di ${d.smtp.host}:${d.port}.` : (ERR_BLAST[d.error] || pesan(d)) + (d.detail ? ` (${d.detail})` : '');
+    });
     $('#blast-preset').addEventListener('change', (e) => {
       const p = PRESET_BLAST[e.target.value];
       if (!p) return;

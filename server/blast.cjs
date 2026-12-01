@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const {jenisGalat} = require('./smtp.cjs');
 
 const K = {antre: 0, kampanye: 1, id: 2, kode: 3, email: 4, nama: 5, status: 6, kirim: 7, ket: 8, buka: 9, wBuka: 10, klik: 11, wKlik: 12};
 const LEBAR = 13;
@@ -277,7 +278,7 @@ function buatBlast(o) {
     if (!a || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) return {ok: false, error: 'validation'};
     if (!smtp || !smtp.siap()) return {ok: false, error: 'smtp_belum_diatur'};
     const m = render(contoh({email}), a, false);
-    try { await smtp.kirim({...m, ke: email, subjek: '[TES] ' + m.subjek}); } catch (e) { return {ok: false, error: 'smtp_gagal', detail: String(e.message || e).slice(0, 200)}; }
+    try { await smtp.kirim({...m, ke: email, subjek: '[TES] ' + m.subjek}); } catch (e) { return {ok: false, error: jenisGalat(e), detail: String(e.message || e).slice(0, 200)}; }
     log('blast email uji', email);
     return {ok: true};
   }
@@ -291,6 +292,12 @@ function buatBlast(o) {
     if (aksi === 'ulang-gagal') return ulangGagal(d);
     if (aksi === 'pratinjau') return pratinjau(d);
     if (aksi === 'tes') return tes(d);
+    if (aksi === 'cek-smtp') {
+      if (!smtp || !smtp.siap()) return {ok: false, error: 'smtp_belum_diatur'};
+      const r = smtp.cek ? await smtp.cek() : {ok: true};
+      if (r.ok) log('blast cek smtp', 'berhasil, port ' + r.port);
+      return {...r, smtp: smtp.info()};
+    }
     return {ok: false, error: 'validation'};
   }
 
