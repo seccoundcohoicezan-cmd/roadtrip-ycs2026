@@ -16,7 +16,7 @@ const MAKS_COBA = 3;
 const BATAS = {perMenit: 3000, maksHari: 1000000, paralel: 20};
 const jepit = (v, min, max, bawaan) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.max(min, Math.min(max, n)) : bawaan; };
 const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
-const TEMPLATE = {'wildcard-bali': {file: 'wildcard-bali.html', gambar: '/assets/email/wildcard-bali', subjek: '{{NAMA}}, Kode Wildcard YCS 2026 kamu sudah siap 🎟️'}};
+const TEMPLATE = {'wildcard-bali': {file: 'wildcard-bali.html', gambar: '/assets/email/wildcard-bali', subjek: '🎟️ {{NAMA}}, Tiket Wildcard YCS 2026 kamu menunggu diklaim!'}};
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmtKode = (k) => (k.length === 8 ? k.slice(0, 4) + '-' + k.slice(4) : k);
 const tglWib = (t) => new Date(t + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -79,7 +79,7 @@ function buatBlast(o) {
     const html = t.html.split('{{URL_GAMBAR}}').join(situs + t.gambar).split('{{NAMA}}').join(esc(nama)).split('{{KODE}}').join(esc(fmtKode(r[K.kode])))
       .split('{{LINK_KLAIM}}').join(esc(link)).replace('</body>', piksel + '</body>');
     const subjek = String(a.subjek || t.subjek).split('{{NAMA}}').join(nama).split('{{KODE}}').join(fmtKode(r[K.kode]));
-    const teks = `Halo ${nama},\n\nTerima kasih telah mengikuti seleksi Youth Character Summit 2026. Kamu mendapat kode wildcard:\n\n    ${fmtKode(r[K.kode])}\n\nKlaim benefitmu di:\n${link}\n\nKode hanya berlaku untuk email ini (${r[K.email]}).\n\nSalam,\nPanitia YCS 2026 — Universitas STEKOM\n\nBerhenti berlangganan: balas email ini dengan subjek "Unsubscribe".`;
+    const teks = `Halo ${nama},\n\nTerima kasih telah mengikuti seleksi Youth Character Summit 2026. Kamu mendapat kode wildcard:\n\n    ${fmtKode(r[K.kode])}\n\nKlaim tiket wildcard-mu sekarang (cuma 1 menit, kode sudah terisi otomatis):\n${link}\n\nKode hanya berlaku untuk email ini (${r[K.email]}).\n\nSalam,\nPanitia YCS 2026 — Universitas STEKOM\n\nBerhenti berlangganan: balas email ini dengan subjek "Unsubscribe".`;
     return {ke: r[K.email], subjek, html, teks, header: {'List-Unsubscribe': '<mailto:unsubscribe@stekom.ac.id?subject=Unsubscribe>'}};
   }
 
