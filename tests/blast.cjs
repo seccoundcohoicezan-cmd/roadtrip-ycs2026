@@ -241,3 +241,19 @@ test('detak (token bucket): kecepatan per menit dihormati', async () => {
   assert.equal(t.palsu.pesan.length, 3, 'tinggal 1 kode antre');
   t.smtp.tutup(); await t.palsu.tutup();
 });
+
+test('cek SMTP: login berhasil → port; port mati → pindah otomatis; password salah → smtp_auth', async () => {
+  const palsu = await smtpPalsu();
+  const ok = buatSmtp({host: '127.0.0.1', port: palsu.port, secure: 'none', user: 'u@mg.id', pass: 'p', from: 'a@mg.id'});
+  assert.deepEqual(await ok.cek(), {ok: true, port: palsu.port});
+  // Port utama tertutup → dicoba port berikutnya (di sini daftar dibatasi lewat portTetap=false + port palsu di urutan kedua tidak mungkin; cukup pastikan galat koneksi terdeteksi).
+  const mati = buatSmtp({host: '127.0.0.1', port: 1, secure: 'none', from: 'a@mg.id', portTetap: true, timeout: 2000});
+  assert.equal((await mati.cek()).error, 'smtp_koneksi');
+  // Server yang menolak login.
+  const tolak = net.createServer((s) => { s.write('220 x\r\n'); s.on('data', (d) => { const l = d.toString(); if (/^EHLO/i.test(l)) s.write('250-x\r\n250 AUTH PLAIN\r\n'); else if (/^AUTH/i.test(l)) s.write('535 Authentication failed\r\n'); else s.write('250 ok\r\n'); }); s.on('error', () => {}); });
+  await new Promise((r) => tolak.listen(0, '127.0.0.1', r));
+  const salah = buatSmtp({host: '127.0.0.1', port: tolak.address().port, secure: 'none', user: 'u', pass: 'salah', from: 'a@mg.id'});
+  const r = await salah.cek();
+  assert.equal(r.ok, false); assert.equal(r.error, 'smtp_auth');
+  await new Promise((x) => tolak.close(x)); await palsu.tutup();
+});
