@@ -706,7 +706,7 @@
             <p class="small muted">Email dikirim server satu per satu ke semua kode wildcard yang <strong>belum diklaim</strong> dan belum pernah dikirimi di kampanye yang sama (impor ulang tidak membuat email ganda). Tombol <em>Klaim Benefit</em> membuka <code>/klaim/</code> dengan kode terisi otomatis + UTM <code>utm_source=email&amp;utm_medium=blast&amp;utm_campaign=&lt;kampanye&gt;</code>; buka &amp; klik tercatat di tab <em>Blast Email</em>.</p>
             <div class="blast-form">
               <div class="field"><label for="blast-kampanye">Nama kampanye (UTM)</label><input class="input" id="blast-kampanye" value="wildcard_bali" maxlength="40" pattern="[a-z0-9_-]{2,40}" spellcheck="false"><p class="field__hint">Huruf kecil, angka, <code>_</code> atau <code>-</code>.</p></div>
-              <div class="field"><label for="blast-subjek">Subjek email</label><input class="input" id="blast-subjek" maxlength="150" placeholder="Kode Wildcard YCS 2026 untukmu, {{NAMA}}"><p class="field__hint">Boleh memakai <code>{{NAMA}}</code>. Template: Wildcard Bali v2.</p></div>
+              <div class="field"><label for="blast-subjek">Subjek email</label><input class="input" id="blast-subjek" maxlength="150" placeholder="{{NAMA}}, Kode Wildcard YCS 2026 kamu sudah siap 🎟️"><p class="field__hint">Boleh memakai <code>{{NAMA}}</code>. Template: Wildcard Bali v2.</p></div>
               <div class="field"><label for="blast-tes-email">Kirim email uji ke</label><input class="input" type="email" id="blast-tes-email" placeholder="email panitia"><p class="field__hint">Email uji memakai data kode pertama, tanpa pelacakan.</p></div>
             </div>
             <fieldset class="blast-form" id="blast-batas" style="border:1px dashed var(--line);border-radius:var(--r-md);padding:var(--space-3) var(--space-4)">
@@ -1826,6 +1826,7 @@
       const d = await blastApi({aksi: 'status'});
       if (!d.ok) { $('#blast-ringkas').textContent = d.error === 'validation' ? 'Server data belum mendukung blasting (perlu deploy server terbaru).' : pesan(d); return; }
       if (d.aktif) { $('#blast-kampanye').value = d.aktif.kampanye; if (!$('#blast-subjek').value) $('#blast-subjek').value = d.aktif.subjek; }
+      if (!$('#blast-subjek').value && d.subjek) $('#blast-subjek').value = d.subjek; // subjek siap pakai (bisa diubah)
       renderBlast(d);
     }
     async function mulaiBlast(dariImpor) {

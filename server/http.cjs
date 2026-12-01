@@ -8,6 +8,8 @@ const {buatApi} = require('./api.cjs');
 
 const ALIAS = {'/monster': 'monster', '/monster/admin': 'monster/admin', '/monster/pemenang': 'pemenang'};
 
+const HIDUP_SEJAK = new Date().toISOString(); // waktu proses server mulai → bukti redeploy/restart
+
 function buatHttp(data, o = {}) {
   const log = o.log || ((...a) => console.log(new Date().toISOString(), ...a));
   const {rute} = buatApi(data, o);
@@ -38,7 +40,7 @@ function buatHttp(data, o = {}) {
   async function tangani(req, res) {
     const url = new URL(req.url, 'http://x');
     if (req.method === 'OPTIONS') return kirim(req, res, 204, {});
-    if (url.pathname === '/health') return kirim(req, res, 200, {ok: data.siap, siap: data.siap, tertunda: data.tertunda(), ...data.info});
+    if (url.pathname === '/health') return kirim(req, res, 200, {ok: data.siap, siap: data.siap, tertunda: data.tertunda(), hidupSejak: HIDUP_SEJAK, ...data.info});
     if (!data.siap) return kirim(req, res, 503, {ok: false, error: 'busy'});
 
     // API publik (+ alias lama Lawan Monster)

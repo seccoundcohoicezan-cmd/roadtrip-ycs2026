@@ -16,7 +16,7 @@ const MAKS_COBA = 3;
 const BATAS = {perMenit: 3000, maksHari: 1000000, paralel: 20};
 const jepit = (v, min, max, bawaan) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.max(min, Math.min(max, n)) : bawaan; };
 const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
-const TEMPLATE = {'wildcard-bali': {file: 'wildcard-bali.html', gambar: '/assets/email/wildcard-bali', subjek: 'Kode Wildcard YCS 2026 untukmu, {{NAMA}}'}};
+const TEMPLATE = {'wildcard-bali': {file: 'wildcard-bali.html', gambar: '/assets/email/wildcard-bali', subjek: '{{NAMA}}, Kode Wildcard YCS 2026 kamu sudah siap 🎟️'}};
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmtKode = (k) => (k.length === 8 ? k.slice(0, 4) + '-' + k.slice(4) : k);
 const tglWib = (t) => new Date(t + 7 * 3600 * 1000).toISOString().slice(0, 10);
@@ -113,6 +113,7 @@ function buatBlast(o) {
     if (!smtp || !smtp.siap()) return {ok: false, error: 'smtp_belum_diatur'};
     const h = antrekan(a.kampanye);
     props().set('blast_aktif', JSON.stringify({...a, mulai: new Date(now()).toISOString()}));
+    props().set('blast_subjek', a.subjek);
     log('blast mulai', `${a.kampanye}: +${h.ditambah} antre`);
     ubah();
     jalankan();
@@ -260,7 +261,8 @@ function buatBlast(o) {
     const sisaAntre = Object.values(per).reduce((x, k) => x + (aktif() && k.kampanye === aktif().kampanye ? k.antre : 0), 0);
     return {aktif: aktif(), smtp: smtp ? smtp.info() : {siap: false}, hariIni: hariIni(), ...at, batas: BATAS, terbang: terbang.size, kodeBelumKlaim: belum,
       perkiraanMenit: sisaAntre ? Math.ceil(sisaAntre / at.perMenit) : 0,
-      kampanye: Object.values(per), gagalTerakhir, templates: Object.keys(TEMPLATE)};
+      kampanye: Object.values(per), gagalTerakhir, templates: Object.keys(TEMPLATE),
+      subjek: props().get('blast_subjek') || TEMPLATE['wildcard-bali'].subjek};
   }
   function contoh(d) {
     const r = barisKode().find((x, i) => i > 0 && x[0]) || ['YCS2026A', '', 'Peserta Uji'];
