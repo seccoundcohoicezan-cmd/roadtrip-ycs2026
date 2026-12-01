@@ -744,7 +744,7 @@ function ringkasanAdmin_() {
 }
 function impor_(p) {
   const jenis = p.jenis, baris = Array.isArray(p.baris) ? p.baris : [];
-  if (['finalis', 'kode'].indexOf(jenis) < 0 || baris.length < 2 || baris.length > 5001) return {ok: false, error: 'validation'};
+  if (['finalis', 'kode'].indexOf(jenis) < 0 || baris.length < 2 || baris.length > 20001) return {ok: false, error: 'validation'};
   const kepala = baris[0].map(h => String(h).trim().toLowerCase());
   const kol = nama => kepala.findIndex(h => nama.some(n => h.indexOf(n) === 0));
   const ss = ss_();
@@ -965,7 +965,7 @@ function doPost(e) {
     const aksi = typeof p.aksi === 'string' ? p.aksi : 'twibbon';
     if (aksi === 'primer-ekspor' || aksi === 'primer-terapkan') return json_(primer_(p));
     if (aksi !== 'twibbon') pastikanSkema_();
-    if (e.postData.contents.length > (aksi === 'admin-impor' ? 600000 : 8192)) return json_({ok: false, error: 'invalid_request'});
+    if (e.postData.contents.length > (aksi === 'admin-impor' ? 4000000 : 8192)) return json_({ok: false, error: 'invalid_request'});
     if (aksi === 'twibbon') return json_(twibbon_(p));
     if (aksi === 'klaim-cek') return json_(klaim_(p, false));
     if (aksi === 'klaim-verifikasi') return json_(klaim_(p, true));

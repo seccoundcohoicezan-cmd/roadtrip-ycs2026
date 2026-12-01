@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const net = require('node:net');
 const {muat} = require('../server/gas-memori.cjs');
 const {buatApi} = require('../server/api.cjs');
-const {buatSmtp} = require('../server/smtp.cjs');
-const {K} = require('../server/blast.cjs');
+const {buatSmtp, buatPool} = require('../server/smtp.cjs');
+const {K, BATAS} = require('../server/blast.cjs');
 
 // Server SMTP palsu: catat pesan, bisa menolak penerima tertentu (550) atau memutus sementara (421).
 function smtpPalsu({tolak = [], sementara = []} = {}) {
@@ -171,11 +171,12 @@ test('jeda menghentikan pengiriman; batas harian dihormati; kode yang keburu dik
   assert.equal((await t.api.blast.langkah()).dikirim, 0);
   await t.blast({aksi: 'mulai', kampanye: 'wb'});
   t.app.ctx.tab_(t.app.ss, 'kode').rows[1][3] = 'sudah klaim'; // Ani klaim sendiri sebelum email terkirim
-  await t.api.blast.langkah();
+  assert.equal((await t.api.blast.langkah()).dikirim, 1, 'Ani dilewati, Budi langsung dikirim di gelombang yang sama');
   assert.equal(t.baris()[0][K.status], 'batal');
-  t.app.props.set('blast_hari', JSON.stringify({tgl: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), n: 1500}));
+  assert.equal(t.palsu.pesan[0].ke, 'budi@contoh.id');
+  t.app.props.set('blast_hari', JSON.stringify({tgl: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), n: 2000}));
   assert.equal((await t.api.blast.langkah()).batasHarian, true);
-  assert.equal(t.palsu.pesan.length, 0);
+  assert.equal(t.palsu.pesan.length, 1);
   t.smtp.tutup(); await t.palsu.tutup();
 });
 
@@ -191,4 +192,52 @@ test('tanpa SMTP: status tampil, mulai ditolak dengan pesan jelas; pratinjau tet
   assert.equal(p.body.ok, true); assert.match(p.body.html, /Klaim Benefit/); assert.match(p.body.html, /\/klaim\/\?kode=/);
   // Tanpa sesi admin → ditolak.
   assert.equal((await api.rute['POST admin'].fn({aksi: 'admin-primer', token: 'v'.repeat(48), perintah: 'blast', data: {aksi: 'status'}}, '')).body.error, 'sesi_habis');
+});
+
+test('bulk: impor 20.000 kode sekaligus, lalu dikirim paralel lewat pool koneksi SMTP', async () => {
+  const palsu = await smtpPalsu();
+  const smtp = buatPool({host: '127.0.0.1', port: palsu.port, secure: 'none', from: 'YCS <a@b.id>'}, 1);
+  const app = muat(); app.get('siapkan');
+  const data = {app, tandai() {}, monster: {segarkan() {}}, tertunda: () => false, info: {}, adaSheet: false};
+  const api = buatApi(data, {smtp, tanpaTimer: true});
+  const token = 'w'.repeat(48); app.cache.put('adm:' + app.ctx.hash_(token), '1', 600);
+  const baris = [['email', 'nama']];
+  for (let i = 0; i < 20000; i++) baris.push([`peserta${i}@contoh.id`, 'Peserta ' + i]);
+  const body = {aksi: 'admin-impor', token, jenis: 'kode', mode: 'tambah', baris};
+  assert.ok(JSON.stringify(body).length < api.rute['POST admin'].maks, 'muat dalam batas body');
+  const imp = await api.rute['POST admin'].fn(body, '');
+  assert.equal(imp.body.ok, true); assert.equal(imp.body.jumlah, 20000);
+  const b = (d) => api.rute['POST admin'].fn({aksi: 'admin-primer', token, perintah: 'blast', data: d}, '');
+  // Batas dijepit ke maksimum yang diizinkan.
+  const at = (await b({aksi: 'atur', perMenit: 999999, maksHari: 5e9, paralel: 500})).body;
+  assert.deepEqual([at.perMenit, at.maksHari, at.paralel], [BATAS.perMenit, BATAS.maksHari, BATAS.paralel]);
+  assert.equal(at.smtp.koneksi, BATAS.paralel, 'pool ikut jumlah koneksi paralel');
+  const m = (await b({aksi: 'mulai', kampanye: 'bulk'})).body;
+  assert.equal(m.ditambah, 20000);
+  // Satu gelombang mengirim sebanyak koneksi paralel sekaligus.
+  const t0 = Date.now();
+  let total = 0;
+  for (let i = 0; i < 10; i++) total += (await api.blast.langkah(1000)).dikirim;
+  assert.equal(total, 10 * BATAS.paralel);
+  assert.equal(palsu.pesan.length, 200);
+  assert.ok(Date.now() - t0 < 5000);
+  const s = (await b({aksi: 'status'})).body;
+  assert.equal(s.kampanye[0].terkirim, 200); assert.equal(s.kampanye[0].antre, 19800);
+  assert.ok(s.perkiraanMenit > 0);
+  smtp.tutup(); await palsu.tutup();
+});
+
+test('detak (token bucket): kecepatan per menit dihormati', async () => {
+  const t = await siapkan();
+  let jam = 1e12;
+  const {buatBlast} = require('../server/blast.cjs');
+  const bl = buatBlast({app: () => t.app, smtp: t.smtp, tanpaTimer: true, now: () => jam, perMenit: 120, paralel: 5});
+  await t.blast({aksi: 'mulai', kampanye: 'laju'}); // antrekan lewat instans API; bl membaca tab & props yang sama
+  bl.detak(); // 120/menit = 2 per detik
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(t.palsu.pesan.length, 2);
+  jam += 1000; bl.detak();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(t.palsu.pesan.length, 3, 'tinggal 1 kode antre');
+  t.smtp.tutup(); await t.palsu.tutup();
 });

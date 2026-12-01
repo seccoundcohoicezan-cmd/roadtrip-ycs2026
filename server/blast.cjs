@@ -11,6 +11,9 @@ const K = {antre: 0, kampanye: 1, id: 2, kode: 3, email: 4, nama: 5, status: 6, 
 const LEBAR = 13;
 const ST = {antre: 'antre', terkirim: 'terkirim', gagal: 'gagal', batal: 'batal'};
 const MAKS_COBA = 3;
+// Batas atas yang bisa dipilih admin. Angka nyata dibatasi kuota penyedia SMTP (lihat PRESET di admin).
+const BATAS = {perMenit: 3000, maksHari: 1000000, paralel: 20};
+const jepit = (v, min, max, bawaan) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? Math.max(min, Math.min(max, n)) : bawaan; };
 const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 const TEMPLATE = {'wildcard-bali': {file: 'wildcard-bali.html', gambar: '/assets/email/wildcard-bali', subjek: 'Kode Wildcard YCS 2026 untukmu, {{NAMA}}'}};
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -22,11 +25,13 @@ function buatBlast(o) {
   const ubah = o.ubah || (() => {});
   const now = o.now || (() => Date.now());
   const situs = String(o.situs || 'https://ycs.topstar.id').replace(/\/+$/, '');
-  const perMenit = Math.max(1, Math.min(120, Number(o.perMenit) || 20));
-  const maksHari = Math.max(1, Number(o.maksHari) || 1500);
+  // Bawaan dari env; admin bisa mengubah lewat panel (disimpan di props 'blast_atur').
+  const bawaan = {perMenit: jepit(o.perMenit, 1, BATAS.perMenit, 60), maksHari: jepit(o.maksHari, 1, BATAS.maksHari, 2000), paralel: jepit(o.paralel, 1, BATAS.paralel, 5)};
   const smtp = o.smtp;
   const tmplCache = {};
-  let sedang = false, timer = 0;
+  const terbang = new Set(); // ID yang sedang dikirim (tidak diambil dua kali)
+  let timer = 0, kredit = 0, tickTerakhir = 0;
+  let indeks = {rows: null, n: 0, map: new Map()};
 
   const ctx = () => app().ctx;
   const teksWib = (t) => ctx().teksWib_(t);
@@ -38,7 +43,19 @@ function buatBlast(o) {
   const aktif = () => { try { return JSON.parse(props().get('blast_aktif') || 'null'); } catch (_) { return null; } };
   const hariIni = () => { let h = {}; try { h = JSON.parse(props().get('blast_hari') || '{}'); } catch (_) {} return h.tgl === tglWib(now()) ? h.n || 0 : 0; };
   const tambahHari = () => props().set('blast_hari', JSON.stringify({tgl: tglWib(now()), n: hariIni() + 1}));
-  const cariId = (id) => (id && /^[A-Za-z0-9_-]{8,40}$/.test(id) ? barisBlast().find((r, i) => i > 0 && r[K.id] === id) : null);
+  function atur() {
+    let a = {};
+    try { a = JSON.parse(props().get('blast_atur') || '{}'); } catch (_) {}
+    return {perMenit: jepit(a.perMenit, 1, BATAS.perMenit, bawaan.perMenit), maksHari: jepit(a.maksHari, 1, BATAS.maksHari, bawaan.maksHari), paralel: jepit(a.paralel, 1, BATAS.paralel, bawaan.paralel)};
+  }
+  // Indeks ID → baris (dibangun ulang bila tab berubah panjang/diganti) agar buka/klik tetap cepat di puluhan ribu baris.
+  function cariId(id) {
+    if (!id || !/^[A-Za-z0-9_-]{8,40}$/.test(id)) return null;
+    const rows = barisBlast();
+    if (indeks.rows !== rows || indeks.n !== rows.length) { const map = new Map(); rows.forEach((r, i) => { if (i > 0 && r[K.id]) map.set(r[K.id], r); }); indeks = {rows, n: rows.length, map}; }
+    const r = indeks.map.get(id);
+    return r && r[K.id] === id ? r : null;
+  }
   const statusKode = () => { const m = {}; barisKode().forEach((r, i) => { if (i > 0 && r[0]) m[String(r[0]).toUpperCase()] = String(r[3] || '').trim().toLowerCase(); }); return m; };
 
   function template(nama) {
@@ -127,25 +144,16 @@ function buatBlast(o) {
   }
 
   /* ---------- pengiriman ---------- */
-  async function langkah() {
-    if (sedang || !app() || (o.siap && !o.siap()) || !smtp || !smtp.siap()) return {dikirim: 0};
-    const a = aktif();
-    if (!a) return {dikirim: 0};
-    if (hariIni() >= maksHari) return {dikirim: 0, batasHarian: true};
-    const kode = statusKode();
-    const r = barisBlast().find((x, i) => i > 0 && x[K.kampanye] === a.kampanye && x[K.status] === ST.antre);
-    if (!r) { props().delete('blast_aktif'); log('blast selesai', a.kampanye); ubah(); return {dikirim: 0, selesai: true}; }
-    const st = kode[r[K.kode]];
-    if (st === undefined || (st && st !== 'belum klaim')) { r[K.status] = ST.batal; r[K.ket] = st ? 'kode ' + st : 'kode tidak ada lagi'; ubah(); return {dikirim: 0}; }
-    sedang = true;
+  // Kirim satu baris; hasil ditulis ke baris (dicari ulang lewat ID: tab bisa diganti saat menunggu SMTP).
+  async function kirimBaris(r, a) {
     const id = r[K.id];
+    terbang.add(id);
     try {
-      const m = render(r, a);
-      await smtp.kirim(m);
+      await smtp.kirim(render(r, a));
       const x = cariId(id);
       if (x) { x[K.status] = ST.terkirim; x[K.kirim] = teksWib(now()); x[K.ket] = ''; }
       tambahHari();
-      return {dikirim: 1};
+      return 1;
     } catch (e) {
       const x = cariId(id);
       if (x) {
@@ -154,16 +162,65 @@ function buatBlast(o) {
         x[K.ket] = (permanen || coba >= MAKS_COBA ? '' : 'coba ' + coba + ': ') + String(e.message || e).slice(0, 180);
         if (permanen || coba >= MAKS_COBA) x[K.status] = ST.gagal;
       }
-      return {dikirim: 0, galat: String(e.message || e)};
+      return 0;
     } finally {
-      sedang = false;
+      terbang.delete(id);
       ubah();
     }
   }
+  // Satu gelombang: ambil hingga n email antre (dibatasi koneksi paralel & sisa kuota harian), kirim bersamaan.
+  async function langkah(n = 1) {
+    if (!app() || (o.siap && !o.siap()) || !smtp || !smtp.siap()) return {dikirim: 0};
+    const a = aktif();
+    if (!a) return {dikirim: 0};
+    const at = atur();
+    const sisaHari = at.maksHari - hariIni() - terbang.size;
+    if (sisaHari <= 0) return {dikirim: 0, batasHarian: true};
+    const ambil = Math.min(n, at.paralel - terbang.size, sisaHari);
+    if (ambil <= 0) return {dikirim: 0};
+    const kode = statusKode();
+    const pilih = [];
+    let adaAntre = false, berubah = false;
+    for (const r of barisBlast()) {
+      if (pilih.length >= ambil) break;
+      if (r[K.kampanye] !== a.kampanye || r[K.status] !== ST.antre) continue;
+      adaAntre = true;
+      if (terbang.has(r[K.id])) continue;
+      const st = kode[r[K.kode]];
+      if (st === undefined || (st && st !== 'belum klaim')) { r[K.status] = ST.batal; r[K.ket] = st ? 'kode ' + st : 'kode tidak ada lagi'; berubah = true; continue; }
+      pilih.push(r);
+    }
+    if (berubah) ubah();
+    if (!adaAntre && !terbang.size) { props().delete('blast_aktif'); log('blast selesai', a.kampanye); ubah(); return {dikirim: 0, selesai: true}; }
+    const hasil = await Promise.all(pilih.map((r) => kirimBaris(r, a)));
+    return {dikirim: hasil.reduce((x, y) => x + y, 0)};
+  }
+  // Detak tiap 200 ms: kredit bertambah perMenit/60 per detik (token bucket) → kecepatan rata-rata sesuai pengaturan;
+  // slot koneksi yang selesai langsung diisi lagi di detak berikutnya.
+  function detak() {
+    const t = now(), at = atur();
+    if (smtp.atur) smtp.atur(at.paralel);
+    const dt = tickTerakhir ? Math.min(5, (t - tickTerakhir) / 1000) : 1;
+    tickTerakhir = t;
+    kredit = Math.min(Math.max(1, at.perMenit / 60), kredit + dt * at.perMenit / 60);
+    const n = Math.min(Math.floor(kredit), at.paralel - terbang.size);
+    if (n < 1) return;
+    kredit -= n;
+    langkah(n).catch((e) => console.error('blast:', e.message));
+  }
   function jalankan() {
     if (timer || o.tanpaTimer) return;
-    timer = setInterval(() => { langkah().catch((e) => console.error('blast:', e.message)); }, Math.round(60000 / perMenit));
+    timer = setInterval(detak, 200);
     timer.unref && timer.unref();
+  }
+  function simpanAtur(d) {
+    const at = atur();
+    const baru = {perMenit: jepit(d.perMenit, 1, BATAS.perMenit, at.perMenit), maksHari: jepit(d.maksHari, 1, BATAS.maksHari, at.maksHari), paralel: jepit(d.paralel, 1, BATAS.paralel, at.paralel)};
+    props().set('blast_atur', JSON.stringify(baru));
+    if (smtp && smtp.atur) smtp.atur(baru.paralel);
+    log('blast atur batas', `${baru.perMenit}/menit, ${baru.maksHari}/hari, ${baru.paralel} koneksi`);
+    ubah();
+    return {ok: true, ...status()};
   }
 
   /* ---------- pelacakan ---------- */
@@ -198,7 +255,10 @@ function buatBlast(o) {
     });
     const gagalTerakhir = barisBlast().filter((r, i) => i > 0 && r[K.status] === ST.gagal).slice(-5).map((r) => ({email: r[K.email], ket: r[K.ket]}));
     const belum = barisKode().filter((r, i) => i > 0 && r[0] && (!r[3] || String(r[3]).trim().toLowerCase() === 'belum klaim')).length;
-    return {aktif: aktif(), smtp: smtp ? smtp.info() : {siap: false}, hariIni: hariIni(), maksHari, perMenit, kodeBelumKlaim: belum,
+    const at = atur();
+    const sisaAntre = Object.values(per).reduce((x, k) => x + (aktif() && k.kampanye === aktif().kampanye ? k.antre : 0), 0);
+    return {aktif: aktif(), smtp: smtp ? smtp.info() : {siap: false}, hariIni: hariIni(), ...at, batas: BATAS, terbang: terbang.size, kodeBelumKlaim: belum,
+      perkiraanMenit: sisaAntre ? Math.ceil(sisaAntre / at.perMenit) : 0,
       kampanye: Object.values(per), gagalTerakhir, templates: Object.keys(TEMPLATE)};
   }
   function contoh(d) {
@@ -226,6 +286,7 @@ function buatBlast(o) {
     if (aksi === 'status') return {ok: true, ...status()};
     if (aksi === 'mulai') return mulai(d);
     if (aksi === 'jeda') return jeda();
+    if (aksi === 'atur') return simpanAtur(d);
     if (aksi === 'batal') return batal(d);
     if (aksi === 'ulang-gagal') return ulangGagal(d);
     if (aksi === 'pratinjau') return pratinjau(d);
@@ -235,14 +296,14 @@ function buatBlast(o) {
 
   // Timer selalu jalan bila SMTP siap: blasting yang aktif sebelum restart otomatis berlanjut.
   if (o.mulaiTimer) jalankan();
-  return {admin, langkah, buka, klik, status, render, linkKlaim, jalankan, GIF, get timer() { return !!timer; }};
+  return {admin, langkah, detak, buka, klik, status, render, linkKlaim, jalankan, GIF, get timer() { return !!timer; }};
 }
 
 // Konfigurasi dari env (server/index.cjs). Tanpa SMTP_HOST, fitur tetap tampil di admin dengan status "belum diatur".
 function smtpDariEnv(e = process.env) {
-  const {buatSmtp} = require('./smtp.cjs');
-  return buatSmtp({host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER, pass: e.SMTP_PASS, from: e.SMTP_FROM || e.SMTP_USER, replyTo: e.SMTP_REPLY_TO,
-    secure: e.SMTP_SECURE === 'none' ? 'none' : e.SMTP_SECURE || undefined});
+  const {buatPool} = require('./smtp.cjs');
+  return buatPool({host: e.SMTP_HOST, port: e.SMTP_PORT, user: e.SMTP_USER, pass: e.SMTP_PASS, from: e.SMTP_FROM || e.SMTP_USER, replyTo: e.SMTP_REPLY_TO,
+    secure: e.SMTP_SECURE === 'none' ? 'none' : e.SMTP_SECURE || undefined}, jepit(e.BLAST_PARALEL, 1, BATAS.paralel, 5));
 }
 
-module.exports = {buatBlast, smtpDariEnv, K, ST};
+module.exports = {buatBlast, smtpDariEnv, K, ST, BATAS};

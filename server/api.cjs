@@ -44,7 +44,7 @@ function buatApi(data, o = {}) {
   // Blasting email kode wildcard (server/blast.cjs). SMTP dari env; uji memberi o.smtp tiruan.
   const smtp = o.smtp || smtpDariEnv();
   const blast = buatBlast({app, ubah: () => data.tandai(), smtp, siap: () => data.siap !== false, situs: o.situs || process.env.BLAST_SITUS,
-    perMenit: o.blastPerMenit || process.env.BLAST_PER_MENIT, maksHari: o.blastMaksHari || process.env.BLAST_MAKS_HARI, mulaiTimer: !o.tanpaTimer && smtp.siap(), now: o.now});
+    perMenit: o.blastPerMenit || process.env.BLAST_PER_MENIT, maksHari: o.blastMaksHari || process.env.BLAST_MAKS_HARI, paralel: o.blastParalel || process.env.BLAST_PARALEL, mulaiTimer: !o.tanpaTimer && smtp.siap(), tanpaTimer: o.tanpaTimer, now: o.now});
   const hitungAsli = () => { try { const d = app().get('kata'); return d && d.ok ? d.total || 0 : 0; } catch (e) { return 0; } };
   // Jumlah warga asli untuk "pejuang tampilan" di GET /api/monster. app.get('kata') menyusun seluruh daftar Satu Kata
   // (±3 ms untuk 5.000 baris) → dimemo 5 detik agar ribuan permintaan status per detik tetap ringan.
@@ -172,7 +172,7 @@ function buatApi(data, o = {}) {
     'POST klaim': {maks: FORMULIR.klaim.maks, fn: (p, ip) => formulir('klaim', p, ip)},
     'POST survei': {maks: FORMULIR.survei.maks, fn: (p, ip) => formulir('survei', p, ip)},
     'POST twibbon': {maks: 4096, fn: (p) => twibbon(p)},
-    'POST admin': {maks: 600000, fn: admin},
+    'POST admin': {maks: 4000000, fn: admin},
     'GET monster': {fn: (p, ip, url) => monsterGet(url.searchParams.get('uji'))},
     'POST monster': {maks: 4096, fn: (p, ip) => monsterPost(p, ip, false)},
     'POST monster/admin': {maks: 4096, fn: (p, ip) => monsterPost(p, ip, true)},

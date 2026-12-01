@@ -147,4 +147,27 @@ function buatSmtp(cfg = {}) {
   return {kirim, tutup, siap, info: () => ({siap: siap(), host: cfg.host || '', dari: cfg.from || ''})};
 }
 
-module.exports = {buatSmtp, susunPesan};
+// Kumpulan koneksi SMTP untuk blasting massal: tiap koneksi mengirim berurutan, beberapa koneksi berjalan bersamaan.
+// atur(n) mengubah jumlah koneksi saat berjalan (koneksi lebih akan ditutup setelah kiriman terakhirnya).
+function buatPool(cfg = {}, n = 1) {
+  const klien = [];
+  const sibuk = new Map();
+  function atur(jml) {
+    jml = Math.max(1, Math.floor(Number(jml)) || 1);
+    while (klien.length < jml) { const k = buatSmtp(cfg); klien.push(k); sibuk.set(k, 0); }
+    while (klien.length > jml) { const k = klien.pop(); if (!sibuk.get(k)) { k.tutup(); sibuk.delete(k); } }
+  }
+  atur(n);
+  async function kirim(m) {
+    const k = klien.reduce((a, b) => (sibuk.get(b) < sibuk.get(a) ? b : a));
+    sibuk.set(k, sibuk.get(k) + 1);
+    try { return await k.kirim(m); } finally {
+      sibuk.set(k, sibuk.get(k) - 1);
+      if (!klien.includes(k) && !sibuk.get(k)) { k.tutup(); sibuk.delete(k); }
+    }
+  }
+  const siap = () => klien[0].siap();
+  return {kirim, atur, siap, tutup: () => klien.forEach((k) => k.tutup()), info: () => ({...klien[0].info(), koneksi: klien.length})};
+}
+
+module.exports = {buatSmtp, buatPool, susunPesan};

@@ -39,7 +39,7 @@ Formulir mengirim `requestId` (UUID) agar kiriman ulang tidak tercatat dua kali.
 | `POST /api/klaim` | `cek` · `verifikasi` | `kode, email, perangkat` |
 | `POST /api/survei` | `kirim` | `destinasi, kegiatan, waktu, status, provinsi, impian, email, ref, requestId, website, perangkat` |
 | `POST /api/twibbon` | — | `name, school, email, frame (delegasi\|squad), requestId, channelClicked, consent, city, province, ref` (fitur lama) |
-| `POST /api/admin` | `admin-login`, `admin-data`, `admin-simpan-pengaturan`, `admin-simpan-live`, `admin-impor`, `admin-ekspor`, `admin-ganti-sandi`, `admin-keluar`, `admin-primer` | semua selain login butuh `token` (sesi 6 jam) |
+| `POST /api/admin` | `admin-login`, `admin-data`, `admin-simpan-pengaturan`, `admin-simpan-live`, `admin-impor` (maks 20.000 baris/permintaan), `admin-ekspor`, `admin-ganti-sandi`, `admin-keluar`, `admin-primer` | semua selain login butuh `token` (sesi 6 jam) |
 
 Field di luar daftar dibuang server. Aturan validasi (panjang, format email, kata terlarang, 1 email = 1 warga, kuota Dana Kaget) ada di `apps-script/Code.gs`.
 
@@ -50,6 +50,7 @@ Field di luar daftar dibuang server. Aturan validasi (panjang, format email, kat
 - `blast` + `data.aksi` (blasting email kode wildcard, MRKT-97 — `server/blast.cjs`):
   - `status` → `{aktif, smtp{siap,host,dari}, hariIni, maksHari, perMenit, kodeBelumKlaim, kampanye[{kampanye, antre, terkirim, gagal, batal, dibuka, diklik, diklaim}], gagalTerakhir[]}`
   - `mulai` (`kampanye` `[a-z0-9_-]{2,40}`, `subjek` opsional, boleh `{{NAMA}}`) → masukkan semua kode **belum klaim** yang emailnya belum antre/terkirim di kampanye itu ke tab *Blast Email*, lalu server mengirim bertahap. Galat `smtp_belum_diatur`.
+  - `atur` (`perMenit` ≤ 3000, `maksHari` ≤ 1.000.000, `paralel` ≤ 20 koneksi SMTP) → batas kirim disimpan & langsung berlaku. Nilai di atas batas dijepit ke maksimum.
   - `jeda`, `batal` (`kampanye`), `ulang-gagal` (`kampanye`), `pratinjau` (`subjek`) → `{html, subjek}`, `tes` (`email`) → kirim satu email uji tanpa pelacakan.
 - `monster` + `data.aksi`:
   - `tiket`, `spin` (+`latihan`), `spin-info`, `spin-atur` (`hadiah[{nama, stok, bobot}]`, `peluang`)
