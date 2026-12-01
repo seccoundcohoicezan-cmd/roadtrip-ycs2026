@@ -1842,7 +1842,8 @@
       const btn = e.currentTarget; sibuk(btn, true);
       const d = await blastApi({aksi: 'cek-smtp'});
       sibuk(btn, false);
-      $('#blast-status').textContent = d.ok ? `Koneksi SMTP berhasil: login ${d.smtp.user || ''} di ${d.smtp.host}:${d.port}.` : (ERR_BLAST[d.error] || pesan(d)) + (d.detail ? ` (${d.detail})` : '');
+      const dipakai = d.smtp ? ` Server memakai: user "${d.smtp.user || '(kosong)'}", password ${d.smtp.pass || '?'}, host ${d.smtp.host}:${d.smtp.port}.` : '';
+      $('#blast-status').textContent = d.ok ? `Koneksi SMTP berhasil: login ${d.smtp.user || ''} di ${d.smtp.host}:${d.port}.` : (ERR_BLAST[d.error] || pesan(d)) + (d.detail ? ` (${d.detail})` : '') + dipakai;
     });
     $('#blast-preset').addEventListener('change', (e) => {
       const p = PRESET_BLAST[e.target.value];
@@ -1877,7 +1878,7 @@
       const btn = e.currentTarget; sibuk(btn, true);
       const d = await blastApi({aksi: 'tes', email, ...blastIsian()});
       sibuk(btn, false);
-      $('#blast-status').textContent = d.ok ? `Email uji terkirim ke ${email}. Cek inbox/spam.` : (ERR_BLAST[d.error] || pesan(d)) + (d.detail ? ' ' + d.detail : '');
+      $('#blast-status').textContent = d.ok ? `Email uji terkirim ke ${email}. Cek inbox/spam.` : (ERR_BLAST[d.error] || pesan(d)) + (d.detail ? ' ' + d.detail : '') + (d.smtp ? ` Server memakai: user "${d.smtp.user || '(kosong)'}", password ${d.smtp.pass || '?'}.` : '');
     });
     $('#blast-pratinjau').addEventListener('click', async () => {
       const d = await blastApi({aksi: 'pratinjau', ...blastIsian()});
