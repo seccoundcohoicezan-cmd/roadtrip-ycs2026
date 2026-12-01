@@ -7,6 +7,7 @@ const {buatDummy} = require('./dummy.cjs');
 const {buatPlaza} = require('./plaza.cjs');
 const {buatGambar} = require('./gambar.cjs');
 const {buatPopupTampil} = require('./popup-tampil.cjs');
+const {buatBlast, smtpDariEnv} = require('./blast.cjs');
 
 // Kode galat → status HTTP (galat lain → 422).
 const STATUS = {kata_ditolak: 422, nama_ditolak: 422, validation: 400, sesi_habis: 401, sandi_salah: 401, terlalu_banyak: 429, rate_limit: 429, busy: 503, server: 502, save_failed: 502, connection: 502};
@@ -40,6 +41,10 @@ function buatApi(data, o = {}) {
   const plaza = buatPlaza();
   const gambar = buatGambar(data.dataDir);
   const popupTampil = buatPopupTampil({config: () => app().get('config'), gambar, ambil: o.ambilGambar});
+  // Blasting email kode wildcard (server/blast.cjs). SMTP dari env; uji memberi o.smtp tiruan.
+  const smtp = o.smtp || smtpDariEnv();
+  const blast = buatBlast({app, ubah: () => data.tandai(), smtp, siap: () => data.siap !== false, situs: o.situs || process.env.BLAST_SITUS,
+    perMenit: o.blastPerMenit || process.env.BLAST_PER_MENIT, maksHari: o.blastMaksHari || process.env.BLAST_MAKS_HARI, paralel: o.blastParalel || process.env.BLAST_PARALEL, mulaiTimer: !o.tanpaTimer && smtp.siap(), tanpaTimer: o.tanpaTimer, now: o.now});
   const hitungAsli = () => { try { const d = app().get('kata'); return d && d.ok ? d.total || 0 : 0; } catch (e) { return 0; } };
   // Jumlah warga asli untuk "pejuang tampilan" di GET /api/monster. app.get('kata') menyusun seluruh daftar Satu Kata
   // (±3 ms untuk 5.000 baris) → dimemo 5 detik agar ribuan permintaan status per detik tetap ringan.
@@ -110,6 +115,7 @@ function buatApi(data, o = {}) {
     if (!sah) return jawab({ok: false, error: 'sesi_habis'});
     if (p.perintah === 'monster' && p.data && /^dummy-/.test(p.data.aksi)) { const d = dummy.admin(p.data, nAsli(), kataDiblokir); if (d.ok) app().ctx.logAdmin_('warga dummy', `${d.aktif ? 'aktif' : 'nonaktif'} ${d.jumlah}`); return jawab(d); }
     if (p.perintah === 'monster') return jawab(data.monster.admin({...p.data, token: p.token}));
+    if (p.perintah === 'blast') { const d = await blast.admin(p.data || {}); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 422); }
     if (p.perintah === 'popup-gambar') { const d = gambar.simpan(p.data && p.data.gambar); if (d.ok) app().ctx.logAdmin_('unggah gambar pop-up', d.url); return jawab(d); }
     if (p.perintah === 'tarik-sheet') {
       if (!data.adaSheet) return jawab({ok: false, error: 'tanpa_sheet'});
@@ -166,16 +172,18 @@ function buatApi(data, o = {}) {
     'POST klaim': {maks: FORMULIR.klaim.maks, fn: (p, ip) => formulir('klaim', p, ip)},
     'POST survei': {maks: FORMULIR.survei.maks, fn: (p, ip) => formulir('survei', p, ip)},
     'POST twibbon': {maks: 4096, fn: (p) => twibbon(p)},
-    'POST admin': {maks: 600000, fn: admin},
+    'POST admin': {maks: 4000000, fn: admin},
     'GET monster': {fn: (p, ip, url) => monsterGet(url.searchParams.get('uji'))},
     'POST monster': {maks: 4096, fn: (p, ip) => monsterPost(p, ip, false)},
     'POST monster/admin': {maks: 4096, fn: (p, ip) => monsterPost(p, ip, true)},
+    'GET blast/buka': {fn: (p, ip, url) => ({kode: 200, mentah: blast.buka(url.searchParams.get('i')), cache: 'no-store, private', header: {'Content-Type': 'image/gif'}})},
+    'GET blast/klik': {fn: (p, ip, url) => jawab({ok: true}, 'no-store, private', 302, {Location: blast.klik(url.searchParams.get('i')), 'Referrer-Policy': 'no-referrer'})},
     'GET pemenang': {fn: () => jawab(data.monster.pemenangPublik(), CACHE.pemenang)},
     'GET misi': {fn: () => jawab(data.monster.misiLobi(), 'public, max-age=0, s-maxage=30, stale-while-revalidate=30')},
     'POST duta': {maks: 2048, fn: (p, ip) => { const d = p && p.aksi === 'kata' ? duta.tulisKata(p, ipHash(ip) || 'x') : {ok: false, error: 'validation'}; return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'terlalu_banyak' ? 429 : d.error === 'tidak_ditemukan' ? 404 : 422); }},
     'GET duta': {fn: (p, ip, url) => { const d = duta.lihat(url.searchParams.get('kode') || ''); return jawab(d, 'public, max-age=0, s-maxage=20, stale-while-revalidate=60', d.ok ? 200 : 404); }},
   };
-  return {rute, STATUS};
+  return {rute, STATUS, blast};
 }
 
 module.exports = {buatApi, FORMULIR, AKSI_ADMIN, ipHash};

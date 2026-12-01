@@ -10,7 +10,7 @@ const ALIAS = {'/monster': 'monster', '/monster/admin': 'monster/admin', '/monst
 
 function buatHttp(data, o = {}) {
   const log = o.log || ((...a) => console.log(new Date().toISOString(), ...a));
-  const {rute} = buatApi(data);
+  const {rute} = buatApi(data, o);
   // Domain web yang boleh memanggil API dari browser (CORS). Pola "https://*.contoh.id" = semua subdomain https.
   const asalDaftar = String(o.origins || '').split(',').map((s) => s.trim()).filter(Boolean);
   const asal = new Set(asalDaftar.filter((x) => !x.includes('*')));

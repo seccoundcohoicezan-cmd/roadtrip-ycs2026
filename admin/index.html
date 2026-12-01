@@ -202,6 +202,9 @@
     }
 
     .dt-kepala { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+    .blast-form { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-top: var(--space-4); }
+    .blast-pratinjau { width: 100%; height: 34rem; border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; margin-top: .75rem; }
+    #blast-tiles { margin-top: var(--space-4); }
     .dt-alat { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0; }
     .dt-alat .input { flex: 1; min-width: 16rem; }
     .dt-hanya { display: inline-flex; gap: .375rem; align-items: center; font-size: .875rem; font-weight: 600; }
@@ -659,7 +662,7 @@
               <label class="drop" id="drop" for="csv" style="margin-top:1rem">
                 <svg aria-hidden="true"><use href="#i-upload"/></svg>
                 <strong id="drop-label">Pilih atau seret file CSV</strong>
-                <span class="small muted">Maks. 5.000 baris</span>
+                <span class="small muted">Maks. 20.000 baris per file (bisa diulang dengan mode Tambahkan)</span>
                 <input type="file" id="csv" accept=".csv,text/csv" class="visually-hidden">
               </label>
               <p class="small" style="margin-top:.5rem"><a href="#" id="unduh-template">Unduh template CSV</a></p>
@@ -674,6 +677,7 @@
                   </div>
                 </div>
               </div>
+              <label class="dt-hanya" id="impor-blast-wrap" hidden style="margin-top:1rem"><input type="checkbox" id="impor-blast"> Langsung kirim email blasting ke kode baru (pakai pengaturan di panel Blast email di bawah)</label>
               <p class="alert" id="impor-status" role="status" style="margin-top:1rem"></p>
               <button class="btn btn--cta btn--sm" type="submit" id="btn-impor" style="margin-top:1rem" disabled>Impor</button>
             </form>
@@ -687,11 +691,51 @@
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="dana">Dana Kaget <svg aria-hidden="true"><use href="#i-download"/></svg></button>
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="survei">Survei <svg aria-hidden="true"><use href="#i-download"/></svg></button>
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="finalis">Finalis <svg aria-hidden="true"><use href="#i-download"/></svg></button>
+                <button class="btn btn--ghost btn--sm" type="button" data-ekspor="blast">Blast email <svg aria-hidden="true"><use href="#i-download"/></svg></button>
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="hasil">Hasil undian <svg aria-hidden="true"><use href="#i-download"/></svg></button>
               </div>
               <p class="alert alert--info" id="ekspor-status" role="status" style="margin-top:1rem"></p>
             </div>
           </div>
+          <section class="panel" id="blast" aria-labelledby="blast-judul" style="margin-top:1.25rem">
+            <div class="dt-kepala">
+              <div><h2 id="blast-judul">Blast email kode wildcard</h2><p class="panel__sub" id="blast-ringkas">Memuat…</p></div>
+              <button class="btn btn--soft btn--sm" type="button" id="blast-segarkan">Segarkan</button>
+            </div>
+            <p class="alert alert--warn" id="blast-smtp" hidden></p>
+            <p class="small muted">Email dikirim server satu per satu ke semua kode wildcard yang <strong>belum diklaim</strong> dan belum pernah dikirimi di kampanye yang sama (impor ulang tidak membuat email ganda). Tombol <em>Klaim Benefit</em> membuka <code>/klaim/</code> dengan kode terisi otomatis + UTM <code>utm_source=email&amp;utm_medium=blast&amp;utm_campaign=&lt;kampanye&gt;</code>; buka &amp; klik tercatat di tab <em>Blast Email</em>.</p>
+            <div class="blast-form">
+              <div class="field"><label for="blast-kampanye">Nama kampanye (UTM)</label><input class="input" id="blast-kampanye" value="wildcard_bali" maxlength="40" pattern="[a-z0-9_-]{2,40}" spellcheck="false"><p class="field__hint">Huruf kecil, angka, <code>_</code> atau <code>-</code>.</p></div>
+              <div class="field"><label for="blast-subjek">Subjek email</label><input class="input" id="blast-subjek" maxlength="150" placeholder="Kode Wildcard YCS 2026 untukmu, {{NAMA}}"><p class="field__hint">Boleh memakai <code>{{NAMA}}</code>. Template: Wildcard Bali v2.</p></div>
+              <div class="field"><label for="blast-tes-email">Kirim email uji ke</label><input class="input" type="email" id="blast-tes-email" placeholder="email panitia"><p class="field__hint">Email uji memakai data kode pertama, tanpa pelacakan.</p></div>
+            </div>
+            <fieldset class="blast-form" id="blast-batas" style="border:1px dashed var(--line);border-radius:var(--r-md);padding:var(--space-3) var(--space-4)">
+              <legend class="small"><strong>Kecepatan &amp; batas kirim</strong> (bulk)</legend>
+              <div class="field"><label for="blast-preset">Penyedia SMTP</label>
+                <select class="select" id="blast-preset">
+                  <option value="">Atur sendiri</option>
+                  <option value="gmail">Gmail biasa (500/hari)</option>
+                  <option value="workspace">Google Workspace (2.000/hari per akun)</option>
+                  <option value="bulk">MAKSIMAL: layanan bulk (Brevo, Amazon SES, Mailgun, SendGrid)</option>
+                </select>
+                <p class="field__hint">Jangan melebihi kuota akun SMTP: akun bisa diblokir sementara.</p></div>
+              <div class="field"><label for="blast-permenit">Email per menit</label><input class="input" type="number" id="blast-permenit" min="1" max="3000" step="1"><p class="field__hint" id="blast-permenit-hint">Maks. 3.000/menit (50/detik).</p></div>
+              <div class="field"><label for="blast-maks-hari">Batas per hari</label><input class="input" type="number" id="blast-maks-hari" min="1" max="1000000" step="1"><p class="field__hint">Maks. 1.000.000. Kalau tercapai, pengiriman berhenti dan otomatis lanjut besok (00.00 WIB).</p></div>
+              <div class="field"><label for="blast-paralel">Koneksi paralel</label><input class="input" type="number" id="blast-paralel" min="1" max="20" step="1"><p class="field__hint">Maks. 20 koneksi SMTP bersamaan.</p></div>
+              <div class="field" style="align-self:end"><button class="btn btn--soft btn--sm" type="button" id="blast-simpan-batas">Simpan batas</button></div>
+            </fieldset>
+            <div class="dt-alat">
+              <button class="btn btn--ghost btn--sm" type="button" id="blast-pratinjau">Pratinjau</button>
+              <button class="btn btn--soft btn--sm" type="button" id="blast-tes">Kirim email uji</button>
+              <button class="btn btn--cta btn--sm" type="button" id="blast-mulai">Mulai blasting</button>
+              <button class="btn btn--soft btn--sm" type="button" id="blast-jeda" hidden>Jeda</button>
+              <button class="btn btn--ghost btn--sm" type="button" id="blast-ulang" hidden>Kirim ulang yang gagal</button>
+              <button class="btn btn--ghost btn--sm" type="button" id="blast-batal" hidden>Batalkan antrean</button>
+            </div>
+            <p class="small" id="blast-status" role="status"></p>
+            <div class="tiles" id="blast-tiles"></div>
+            <iframe class="blast-pratinjau" id="blast-frame" title="Pratinjau email blasting" sandbox="" hidden></iframe>
+          </section>
           <section class="panel data-tersimpan" aria-labelledby="dt-judul" style="margin-top:1.25rem">
             <div class="dt-kepala">
               <div><h2 id="dt-judul">Data tersimpan</h2><p class="panel__sub" id="dt-ringkas">Memuat…</p></div>
@@ -815,7 +859,7 @@
       if (tab.id === 't-monster' && typeof statusMon === 'function') { statusMon(); muatUji(); muatMisi(); muatTop(); }
       if (tab.id === 't-spin') { muatPeserta(); muatHadiah(); }
       if (tab.id === 't-warga') muatWarga();
-      if (tab.id === 't-data') muatDataTersimpan();
+      if (tab.id === 't-data') { muatDataTersimpan(); muatBlast(); }
       if (tab.id === 't-keamanan') statusPrimer();
     }
     tabs.forEach((t, i) => {
@@ -1706,10 +1750,10 @@
       const st = $('#impor-status');
       st.className = 'alert'; st.textContent = '';
       if (!file) return;
-      if (file.size > 2e6) { st.className = 'alert alert--err'; st.textContent = 'File terlalu besar (maks. 2 MB).'; return; }
+      if (file.size > 3.5e6) { st.className = 'alert alert--err'; st.textContent = 'File terlalu besar (maks. 3,5 MB).'; return; }
       csvRows = parseCsv(await file.text());
       if (csvRows.length < 2) { st.className = 'alert alert--err'; st.textContent = 'CSV kosong atau hanya berisi header.'; csvRows = null; $('#btn-impor').disabled = true; return; }
-      if (csvRows.length > 5001) { st.className = 'alert alert--err'; st.textContent = 'Maksimal 5.000 baris per impor. Pecah file menjadi beberapa bagian.'; csvRows = null; $('#btn-impor').disabled = true; return; }
+      if (csvRows.length > 20001) { st.className = 'alert alert--err'; st.textContent = 'Maksimal 20.000 baris per impor. Pecah file menjadi beberapa bagian (impor dengan mode Tambahkan).'; csvRows = null; $('#btn-impor').disabled = true; return; }
       $('#drop-label').textContent = file.name;
       $('#pratinjau').hidden = false;
       $('#pratinjau-info').textContent = `${nf.format(csvRows.length - 1)} baris data. Pratinjau 5 baris pertama:`;
@@ -1732,7 +1776,8 @@
       sibuk(btn, false);
       if (!d.ok) { st.className = 'alert alert--err'; st.textContent = pesan(d); return; }
       st.className = 'alert alert--ok';
-      st.textContent = `${nf.format(d.jumlah)} baris diimpor` + (d.dilewati ? `, ${nf.format(d.dilewati)} dilewati (${j === 'kode' ? 'email tidak valid/sudah ada' : 'nama kosong atau sudah ada (nama + sekolah sama)'}).` : '.') + (j === 'kode' ? ' Unduh "Kode wildcard" untuk mengirim email blasting.' : ''); muatDataTersimpan();
+      st.textContent = `${nf.format(d.jumlah)} baris diimpor` + (d.dilewati ? `, ${nf.format(d.dilewati)} dilewati (${j === 'kode' ? 'email tidak valid/sudah ada' : 'nama kosong atau sudah ada (nama + sekolah sama)'}).` : '.') + (j === 'kode' && !$('#impor-blast').checked ? ' Kirim email lewat panel "Blast email" di bawah.' : ''); muatDataTersimpan();
+      if (j === 'kode' && $('#impor-blast').checked) await mulaiBlast(true);
       csvRows = null; $('#csv').value = ''; $('#pratinjau').hidden = true; $('#drop-label').textContent = 'Pilih atau seret file CSV'; btn.disabled = true;
       muat();
     });
@@ -1748,6 +1793,93 @@
       if (jenis() === 'kode') unduh('template-kode-wildcard.csv', [['email', 'nama', 'kode', 'berlaku'], ['nama@email.com', 'Nama Peserta', '', '2026-12-31 23:59']]);
       else unduh('template-finalis.csv', [['nama', 'sekolah', 'kota', 'provinsi', 'jalur', 'foto'], ['Nama Finalis', 'SMAN 1 Semarang', 'Kota Semarang', 'Jawa Tengah', 'Seleksi Umum', 'https://drive.google.com/file/d/ID_FOTO/view']]);
     });
+
+    /* ---------- Blast email kode wildcard (server/blast.cjs) ---------- */
+    const ERR_BLAST = {smtp_belum_diatur: 'SMTP server belum diatur (env SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM di Dokploy).', smtp_gagal: 'Server SMTP menolak/gagal mengirim.', validation: 'Periksa nama kampanye (huruf kecil/angka/_/-) dan email.'};
+    let blastTimer = 0, batasDiisi = false;
+    const PRESET_BLAST = {gmail: {perMenit: 20, maksHari: 500, paralel: 1}, workspace: {perMenit: 60, maksHari: 2000, paralel: 3}, bulk: {perMenit: 3000, maksHari: 1000000, paralel: 20}};
+    const blastApi = (data) => api('admin-primer', {perintah: 'blast', data});
+    const blastIsian = () => ({kampanye: $('#blast-kampanye').value.trim().toLowerCase(), subjek: $('#blast-subjek').value.trim()});
+    function renderBlast(d) {
+      const a = d.aktif, kamp = $('#blast-kampanye').value.trim().toLowerCase();
+      const s = d.kampanye.find((x) => x.kampanye === (a ? a.kampanye : kamp)) || {antre: 0, terkirim: 0, gagal: 0, batal: 0, dibuka: 0, diklik: 0, diklaim: 0};
+      const pct = (n) => (s.terkirim ? Math.round(n / s.terkirim * 100) + '% dari terkirim' : '—');
+      $('#blast-smtp').hidden = d.smtp.siap;
+      $('#blast-smtp').textContent = ERR_BLAST.smtp_belum_diatur;
+      if (!batasDiisi) { $('#blast-permenit').value = d.perMenit; $('#blast-maks-hari').value = d.maksHari; $('#blast-paralel').value = d.paralel; batasDiisi = true; }
+      $('#blast-ringkas').textContent = (a ? `Sedang mengirim kampanye "${a.kampanye}" (±${nf.format(d.perMenit)} email/menit, ${d.paralel} koneksi${d.perkiraanMenit ? `, perkiraan selesai ±${nf.format(d.perkiraanMenit)} menit` : ''}${d.hariIni >= d.maksHari ? '; batas harian tercapai, lanjut besok 00.00 WIB' : ''}). ` : 'Tidak ada pengiriman berjalan. ') + `${nf.format(d.kodeBelumKlaim)} kode belum diklaim · hari ini ${nf.format(d.hariIni)}/${nf.format(d.maksHari)} email` + (d.smtp.dari ? ` · pengirim ${d.smtp.dari}` : '');
+      $('#blast-tiles').innerHTML = [['Antre', s.antre, a ? 'sedang dikirim' : s.antre ? 'dijeda' : ''], ['Terkirim', s.terkirim, `kampanye ${a ? a.kampanye : kamp}`], ['Gagal', s.gagal, s.batal ? nf.format(s.batal) + ' dibatalkan' : ''],
+        ['Dibuka', s.dibuka, pct(s.dibuka)], ['Diklik', s.diklik, pct(s.diklik)], ['Sudah klaim', s.diklaim, pct(s.diklaim)]]
+        .map(([l, v, m]) => `<div class="tile"><p class="tile__label">${esc(l)}</p><p class="tile__value">${nf.format(v)}</p><p class="tile__meta">${esc(m)}</p></div>`).join('');
+      $('#blast-jeda').hidden = !a;
+      $('#blast-mulai').textContent = !a && s.antre ? 'Lanjutkan blasting' : 'Mulai blasting';
+      $('#blast-mulai').disabled = !!a || !d.smtp.siap;
+      $('#blast-tes').disabled = !d.smtp.siap;
+      $('#blast-ulang').hidden = !s.gagal;
+      $('#blast-batal').hidden = !s.antre;
+      if (d.gagalTerakhir.length && s.gagal) $('#blast-status').textContent = 'Gagal terakhir: ' + d.gagalTerakhir.map((g) => `${g.email} (${g.ket})`).join('; ');
+      clearTimeout(blastTimer);
+      if (a && !$('#p-data').hidden) blastTimer = setTimeout(muatBlast, 5000);
+    }
+    async function muatBlast() {
+      const d = await blastApi({aksi: 'status'});
+      if (!d.ok) { $('#blast-ringkas').textContent = d.error === 'validation' ? 'Server data belum mendukung blasting (perlu deploy server terbaru).' : pesan(d); return; }
+      if (d.aktif) { $('#blast-kampanye').value = d.aktif.kampanye; if (!$('#blast-subjek').value) $('#blast-subjek').value = d.aktif.subjek; }
+      renderBlast(d);
+    }
+    async function mulaiBlast(dariImpor) {
+      const isi = blastIsian();
+      if (!dariImpor && !confirm(`Kirim email kode wildcard ke semua kode yang belum diklaim (kampanye "${isi.kampanye}")? Email yang sudah terkirim di kampanye ini tidak dikirim ulang.`)) return;
+      const d = await blastApi({aksi: 'mulai', ...isi});
+      if (!d.ok) { toast(ERR_BLAST[d.error] || pesan(d)); $('#blast-status').textContent = ERR_BLAST[d.error] || pesan(d); return; }
+      toast(`${nf.format(d.ditambah)} email masuk antrean.`);
+      $('#blast-status').textContent = `${nf.format(d.ditambah)} email baru masuk antrean` + (d.dilewatiKlaim ? `, ${nf.format(d.dilewatiKlaim)} kode dilewati (sudah klaim/hangus).` : '.') + ' Pengiriman berjalan di server: halaman ini boleh ditutup.';
+      renderBlast(d);
+    }
+    $('#blast-segarkan').addEventListener('click', muatBlast);
+    $('#blast-preset').addEventListener('change', (e) => {
+      const p = PRESET_BLAST[e.target.value];
+      if (!p) return;
+      $('#blast-permenit').value = p.perMenit; $('#blast-maks-hari').value = p.maksHari; $('#blast-paralel').value = p.paralel;
+      $('#blast-status').textContent = 'Preset diisi. Tekan "Simpan batas" untuk memakai.';
+    });
+    $('#blast-simpan-batas').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; sibuk(btn, true);
+      const d = await blastApi({aksi: 'atur', perMenit: $('#blast-permenit').value, maksHari: $('#blast-maks-hari').value, paralel: $('#blast-paralel').value});
+      sibuk(btn, false);
+      if (!d.ok) { toast(pesan(d)); return; }
+      batasDiisi = false;
+      toast(`Batas disimpan: ${nf.format(d.perMenit)}/menit, ${nf.format(d.maksHari)}/hari, ${d.paralel} koneksi.`);
+      renderBlast(d);
+    });
+    $('#blast-mulai').addEventListener('click', () => mulaiBlast(false));
+    $('#blast-jeda').addEventListener('click', async () => { const d = await blastApi({aksi: 'jeda'}); if (d.ok) { toast('Blasting dijeda. Tekan "Lanjutkan blasting" untuk meneruskan.'); renderBlast(d); } else toast(pesan(d)); });
+    $('#blast-batal').addEventListener('click', async () => {
+      const k = blastIsian().kampanye;
+      if (!confirm(`Batalkan semua email yang masih antre di kampanye "${k}"?`)) return;
+      const d = await blastApi({aksi: 'batal', kampanye: k});
+      if (d.ok) { toast(`${nf.format(d.dibatalkan)} email dibatalkan.`); renderBlast(d); } else toast(pesan(d));
+    });
+    $('#blast-ulang').addEventListener('click', async () => {
+      const d = await blastApi({aksi: 'ulang-gagal', kampanye: blastIsian().kampanye});
+      if (d.ok) { toast(`${nf.format(d.diulang)} email gagal masuk antrean lagi. Tekan Mulai/Lanjutkan blasting.`); renderBlast(d); } else toast(pesan(d));
+    });
+    $('#blast-tes').addEventListener('click', async (e) => {
+      const email = $('#blast-tes-email').value.trim();
+      if (!email) { $('#blast-tes-email').focus(); return; }
+      const btn = e.currentTarget; sibuk(btn, true);
+      const d = await blastApi({aksi: 'tes', email, ...blastIsian()});
+      sibuk(btn, false);
+      $('#blast-status').textContent = d.ok ? `Email uji terkirim ke ${email}. Cek inbox/spam.` : (ERR_BLAST[d.error] || pesan(d)) + (d.detail ? ' ' + d.detail : '');
+    });
+    $('#blast-pratinjau').addEventListener('click', async () => {
+      const d = await blastApi({aksi: 'pratinjau', ...blastIsian()});
+      if (!d.ok) { toast(ERR_BLAST[d.error] || pesan(d)); return; }
+      const f = $('#blast-frame');
+      f.srcdoc = d.html; f.hidden = false;
+      $('#blast-status').textContent = `Subjek: ${d.subjek} · contoh untuk ${d.ke}`;
+    });
+    $$('input[name="jenis"]').forEach((r) => r.addEventListener('change', () => { $('#impor-blast-wrap').hidden = jenis() !== 'kode'; }));
 
     /* ---------- Ekspor ---------- */
     $('#ekspor').addEventListener('click', async (e) => {
