@@ -189,7 +189,7 @@ test('tanpa SMTP: status tampil, mulai ditolak dengan pesan jelas; pratinjau tet
   assert.equal((await b({aksi: 'status'})).body.smtp.siap, false);
   assert.equal((await b({aksi: 'mulai', kampanye: 'wb'})).body.error, 'smtp_belum_diatur');
   const p = await b({aksi: 'pratinjau'});
-  assert.equal(p.body.ok, true); assert.match(p.body.html, /Klaim Benefit/); assert.match(p.body.html, /\/klaim\/\?kode=/);
+  assert.equal(p.body.ok, true); assert.match(p.body.html, /Klaim Tiket Wildcard-ku/); assert.match(p.body.subjek, /Tiket Wildcard YCS 2026 kamu menunggu diklaim/); assert.match(p.body.html, /\/klaim\/\?kode=/);
   // Tanpa sesi admin → ditolak.
   assert.equal((await api.rute['POST admin'].fn({aksi: 'admin-primer', token: 'v'.repeat(48), perintah: 'blast', data: {aksi: 'status'}}, '')).body.error, 'sesi_habis');
 });
