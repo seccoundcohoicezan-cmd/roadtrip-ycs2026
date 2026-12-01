@@ -285,8 +285,18 @@
       kodeEl.setSelectionRange(p, p);
       $('#stub-no').textContent = kodeEl.value.padEnd(9, '·').replace(/^(.{4})·/, '$1-');
     });
-    const awal = new URLSearchParams(location.search).get('kode');
+    // Link dari email blasting: /klaim/?kode=XXXXXXXX&utm_…#email=… → kode (dan email) terisi otomatis.
+    // Kode & email lalu dihapus dari bilah alamat (utm_* tetap) agar tidak ikut tersalin/terbagikan.
+    const qs = new URLSearchParams(location.search);
+    const awal = qs.get('kode');
+    const emailAwal = new URLSearchParams(location.hash.slice(1)).get('email');
     if (awal) { kodeEl.value = fmtKode(awal); kodeEl.dispatchEvent(new Event('input')); }
+    if (emailAwal && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailAwal)) emailEl.value = emailAwal.slice(0, 254);
+    const dariLink = !!awal;
+    if (awal || emailAwal) {
+      qs.delete('kode');
+      try { history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '')); } catch (e) {}
+    }
 
     function validasi() {
       const kode = kodeEl.value.replace('-', ''), email = emailEl.value.trim();
@@ -360,6 +370,10 @@
         return;
       }
       show('form');
+      if (dariLink) {
+        $('#email-hint').textContent = 'Kode dari email sudah terisi otomatis. ' + (emailEl.value ? 'Periksa emailmu, lalu tekan Cek kode.' : 'Isi email yang menerima kode.');
+        (emailEl.value ? $('#btn-cek') : emailEl).focus();
+      }
     })();
   })();
   </script>

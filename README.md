@@ -57,6 +57,7 @@ node tools/uji-beban-monster.cjs http://127.0.0.1:8787 400 20
 - **Situs**: Vercel otomatis dari `main` (statis).
 - **Server**: Dokploy project **YCS 2026** → aplikasi **YCS Data** (domain `api-ycs.topstar.id` → A `169.58.232.156` di Cloudflare; domain bawaan Dokploy `ycs-data.169-58-232-156.sslip.io` masih aktif sebagai cadangan, server KVM 8), otomatis dari `main`, `server/Dockerfile` dengan konteks build root repo, volume `ycs-data` → `/data`.
   - Env: `PRIMARY_SECRET`, `MONSTER_SECRET`, `SHEET_URL`, `DATA_DIR=/data`, `ALLOWED_ORIGINS`, `SINKRON_MS`.
+  - Env blasting email (opsional, MRKT-97): `SMTP_HOST`, `SMTP_PORT` (465 = TLS, 587 = STARTTLS), `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (`Panitia YCS 2026 <alamat@domain>`), `SMTP_REPLY_TO`, `BLAST_SITUS` (bawaan `https://ycs.topstar.id`), `BLAST_PER_MENIT` (bawaan 20), `BLAST_MAKS_HARI` (bawaan 1500). Tanpa `SMTP_HOST` panel blast tetap tampil dengan status "SMTP belum diatur". Gambar email: `assets/email/wildcard-bali/`, template: `server/email/wildcard-bali.html`.
   - Saat redeploy (±10 dtk), state tersimpan dan perubahan yang belum terkirim diteruskan setelah server hidup lagi.
 - **Apps Script** (cadangan): `cd apps-script && clasp push && clasp deploy -i <deploymentId>`. Perlu setiap kali `Code.gs` berubah, agar skema Sheet cadangan ikut.
 - Status: `GET https://api-ycs.topstar.id/health` atau admin → Keamanan → **Data & cadangan**.

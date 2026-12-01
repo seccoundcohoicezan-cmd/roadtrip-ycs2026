@@ -47,6 +47,10 @@ Field di luar daftar dibuang server. Aturan validasi (panjang, format email, kat
 - `status`: status server & sinkron Sheet.
 - `tarik-sheet`: muat ulang isi Sheet.
 - `popup-gambar` + `data.gambar` (data URL JPEG/PNG/WebP, maks 400 KB): simpan gambar pop-up → `{ok, url:"/api/popup-gambar?v=…"}`. URL ini lalu disimpan ke `popup_gambar` lewat `admin-simpan-pengaturan`. `popup_gambar` juga menerima link berbagi Google Drive (diubah otomatis ke URL gambar langsung).
+- `blast` + `data.aksi` (blasting email kode wildcard, MRKT-97 — `server/blast.cjs`):
+  - `status` → `{aktif, smtp{siap,host,dari}, hariIni, maksHari, perMenit, kodeBelumKlaim, kampanye[{kampanye, antre, terkirim, gagal, batal, dibuka, diklik, diklaim}], gagalTerakhir[]}`
+  - `mulai` (`kampanye` `[a-z0-9_-]{2,40}`, `subjek` opsional, boleh `{{NAMA}}`) → masukkan semua kode **belum klaim** yang emailnya belum antre/terkirim di kampanye itu ke tab *Blast Email*, lalu server mengirim bertahap. Galat `smtp_belum_diatur`.
+  - `jeda`, `batal` (`kampanye`), `ulang-gagal` (`kampanye`), `pratinjau` (`subjek`) → `{html, subjek}`, `tes` (`email`) → kirim satu email uji tanpa pelacakan.
 - `monster` + `data.aksi`:
   - `tiket`, `spin` (+`latihan`), `spin-info`, `spin-atur` (`hadiah[{nama, stok, bobot}]`, `peluang`)
   - **Skema hadiah (MRKT-62):** kode undian (`#0001`) dicadangkan saat peserta ikut menyerang (status `aktif`). Bila event berakhir tanpa Raja Batu tumbang (monster menang / kabur), semua kode event itu diubah menjadi `hangus · bos tidak tumbang`. `spin` non-latihan pada event yang bosnya tidak tumbang → `{ok:false, error:"bos_tidak_tumbang"}`. Berlaku juga untuk event uji.
@@ -82,6 +86,15 @@ Field di luar daftar dibuang server. Aturan validasi (panjang, format email, kat
 - `{aksi: "saya", token, uji?}` → `{mati, matiKe, hp, hpMaks, sasaran, tiket, saya}` status karakter sendiri (dipanggil setelah tiap jurus).
   - Server membatasi 10 tap/dtk/pemain.
   - `seq` lama = duplikat (aman dikirim ulang).
+
+## Pelacakan email blasting (dibuka dari email, bukan dari frontend)
+
+| Rute | Hasil |
+|---|---|
+| `GET /api/blast/buka?i=<id>` | GIF 1×1, `no-store`; catat *Dibuka* (perkiraan — banyak aplikasi email memblokir gambar) |
+| `GET /api/blast/klik?i=<id>` | `302` → `/klaim/?kode=<KODE>&utm_source=email&utm_medium=blast&utm_campaign=<kampanye>&utm_content=tombol_klaim#email=<email>`; catat *Diklik*. ID tak dikenal → `/klaim/` tanpa kode. |
+
+Halaman `/klaim/` mengisi kode (query) dan email (fragmen `#email=`, tidak terkirim ke server/log) otomatis, lalu menghapus keduanya dari bilah alamat (utm_* tetap).
 
 ## Internal (bukan untuk frontend)
 

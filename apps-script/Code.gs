@@ -4,14 +4,15 @@ const HEADERS_LAMA = ['Waktu', 'ID permintaan', 'Nama', 'Sekolah', 'Email', 'Bin
 const HEADERS = HEADERS_LAMA.concat(['Kota/Kabupaten', 'Provinsi']);
 const REKAP_NAME = 'Rekap';
 const REKAP_VERSI = '3';
-const SKEMA_VERSI = '13';
+const SKEMA_VERSI = '14';
 const MAKS_KARAKTER = 40; // jumlah karakter adat di assets/js/festival.js (saat ini 24, cadangan untuk tambahan)
 const WIB = 7 * 3600 * 1000;
 
 const TAB = {
   pengaturan: 'Pengaturan', live: 'Jadwal Live', finalis: 'Finalis', kode: 'Kode Wildcard',
   dana: 'Dana Kaget', survei: 'Survei', kata: 'Satu Kata', admin: 'Admin', log: 'Log Admin',
-  tiket: 'Tiket Monster', monster: 'Monster Event', hadiah: 'Hadiah Spin', hasil: 'Hasil Undian', top: 'Top Kontributor'
+  tiket: 'Tiket Monster', monster: 'Monster Event', hadiah: 'Hadiah Spin', hasil: 'Hasil Undian', top: 'Top Kontributor',
+  blast: 'Blast Email'
 };
 const KOLOM = {
   pengaturan: ['Kunci', 'Nilai', 'Keterangan'],
@@ -26,7 +27,9 @@ const KOLOM = {
   monster: ['Event', 'Mulai', 'Selesai', 'Kalah pada', 'Total tenaga', 'Pemain', 'Tiket', 'Pemenang'],
   hadiah: ['Hadiah', 'Stok', 'Terpakai', 'Bobot', 'Peluang'],
   hasil: ['Waktu', 'Ke', 'Sumber', 'Nama', 'Sekolah', 'Kota/Kabupaten', 'Provinsi', 'Jalur', 'Hadiah', 'Catatan'],
-  top: ['Waktu', 'Event', 'Peringkat', 'Nama', 'Sekolah', 'Provinsi', 'Email/WA', 'Tenaga', 'Hadiah (Rp)', 'Status']
+  top: ['Waktu', 'Event', 'Peringkat', 'Nama', 'Sekolah', 'Provinsi', 'Email/WA', 'Tenaga', 'Hadiah (Rp)', 'Status'],
+  // Diisi server/blast.cjs (antrean email kode wildcard + pelacakan buka/klik).
+  blast: ['Waktu antre', 'Kampanye', 'ID', 'Kode', 'Email', 'Nama', 'Status', 'Waktu kirim', 'Keterangan', 'Dibuka', 'Waktu buka', 'Diklik', 'Waktu klik']
 };
 // Server data utama (Dokploy) memakai rahasia bersama; di sini hanya hash SHA-256-nya (repo publik).
 const PRIMER_HASH = '3a5acc3b061cdf7dea58878bc9f5e40f216da8d7312bece45c00763ad8ba8fa5';
@@ -312,7 +315,7 @@ function siapkanSkema_(ss) {
   const live = tab_(ss, 'live');
   if (live.getLastRow() < 2 && !props.getProperty('live_diisi')) live.getRange(2, 1, LIVE_AWAL.length, 7).setNumberFormat('@').setValues(LIVE_AWAL);
   props.setProperty('live_diisi', '1');
-  ['finalis', 'kode', 'dana', 'survei', 'kata', 'log'].forEach(k => tab_(ss, k));
+  ['finalis', 'kode', 'dana', 'survei', 'kata', 'log', 'blast'].forEach(k => tab_(ss, k));
   // Tab Satu Kata lama (6 kolom) mendapat kolom identitas di belakang; data lama tidak bergeser.
   const kt = tab_(ss, 'kata');
   kt.getRange(1, 1, 1, KOLOM.kata.length).setValues([KOLOM.kata]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#0E5A66');
@@ -695,7 +698,8 @@ const EKSPOR = {
   kata: () => [TAB.kata, KOLOM.kata.length],
   tiket: () => [TAB.tiket, KOLOM.tiket.length],
   hasil: () => [TAB.hasil, KOLOM.hasil.length],
-  top: () => [TAB.top, KOLOM.top.length]
+  top: () => [TAB.top, KOLOM.top.length],
+  blast: () => [TAB.blast, KOLOM.blast.length]
 };
 function hitungStatus_(ss) {
   const kode = {total: 0, belum: 0, sudah: 0, hangus: 0};
