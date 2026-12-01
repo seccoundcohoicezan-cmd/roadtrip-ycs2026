@@ -706,7 +706,7 @@
             <p class="small muted">Email dikirim server satu per satu ke semua kode wildcard yang <strong>belum diklaim</strong> dan belum pernah dikirimi di kampanye yang sama (impor ulang tidak membuat email ganda). Tombol <em>Klaim Benefit</em> membuka <code>/klaim/</code> dengan kode terisi otomatis + UTM <code>utm_source=email&amp;utm_medium=blast&amp;utm_campaign=&lt;kampanye&gt;</code>; buka &amp; klik tercatat di tab <em>Blast Email</em>.</p>
             <div class="blast-form">
               <div class="field"><label for="blast-kampanye">Nama kampanye (UTM)</label><input class="input" id="blast-kampanye" value="wildcard_bali" maxlength="40" pattern="[a-z0-9_-]{2,40}" spellcheck="false"><p class="field__hint">Huruf kecil, angka, <code>_</code> atau <code>-</code>.</p></div>
-              <div class="field"><label for="blast-subjek">Subjek email</label><input class="input" id="blast-subjek" maxlength="150" placeholder="Kode Wildcard YCS 2026 untukmu, {{NAMA}}"><p class="field__hint">Boleh memakai <code>{{NAMA}}</code>. Template: Wildcard Bali v2.</p></div>
+              <div class="field"><label for="blast-subjek">Subjek email</label><input class="input" id="blast-subjek" maxlength="150" placeholder="{{NAMA}}, Kode Wildcard YCS 2026 kamu sudah siap 🎟️"><p class="field__hint">Boleh memakai <code>{{NAMA}}</code>. Template: Wildcard Bali v2.</p></div>
               <div class="field"><label for="blast-tes-email">Kirim email uji ke</label><input class="input" type="email" id="blast-tes-email" placeholder="email panitia"><p class="field__hint">Email uji memakai data kode pertama, tanpa pelacakan.</p></div>
             </div>
             <fieldset class="blast-form" id="blast-batas" style="border:1px dashed var(--line);border-radius:var(--r-md);padding:var(--space-3) var(--space-4)">
@@ -1796,7 +1796,7 @@
     });
 
     /* ---------- Blast email kode wildcard (server/blast.cjs) ---------- */
-    const ERR_BLAST = {smtp_belum_diatur: 'SMTP server belum diatur (env SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM di Dokploy).', smtp_gagal: 'Server SMTP menolak/gagal mengirim.', smtp_auth: 'Login SMTP ditolak: periksa SMTP_USER (alamat lengkap, mis. nama@mg.topstar.id) dan SMTP_PASS di Dokploy.', smtp_koneksi: 'Server SMTP tidak bisa dihubungi di port 2525/587/465 (diblokir atau host salah).', smtp_ditolak: 'Alamat pengirim/penerima ditolak server SMTP: periksa SMTP_FROM (harus @mg.topstar.id).', validation: 'Periksa nama kampanye (huruf kecil/angka/_/-) dan email.'};
+    const ERR_BLAST = {smtp_belum_diatur: 'SMTP server belum diatur (env SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_FROM di Dokploy).', smtp_gagal: 'Server SMTP menolak/gagal mengirim.', smtp_pass_contoh: 'SMTP_PASS di Dokploy masih berisi TEKS CONTOH/PETUNJUK (ada spasi atau tanda < > …), bukan password asli. Ganti dengan password SMTP dari Mailgun persis apa adanya (tanpa spasi, tanpa < >), lalu Save → Deploy.', smtp_auth: 'Login SMTP ditolak: periksa SMTP_USER (alamat lengkap, mis. nama@mg.topstar.id) dan SMTP_PASS di Dokploy.', smtp_koneksi: 'Server SMTP tidak bisa dihubungi di port 2525/587/465 (diblokir atau host salah).', smtp_ditolak: 'Alamat pengirim/penerima ditolak server SMTP: periksa SMTP_FROM (harus @mg.topstar.id).', validation: 'Periksa nama kampanye (huruf kecil/angka/_/-) dan email.'};
     let blastTimer = 0, batasDiisi = false;
     const PRESET_BLAST = {gmail: {perMenit: 20, maksHari: 500, paralel: 1}, workspace: {perMenit: 60, maksHari: 2000, paralel: 3}, bulk: {perMenit: 3000, maksHari: 1000000, paralel: 20}};
     const blastApi = (data) => api('admin-primer', {perintah: 'blast', data});
@@ -1805,8 +1805,8 @@
       const a = d.aktif, kamp = $('#blast-kampanye').value.trim().toLowerCase();
       const s = d.kampanye.find((x) => x.kampanye === (a ? a.kampanye : kamp)) || {antre: 0, terkirim: 0, gagal: 0, batal: 0, dibuka: 0, diklik: 0, diklaim: 0};
       const pct = (n) => (s.terkirim ? Math.round(n / s.terkirim * 100) + '% dari terkirim' : '—');
-      $('#blast-smtp').hidden = d.smtp.siap;
-      $('#blast-smtp').textContent = ERR_BLAST.smtp_belum_diatur;
+      $('#blast-smtp').hidden = d.smtp.siap && !d.smtp.passContoh;
+      $('#blast-smtp').textContent = d.smtp.passContoh ? ERR_BLAST.smtp_pass_contoh : ERR_BLAST.smtp_belum_diatur;
       if (!batasDiisi) { $('#blast-permenit').value = d.perMenit; $('#blast-maks-hari').value = d.maksHari; $('#blast-paralel').value = d.paralel; batasDiisi = true; }
       $('#blast-ringkas').textContent = (a ? `Sedang mengirim kampanye "${a.kampanye}" (±${nf.format(d.perMenit)} email/menit, ${d.paralel} koneksi${d.perkiraanMenit ? `, perkiraan selesai ±${nf.format(d.perkiraanMenit)} menit` : ''}${d.hariIni >= d.maksHari ? '; batas harian tercapai, lanjut besok 00.00 WIB' : ''}). ` : 'Tidak ada pengiriman berjalan. ') + `${nf.format(d.kodeBelumKlaim)} kode belum diklaim · hari ini ${nf.format(d.hariIni)}/${nf.format(d.maksHari)} email` + (d.smtp.dari ? ` · pengirim ${d.smtp.dari}` : '') + (d.smtp.port ? ` · port ${d.smtp.port}` : '');
       $('#blast-tiles').innerHTML = [['Antre', s.antre, a ? 'sedang dikirim' : s.antre ? 'dijeda' : ''], ['Terkirim', s.terkirim, `kampanye ${a ? a.kampanye : kamp}`], ['Gagal', s.gagal, s.batal ? nf.format(s.batal) + ' dibatalkan' : ''],
@@ -1826,6 +1826,7 @@
       const d = await blastApi({aksi: 'status'});
       if (!d.ok) { $('#blast-ringkas').textContent = d.error === 'validation' ? 'Server data belum mendukung blasting (perlu deploy server terbaru).' : pesan(d); return; }
       if (d.aktif) { $('#blast-kampanye').value = d.aktif.kampanye; if (!$('#blast-subjek').value) $('#blast-subjek').value = d.aktif.subjek; }
+      if (!$('#blast-subjek').value && d.subjek) $('#blast-subjek').value = d.subjek; // subjek siap pakai (bisa diubah)
       renderBlast(d);
     }
     async function mulaiBlast(dariImpor) {
