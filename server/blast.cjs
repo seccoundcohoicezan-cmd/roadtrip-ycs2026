@@ -294,6 +294,7 @@ function buatBlast(o) {
     if (aksi === 'tes') return tes(d);
     if (aksi === 'cek-smtp') {
       if (!smtp || !smtp.siap()) return {ok: false, error: 'smtp_belum_diatur'};
+      if (smtp.passContoh && smtp.passContoh()) return {ok: false, error: 'smtp_pass_contoh', smtp: smtp.info()};
       const r = smtp.cek ? await smtp.cek() : {ok: true};
       if (r.ok) log('blast cek smtp', 'berhasil, port ' + r.port);
       return {...r, smtp: smtp.info()};

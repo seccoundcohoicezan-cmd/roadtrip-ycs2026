@@ -182,7 +182,9 @@ function buatSmtp(cfg = {}) {
 
   // Petunjuk password untuk admin (panjang + 4 karakter terakhir), tidak pernah password utuh.
   const petunjukPass = () => { const p = String(cfg.pass || ''); return p ? p.length + ' karakter, berakhiran …' + p.slice(-4) + (/\s/.test(p) ? ', ADA SPASI' : '') : 'kosong'; };
-  return {kirim, tutup, siap, cek, info: () => ({siap: siap(), host: cfg.host || '', dari: cfg.from || '', user: cfg.user || '', port: portAktif, pass: petunjukPass()})};
+  // Password berisi teks contoh/petunjuk (spasi, < >, …) → pasti salah; jangan coba login.
+  const passContoh = () => /[\s<>…]/.test(String(cfg.pass || ''));
+  return {kirim, tutup, siap, cek, passContoh, info: () => ({passContoh: passContoh(), siap: siap(), host: cfg.host || '', dari: cfg.from || '', user: cfg.user || '', port: portAktif, pass: petunjukPass()})};
 }
 
 // Kumpulan koneksi SMTP untuk blasting massal: tiap koneksi mengirim berurutan, beberapa koneksi berjalan bersamaan.
@@ -205,7 +207,7 @@ function buatPool(cfg = {}, n = 1) {
     }
   }
   const siap = () => klien[0].siap();
-  return {kirim, atur, siap, cek: () => klien[0].cek(), tutup: () => klien.forEach((k) => k.tutup()), info: () => ({...klien[0].info(), koneksi: klien.length})};
+  return {kirim, atur, siap, cek: () => klien[0].cek(), passContoh: () => klien[0].passContoh(), tutup: () => klien.forEach((k) => k.tutup()), info: () => ({...klien[0].info(), koneksi: klien.length})};
 }
 
 module.exports = {buatSmtp, buatPool, susunPesan, jenisGalat};

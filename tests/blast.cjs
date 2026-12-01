@@ -272,3 +272,13 @@ test('env SMTP dirapikan: kutip & spasi dibuang; info hanya menampilkan petunjuk
   assert.ok(!JSON.stringify(i).includes('abcd-1234'), 'password utuh tidak pernah keluar');
   s.tutup();
 });
+
+test('SMTP_PASS berisi teks contoh → ditolak sebelum login, dengan peringatan jelas', async () => {
+  const {buatBlast} = require('../server/blast.cjs');
+  const app = muat(); app.get('siapkan');
+  const smtp = buatPool({host: 'smtp.mailgun.org', port: 2525, user: 'u@mg.id', pass: '<password kedua yang berawalan be24…>', from: 'a@mg.id'}, 1);
+  const r = await buatBlast({app: () => app, smtp, tanpaTimer: true}).admin({aksi: 'cek-smtp'});
+  assert.equal(r.error, 'smtp_pass_contoh'); assert.equal(r.smtp.passContoh, true);
+  assert.equal(buatSmtp({pass: 'PasswordUjiPalsu_1234567890-abcdef'}).passContoh(), false);
+  smtp.tutup();
+});
