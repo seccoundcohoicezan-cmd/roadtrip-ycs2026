@@ -1286,14 +1286,11 @@
     @keyframes rb-marka { to { transform: translateX(-7.07%); } }
     .rb-bus { position: absolute; left: min(var(--pos, 4%), calc(76% - max(27%, 7.5rem))); bottom: 9%; width: max(27%, 7.5rem); aspect-ratio: 560 / 365; transition: left 1.6s cubic-bezier(.2, .7, .2, 1); animation: rb-goyang .5s ease-in-out infinite alternate; }
     .rb-bus img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-    .rb-kepala { transform-origin: 30.7% 39.2%; animation: rb-kepala 2.4s ease-in-out infinite; }
-    .rb-tangan { transform-origin: 19.5% 47.8%; animation: rb-dadah .55s ease-in-out infinite alternate; }
+    /* Bus + sopir satu gambar utuh (stiker asli panitia): kepala tidak lagi lapisan terpisah, jadi tidak dobel/terpotong. */
     @keyframes rb-geser { to { background-position-x: -1800px; } }
     @keyframes rb-garis { to { background-position-x: -52px; } }
     @keyframes rb-goyang { from { transform: translateY(0); } to { transform: translateY(-2px); } }
-    @keyframes rb-kepala { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-    @keyframes rb-dadah { from { transform: rotate(-12deg); } to { transform: rotate(10deg); } }
-    @media (prefers-reduced-motion: reduce) { .rb-awan, .rb-marka span, .rb-bus, .rb-kepala, .rb-tangan { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .rb-awan, .rb-marka span, .rb-bus { animation: none; } }
     .road__angka { display: flex; align-items: baseline; gap: .5rem; margin-top: var(--space-4); }
     .road__angka strong { font-size: var(--fs-h1); line-height: 1; color: var(--heading); font-variant-numeric: tabular-nums; }
     .road__angka span { font-size: var(--fs-btn); color: var(--text-2); }
@@ -2019,9 +2016,7 @@
               <div class="rb-awan"></div>
               <div class="rb-marka"><span></span></div>
               <div class="rb-bus" id="rb-bus">
-                <img src="assets/img/road/bus.webp" alt="" width="560" height="365" decoding="async" loading="lazy">
-                <img class="rb-tangan" src="assets/img/road/tangan.webp" alt="" width="560" height="365" decoding="async" loading="lazy">
-                <img class="rb-kepala" src="assets/img/road/kepala.webp" alt="" width="560" height="365" decoding="async" loading="lazy">
+                <img src="assets/img/road/bus-utuh.webp" alt="" width="840" height="548" decoding="async" loading="lazy">
               </div>
             </div>
             <p class="road__angka"><strong id="road-current">–</strong><span>dukungan terkumpul</span></p>
