@@ -101,16 +101,22 @@ test('Dana Kaget: wajib Festival Satu Kata dulu, form cukup nomor DANA + HP + ko
   assert.equal(klaim('a@mail.com', kode, 3).error, 'sudah_klaim', '1 identitas = 1 hadiah per kode');
   assert.equal(klaim('a@mail.com', kode, 3).nominal, r.nominal);
   assert.equal(klaim('081234567890', kode, 1).error, 'sudah_klaim', 'nomor DANA yang sama ditolak');
+  // Ganti identitas + nomor lain di perangkat yang sama tetap ditolak (1 perangkat = 1 hadiah per kode).
+  warga(5, 'lain@mail.com');
+  assert.equal(klaim('lain@mail.com', kode, 50, {perangkat: 'd1'}).error, 'perangkat_sudah');
+  assert.equal(klaim('lain@mail.com', kode, 50).ok, true, 'perangkat lain boleh');
   const cfg = app.get('config');
   assert.equal(cfg.dana.aktif, true);
   assert.equal(cfg.dana.penuh, false);
   assert.ok(!JSON.stringify(cfg).includes(kode), 'kode tidak bocor di config');
   const pub = app.get('dana');
   assert.equal(pub.putaran[0].label, 'Live 2 Des');
-  assert.equal(pub.putaran[0].terbagi, r.nominal);
+  assert.ok(pub.putaran[0].terbagi > r.nominal);
+  assert.equal(pub.putaran[0].total, undefined, 'total dana tidak dipublikasikan');
+  assert.equal(pub.putaran[0].sisa, undefined);
   assert.equal(r.peringkat, 1);
   assert.equal(r.penerima, 1);
-  assert.deepEqual(pub.terbaru.map((x) => [x.n, x.rp]), [['Warga C.', r.nominal]]);
+  assert.deepEqual(pub.terbaru.map((x) => x.n), ['Warga C.', 'Warga C.']);
   assert.ok(!JSON.stringify(pub).includes(kode) && !JSON.stringify(pub).includes('@') && !JSON.stringify(pub).includes('0812'), 'papan publik tanpa kode/kontak');
 });
 

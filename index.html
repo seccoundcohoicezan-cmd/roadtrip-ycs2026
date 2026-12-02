@@ -1377,7 +1377,8 @@
     .dk-state__art::after { left: calc(100% + .375rem); }
     .dk-wa { gap: .5rem; padding-inline: 1.25rem; }
     /* Dana Kaget v3 (MRKT-102): logo DANA, dompet + ticker, kartu timbul (sheet) berisi form, amplop yang dibuka */
-    .dana-hero__logo { display: inline-flex; align-items: center; padding: .5rem .875rem; margin-bottom: var(--space-3); border-radius: var(--r-md); background: #fff; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
+    .dana__grid > * { min-width: 0; }
+    .dana-hero__logo { display: flex; width: fit-content; align-items: center; padding: .5rem .875rem; margin-bottom: var(--space-3); border-radius: var(--r-md); background: #fff; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
     .dana-hero__logo img { display: block; width: 6.5rem; height: auto; }
     .dana-hero__judul { max-width: none; }
     img.dana-hero__kado { z-index: -1; width: 10rem; height: 10rem; right: -1.5rem; bottom: -2rem; opacity: .14; filter: brightness(0) invert(1); }
@@ -1400,6 +1401,8 @@
     .dk-koleksi li { padding: 4px 10px; border-radius: var(--r-pill); background: rgb(255 255 255 / .18); font-size: var(--fs-xs); font-weight: 700; }
     .dk-siap, .dk-dompet, .dk-ticker { min-width: 0; }
     .dk-buka { gap: .625rem; white-space: normal; min-height: 3.75rem; height: auto; padding-block: .5rem; }
+    .dk-siap > * { min-width: 0; max-width: 100%; }
+    .btn.dk-buka, .btn.dk-buka * { white-space: normal; }
     .dk-buka__txt { display: grid; text-align: left; line-height: 1.2; }
     .dk-buka__txt small { font-size: var(--fs-xs); font-weight: 600; opacity: .9; }
     .dk-ticker span:last-child { min-width: 0; }
@@ -1430,6 +1433,10 @@
     .dk-amplop.is-buka .dk-amplop__isi { transform: rotateY(0); }
     @keyframes dk-goyang { 0%, 100% { rotate: 0deg; } 10% { rotate: -3deg; } 20% { rotate: 3deg; } 30% { rotate: 0deg; } }
     .dk-amplop__label { font-size: var(--fs-xs); font-weight: 700; color: var(--text-2); }
+    .dk-amplop__status { font-weight: 800; color: var(--heading); }
+    .dk-amplop__status[hidden] { display: none; }
+    .dk-amplop.is-kosong .dk-amplop__isi { border-color: var(--line-strong, #c9d2e3); }
+    .dk-dlg .dk-amplop.is-kosong .dk-hasil__rp { color: var(--text-3) !important; }
     .dk-dlg .dk-hasil .dk-hasil__rp { color: #008ceb; }
     [data-theme="dark"] .dk-dlg .dk-hasil .dk-hasil__rp { color: #4db5ff; }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dk-dlg .dk-hasil .dk-hasil__rp { color: #4db5ff; } }
@@ -2027,7 +2034,7 @@
             <p class="dana-hero__judul">Masukkan kode, nominalmu langsung keluar!</p>
             <ol class="dk-how">
               <li>Isi Festival Satu Kata dulu (sekali saja)</li>
-              <li>Masukkan nomor DANA, nomor HP &amp; kode dari live / saluran WA</li>
+              <li>Masukkan nomor DANA, nomor HP &amp; kode dari live / saluran WA / konten YCS</li>
               <li>Nominalmu langsung keluar, dana dikirim panitia ke DANA-mu</li>
             </ol>
             <img class="dana-hero__kado" src="assets/img/dana/dana-ikon.svg" alt="" width="144" height="144" aria-hidden="true">
@@ -2078,7 +2085,6 @@
           </div>
           <div class="dk-board__meta" aria-live="polite">
             <span id="dk-board-info"></span>
-            <div class="meter" role="progressbar" aria-label="Dana yang sudah dibagikan" aria-valuemin="0" aria-valuemax="100" id="dk-board-meter"><div class="meter__fill" id="dk-board-fill"></div></div>
           </div>
           <ol class="dk-papan" id="dk-board-list"></ol>
         </div>
@@ -2513,7 +2519,7 @@
     <div class="sheet__head"><img class="dk-dlg__logo" src="assets/img/dana/dana-logo.svg" alt="DANA" width="84" height="24"><span class="dk-dlg__who" id="dk-dlg-who"></span><button class="icon-btn" type="button" data-dk-tutup aria-label="Tutup"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
       <form id="dk-form" novalidate>
             <h3 tabindex="-1" id="dk-form-judul">Masukkan kode Dana Kaget</h3>
-            <div class="field dk-kode-field"><label for="dk-kode">Kode</label><input class="input dk-kode" id="dk-kode" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="YCS-XXXXX" aria-describedby="dk-kode-hint"><p class="field-hint" id="dk-kode-hint">Dari live &amp; saluran WhatsApp YCS. Tiap kode bisa kamu klaim sekali.</p></div>
+            <div class="field dk-kode-field"><label for="dk-kode">Kode</label><input class="input dk-kode" id="dk-kode" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="YCS-XXXXX" aria-describedby="dk-kode-hint"><p class="field-hint" id="dk-kode-hint">Kode muncul di live, saluran WhatsApp, dan konten YCS. Siapa cepat, dia dapat!</p></div>
             <div class="dk-fields">
               <div class="field"><label for="dk-dana">Nomor DANA</label><div class="input-wrap"><svg aria-hidden="true"><use href="#i-wallet"/></svg><input class="input" type="tel" id="dk-dana" required maxlength="20" inputmode="numeric" autocomplete="tel" placeholder="0812xxxxxxxx" aria-describedby="dk-dana-error"></div><p class="field__error" id="dk-dana-error"></p></div>
               <div class="field"><label for="dk-hp">Nomor HP aktif</label><div class="input-wrap"><svg aria-hidden="true"><use href="#i-phone"/></svg><input class="input" type="tel" id="dk-hp" required maxlength="20" inputmode="numeric" autocomplete="tel" placeholder="0812xxxxxxxx" aria-describedby="dk-hp-error"></div><p class="field__error" id="dk-hp-error"></p>
@@ -2532,7 +2538,7 @@
           <div class="dk-hasil" id="dk-hasil" hidden>
             <div class="dk-amplop" id="dk-amplop">
               <button type="button" class="dk-amplop__depan" id="dk-amplop-buka"><img src="assets/img/dana/dana-ikon.svg" alt="" width="64" height="64"><strong>Ketuk untuk buka!</strong><small>Dana Kagetmu sudah menunggu</small></button>
-              <div class="dk-amplop__isi"><img src="assets/img/dana/dana-logo.svg" alt="DANA" width="96" height="28"><p class="dk-hasil__rp" id="dk-hasil-rp">Rp0</p><p class="dk-amplop__label" id="dk-hasil-kode"></p></div>
+              <div class="dk-amplop__isi"><img src="assets/img/dana/dana-logo.svg" alt="DANA" width="96" height="28"><p class="dk-hasil__rp" id="dk-hasil-rp">Rp0</p><p class="dk-amplop__status" id="dk-hasil-status" hidden></p><p class="dk-amplop__label" id="dk-hasil-kode"></p></div>
             </div>
             <div class="dk-hasil__info" id="dk-hasil-info">
               <h3 tabindex="-1" id="dk-hasil-judul">Selamat!</h3>
@@ -3443,7 +3449,8 @@
     let dkReq = uuid();
     let dkWarga = null;      // {kontak, nama, provinsi} hasil cek festival
     let dkCekJalan = null;
-    let teksHabis = 'Dana untuk kode ini sudah habis dibagikan. Pantau live & saluran WhatsApp YCS untuk kode berikutnya, lalu coba lagi!';
+    let teksHabis = 'Dana kode ini sudah habis dibagikan. Kode berikutnya bisa muncul kapan saja di live, saluran WhatsApp, atau konten YCS. Pantau terus dan jadilah yang tercepat!';
+    let teksSukses = 'Panitia akan mengirim dana ke nomor DANA-mu. Pastikan nomornya benar dan aktif.';
     const DK_PESAN = {
       kode_salah: 'Kode tidak dikenali. Periksa lagi penulisannya (contoh: YCS-AB12C).',
       terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi dalam 1 jam.',
@@ -3503,7 +3510,7 @@
       const d = cfg.dana;
       if (d.teksTutup) $('#dk-teks-tutup').textContent = d.teksTutup;
       if (d.teksHabis) teksHabis = d.teksHabis;
-      if (d.teksSukses) $('#dk-teks-sukses').textContent = d.teksSukses;
+      if (d.teksSukses) teksSukses = d.teksSukses;
       const st = $('#dk-status');
       st.className = 'badge dana__status ' + (d.saklar ? 'badge--open' : 'badge--done');
       st.textContent = d.saklar ? 'Dibuka' : 'Belum dibuka';
@@ -3612,21 +3619,34 @@
     }
     $('#dk-amplop-buka').addEventListener('click', bukaAmplop);
     function liveBerikutnya() { const t = now(); return ((cfg && cfg.live) || []).find((l) => Date.parse(l.mulai) > t); }
-    function tampilHasil(d, sudah) {
-      dkHasilData = { ...d, sudah };
-      $('#dk-hasil-judul').textContent = sudah ? 'Kamu sudah klaim kode ini' : `Selamat, ${dkWarga.nama}!`;
+    // mode: menang | sudah (identitas/nomor ini sudah klaim) | habis (dana kode habis) | perangkat (HP ini sudah klaim kode ini)
+    const HASIL = {
+      sudah: { judul: 'Kamu sudah klaim kode ini', status: '', teks: 'Tiap kode cuma bisa diklaim sekali per orang. Tunggu kode berikutnya, ya!' },
+      habis: { judul: 'Yah, kamu kurang cepat!', status: 'Yah, dananya sudah habis 😢', teks: '' },
+      perangkat: { judul: 'Kode ini sudah diklaim dari HP ini', status: 'Sudah diklaim dari HP ini', teks: 'Satu HP hanya bisa klaim satu kali per kode, walau memakai nama atau nomor lain. Tunggu kode berikutnya, ya!' },
+    };
+    function tampilHasil(d, mode) {
+      const kosong = mode === 'habis' || mode === 'perangkat';
+      const h = HASIL[mode];
+      dkHasilData = { ...d, nominal: kosong ? 0 : d.nominal, sudah: mode !== 'menang' };
+      $('#dk-hasil-judul').textContent = h ? h.judul : `Selamat, ${dkWarga.nama}! 🎉`;
       $('#dk-hasil-kode').textContent = d.label || '';
+      $('#dk-hasil-status').hidden = !(h && h.status);
+      $('#dk-hasil-status').textContent = h ? h.status : '';
+      $('#dk-amplop').classList.toggle('is-kosong', kosong);
+      $('#dk-teks-sukses').textContent = mode === 'habis' ? teksHabis : h ? h.teks : teksSukses;
       $('#dk-hasil-rp').textContent = 'Rp0';
-      $('#dk-hasil-rank').textContent = !sudah && d.peringkat ? (d.peringkat === 1 ? `Nominal terbesar di "${d.label}" sejauh ini! 🏆` : `Peringkat #${d.peringkat} dari ${nf.format(d.penerima)} penerima "${d.label}"`) : '';
-      isiPapan($('#dk-hasil-papan'), d.papan, { n: dkWarga.nama, rp: d.nominal });
+      $('#dk-hasil-rank').textContent = mode === 'menang' && d.peringkat ? (d.peringkat === 1 ? `Nominal terbesar di "${d.label}" sejauh ini! 🏆` : `Peringkat #${d.peringkat} dari ${nf.format(d.penerima)} penerima "${d.label}"`) : '';
+      isiPapan($('#dk-hasil-papan'), d.papan, mode === 'menang' || mode === 'sudah' ? { n: dkWarga.nama, rp: d.nominal } : null);
       const lv = liveBerikutnya();
       $('#dk-ingat').hidden = !lv;
+      $('#dk-lagi').textContent = kosong ? 'Coba kode lain' : 'Masukkan kode lain';
       $('#dk-form').hidden = true;
       $('#dk-hasil').hidden = false;
       $('#dk-amplop').classList.remove('is-buka');
       $('#dk-hasil-info').classList.add('is-tunggu');
       dkDlg.scrollTop = 0;
-      if (sudah || reduceMotion) bukaAmplop(); else $('#dk-amplop-buka').focus();
+      if (mode !== 'menang' || reduceMotion) bukaAmplop(); else $('#dk-amplop-buka').focus();
     }
     $('#dk-ingat').addEventListener('click', (e) => {
       const lv = liveBerikutnya();
@@ -3656,16 +3676,12 @@
       simpanLokal('ycs_dana_nomor', { dana: hpNorm($('#dk-dana').value), hp: hpNorm($('#dk-hp').value) });
       const alertEl = $('#dk-alert');
       alertEl.classList.remove('dk-alert--habis');
-      if (d.ok) { dkReq = uuid(); catatRiwayat(d.label, d.nominal); tampilHasil(d, false); muatPapanDana(true); return; }
-      if (d.error === 'sudah_klaim') { catatRiwayat(d.label, d.nominal); tampilHasil(d, true); return; }
+      if (d.ok) { dkReq = uuid(); catatRiwayat(d.label, d.nominal); tampilHasil(d, 'menang'); muatPapanDana(true); return; }
+      if (d.error === 'sudah_klaim') { catatRiwayat(d.label, d.nominal); tampilHasil(d, 'sudah'); return; }
+      if (d.error === 'perangkat_sudah') { tampilHasil(d, 'perangkat'); return; }
       if (d.error === 'nonaktif') { dkDlg.close(); dkShow('dk-tutup'); return; }
       if (d.error === 'belum_festival') { dkWarga = null; dkDlg.close(); dkShow('dk-fest'); toast(DK_PESAN.belum_festival); return; }
-      if (d.error === 'habis') {
-        alertEl.classList.add('dk-alert--habis');
-        alertEl.textContent = teksHabis;
-        $('#dk-kode').select();
-        return;
-      }
+      if (d.error === 'habis') { tampilHasil(d, 'habis'); return; }
       alertEl.textContent = DK_PESAN[d.error] || DK_PESAN.connection;
       if (d.error === 'kode_salah') $('#dk-kode').select();
     });
@@ -3707,11 +3723,8 @@
     setInterval(() => { if (cfg && cfg.dana.saklar && !document.hidden) muatPapanDana(); }, 30000);
     function renderPapan() {
       const p = papanData[papanPilih];
-      const persen = p.total ? Math.min(100, p.terbagi / p.total * 100) : 0;
       $('#dk-board-info').innerHTML = '';
-      $('#dk-board-info').append(Object.assign(document.createElement('strong'), { textContent: p.label }), ` · ${rp(p.terbagi)} dari ${rp(p.total)} sudah dibagikan ke ${nf.format(p.penerima)} orang`, p.habis ? ' · habis' : ` · sisa ${rp(p.sisa)}`);
-      $('#dk-board-fill').style.width = Math.max(2, persen) + '%';
-      $('#dk-board-meter').setAttribute('aria-valuenow', String(Math.round(persen)));
+      $('#dk-board-info').append(Object.assign(document.createElement('strong'), { textContent: p.label }), ` · ${rp(p.terbagi)} sudah dibagikan ke ${nf.format(p.penerima)} orang`, p.habis ? ' · sudah habis' : ' · masih ada, buruan!');
       isiPapan($('#dk-board-list'), p.pemenang);
     }
     const kodeUrl = new URLSearchParams(location.search).get('kode');

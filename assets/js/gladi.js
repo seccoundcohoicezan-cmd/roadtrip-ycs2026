@@ -97,7 +97,7 @@
         return json(d, d.ok ? 200 : 422);
       }
       if (metode === 'GET' && url.pathname === '/api/dana' && skenario.dana !== 'asli') {
-        return json({ ok: true, gladi: true, putaran: [{ label: '[GLADI] Live uji', total: 500000, terbagi: 87000, sisa: 413000, penerima: 3, habis: skenario.dana === 'habis', pemenang: PAPAN_GLADI }], terbaru: PAPAN_GLADI.map((x, i) => ({ ...x, t: new Date(Date.now() - (i + 1) * 180000).toISOString() })) });
+        return json({ ok: true, gladi: true, putaran: [{ label: '[GLADI] Live uji', terbagi: 87000, penerima: 3, habis: skenario.dana === 'habis', pemenang: PAPAN_GLADI }], terbaru: PAPAN_GLADI.map((x, i) => ({ ...x, t: new Date(Date.now() - (i + 1) * 180000).toISOString() })) });
       }
       if (metode === 'GET' && url.pathname === '/api/config') {
         const r = await fetchAsli(input, init); const d = await r.json().catch(() => null);

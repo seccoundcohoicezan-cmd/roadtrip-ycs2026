@@ -4,7 +4,7 @@ const HEADERS_LAMA = ['Waktu', 'ID permintaan', 'Nama', 'Sekolah', 'Email', 'Bin
 const HEADERS = HEADERS_LAMA.concat(['Kota/Kabupaten', 'Provinsi']);
 const REKAP_NAME = 'Rekap';
 const REKAP_VERSI = '3';
-const SKEMA_VERSI = '15';
+const SKEMA_VERSI = '16';
 const MAKS_KARAKTER = 40; // jumlah karakter adat di assets/js/festival.js (saat ini 24, cadangan untuk tambahan)
 const WIB = 7 * 3600 * 1000;
 
@@ -32,7 +32,7 @@ const KOLOM = {
   blast: ['Waktu antre', 'Kampanye', 'ID', 'Kode', 'Email', 'Nama', 'Status', 'Waktu kirim', 'Keterangan', 'Dibuka', 'Waktu buka', 'Diklik', 'Waktu klik'],
   // Dana Kaget per kode (MRKT-102): tiap kode punya dana sendiri yang dibagi acak antara Min dan Maks per orang.
   danaKode: ['Kode', 'Label', 'Total (Rp)', 'Min (Rp)', 'Maks (Rp)', 'Terbagi (Rp)', 'Penerima', 'Status', 'Dibuat', 'Catatan'],
-  danaKlaim: ['Waktu', 'ID permintaan', 'Kode', 'Label', 'Nominal (Rp)', 'Nama', 'Sekolah', 'Provinsi', 'Identitas festival', 'Nomor DANA', 'Nomor HP', 'Status bayar', 'Sumber']
+  danaKlaim: ['Waktu', 'ID permintaan', 'Kode', 'Label', 'Nominal (Rp)', 'Nama', 'Sekolah', 'Provinsi', 'Identitas festival', 'Nomor DANA', 'Nomor HP', 'Status bayar', 'Sumber', 'Perangkat']
 };
 // Server data utama (Dokploy) memakai rahasia bersama; di sini hanya hash SHA-256-nya (repo publik).
 const PRIMER_HASH = '3a5acc3b061cdf7dea58878bc9f5e40f216da8d7312bece45c00763ad8ba8fa5';
@@ -55,7 +55,7 @@ const PENGATURAN = [
   ['survei_buka', '', 'Kosong = dibuka bersamaan dengan waktu_pengumuman.'],
   ['dana_aktif', 'TIDAK', 'YA/TIDAK. Saklar form Dana Kaget. Kode & nominal diatur di tab Kode Dana Kaget (panel admin → Dana Kaget).'],
   ['dana_teks_tutup', 'Form akan dibuka saat panitia mengumumkannya lewat live dan saluran WhatsApp YCS. Simpan halaman ini, ya!', 'Teks saat form Dana Kaget belum dibuka / dinonaktifkan.'],
-  ['dana_teks_habis', 'Dana untuk kode ini sudah habis dibagikan. Pantau live & saluran WhatsApp YCS untuk kode berikutnya, lalu coba lagi!', 'Teks saat dana sebuah kode sudah habis (form tetap terbuka untuk kode lain).'],
+  ['dana_teks_habis', 'Dana kode ini sudah habis dibagikan. Kode berikutnya bisa muncul kapan saja di live, saluran WhatsApp, atau konten YCS. Pantau terus dan jadilah yang tercepat!', 'Teks saat dana sebuah kode sudah habis (form tetap terbuka untuk kode lain).'],
   ['dana_teks_sukses', 'Panitia akan mengirim dana ke nomor DANA-mu. Pastikan nomornya benar dan aktif.', 'Teks setelah klaim berhasil (di bawah nominal yang didapat).'],
   ['popup_aktif', 'TIDAK', 'YA = tampilkan pop-up informasi di beranda (sekali per isi; tampil lagi bila isinya diubah).'],
   ['popup_judul', '', 'Judul pop-up.'],
@@ -313,7 +313,7 @@ function siapkanSkema_(ss) {
     // MRKT-102: teks bawaan lama (kuota tunggal, dihubungi lewat email) diganti ke alur kode + nomor DANA.
     const baru = {
       dana_teks_sukses: [['Panitia akan menghubungimu lewat WhatsApp atau email. Pastikan nomormu aktif.', 'Panitia akan menghubungimu lewat email. Pastikan emailmu aktif.'], 'Panitia akan mengirim dana ke nomor DANA-mu. Pastikan nomornya benar dan aktif.'],
-      dana_teks_habis: [['Kuota Dana Kaget kali ini sudah terpenuhi. Terima kasih sudah antusias! Pantau live YCS berikutnya, siapa tahu ada kesempatan lagi.'], 'Dana untuk kode ini sudah habis dibagikan. Pantau live & saluran WhatsApp YCS untuk kode berikutnya, lalu coba lagi!']
+      dana_teks_habis: [['Kuota Dana Kaget kali ini sudah terpenuhi. Terima kasih sudah antusias! Pantau live YCS berikutnya, siapa tahu ada kesempatan lagi.', 'Dana untuk kode ini sudah habis dibagikan. Pantau live & saluran WhatsApp YCS untuk kode berikutnya, lalu coba lagi!'], 'Dana kode ini sudah habis dibagikan. Kode berikutnya bisa muncul kapan saja di live, saluran WhatsApp, atau konten YCS. Pantau terus dan jadilah yang tercepat!']
     }[r[0]];
     if (baru && baru[0].indexOf(String(r[1])) >= 0) peng.getRange(i + 2, 2).setValue(baru[1]);
   });
@@ -672,9 +672,16 @@ function papanDana_(ss, kode, batas) {
     .map(r => ({n: namaTampil_(r[5]), p: String(r[7] || ''), rp: Number(r[4]) || 0, t: waktu_(r[0])}))
     .sort((a, b) => b.rp - a.rp || a.t - b.t).slice(0, batas || 10).map(x => ({n: x.n, p: x.p, rp: x.rp}));
 }
+// Kode tanpa label → "Dana Kaget 02/12 11.05" (dari waktu dibuat) agar tab papan tidak kembar.
+function labelBawaan_(dibuat) {
+  const t = waktu_(dibuat);
+  if (isNaN(t)) return 'Dana Kaget';
+  const m = /^\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(teksWib_(t));
+  return m ? 'Dana Kaget ' + m[2] + '/' + m[1] + ' ' + m[3] + '.' + m[4] : 'Dana Kaget';
+}
 function infoKode_(r) {
   const total = Number(r[2]) || 0, terbagi = Number(r[5]) || 0, min = Number(r[3]) || 0;
-  return {label: String(r[1] || '').trim() || 'Dana Kaget', total: total, terbagi: terbagi, sisa: Math.max(0, total - terbagi), penerima: Number(r[6]) || 0, habis: total - terbagi < min || total - terbagi <= 0};
+  return {label: String(r[1] || '').trim() || labelBawaan_(r[8]), total: total, terbagi: terbagi, sisa: Math.max(0, total - terbagi), penerima: Number(r[6]) || 0, habis: total - terbagi < min || total - terbagi <= 0};
 }
 function dana_(p) {
   const cfg = bacaPengaturan_();
@@ -700,20 +707,24 @@ function dana_(p) {
     const kodeAsli = String(data[0]).toUpperCase();
     const info = infoKode_(data);
     const klaim = tab_(ss, 'danaKlaim');
-    const rows = baris_(klaim, 11);
+    const rows = baris_(klaim, 14);
     const lama = rows.find(r => r[1] === p.requestId);
     if (lama) return {ok: true, duplicate: true, nominal: Number(lama[4]) || 0, label: info.label, papan: papanDana_(ss, kodeAsli)};
     const sudah = rows.find(r => String(r[2]).toUpperCase() === kodeAsli && (String(r[8]).replace(/^'/, '').toLowerCase() === w.kunci || String(r[9]).replace(/^'/, '') === dana || String(r[10]).replace(/^'/, '') === hp));
+    // 1 perangkat = 1 hadiah per kode: ganti identitas ("Bukan kamu?") atau nomor lain di HP yang sama tetap ditolak.
+    const alat = p.perangkat ? hash_('dk:' + teks_(String(p.perangkat), 80)) : '';
+    const sudahAlat = !sudah && alat && rows.find(r => String(r[2]).toUpperCase() === kodeAsli && String(r[13]) === alat);
+    if (sudahAlat) return {ok: false, error: 'perangkat_sudah', label: info.label, papan: papanDana_(ss, kodeAsli)};
     if (sudah) return {ok: false, error: 'sudah_klaim', nominal: Number(sudah[4]) || 0, label: info.label, papan: papanDana_(ss, kodeAsli)};
     const nominal = undiNominal_(info.sisa, Number(data[3]) || 0, Number(data[4]) || 0);
     if (!nominal) return {ok: false, error: 'habis', label: info.label, papan: papanDana_(ss, kodeAsli)};
     kodeSheet.getRange(row, 6, 1, 2).setValues([[info.terbagi + nominal, info.penerima + 1]]);
-    klaim.appendRow([teksWib_(Date.now()), p.requestId, kodeAsli, cleanCell_(info.label), nominal, cleanCell_(w.nama), cleanCell_(w.sekolah), cleanCell_(w.provinsi), /^\d+$/.test(w.kunci) ? "'" + w.kunci : w.kunci, "'" + dana, "'" + hp, 'belum', ref || 'web']);
+    klaim.appendRow([teksWib_(Date.now()), p.requestId, kodeAsli, cleanCell_(info.label), nominal, cleanCell_(w.nama), cleanCell_(w.sekolah), cleanCell_(w.provinsi), /^\d+$/.test(w.kunci) ? "'" + w.kunci : w.kunci, "'" + dana, "'" + hp, 'belum', ref || 'web', alat]);
     cache_().removeAll(['danaPapan', 'stats']);
     // Peringkat nyata di kode ini (1 = nominal terbesar) untuk ditampilkan ke pemenang.
     const sekode = rows.filter(r => String(r[2]).toUpperCase() === kodeAsli);
     const peringkat = 1 + sekode.filter(r => (Number(r[4]) || 0) > nominal).length;
-    return {ok: true, nominal: nominal, label: info.label, nama: w.tampil, sisa: info.sisa - nominal, peringkat: peringkat, penerima: sekode.length + 1, papan: papanDana_(ss, kodeAsli)};
+    return {ok: true, nominal: nominal, label: info.label, nama: w.tampil, peringkat: peringkat, penerima: sekode.length + 1, papan: papanDana_(ss, kodeAsli)};
   });
 }
 // Papan publik: kode terbaru (maks 3) beserta pemenang terbesarnya. Kode tidak pernah dikirim, hanya labelnya.
@@ -726,7 +737,8 @@ function danaPublik_() {
     .sort((a, b) => (waktu_(b[8]) || 0) - (waktu_(a[8]) || 0)).slice(0, 3);
   // Pemenang terbaru lintas kode (asli, untuk ticker "baru saja dapat").
   const terbaru = baris_(tab_(ss, 'danaKlaim'), 8).slice(-8).reverse().map(r => ({n: namaTampil_(r[5]), p: String(r[7] || ''), rp: Number(r[4]) || 0, t: isNaN(waktu_(r[0])) ? null : isoWib_(waktu_(r[0]))}));
-  const out = {ok: true, putaran: kode.map(r => Object.assign(infoKode_(r), {pemenang: papanDana_(ss, String(r[0]).toUpperCase(), 10)})), terbaru: terbaru, diperbarui: isoWib_(Date.now())};
+  const out = {ok: true, // Total & sisa dana tidak dipublikasikan (hanya yang sudah dibagikan + jumlah penerima).
+    putaran: kode.map(r => { const i = infoKode_(r); return {label: i.label, terbagi: i.terbagi, penerima: i.penerima, habis: i.habis, pemenang: papanDana_(ss, String(r[0]).toUpperCase(), 10)}; }), terbaru: terbaru, diperbarui: isoWib_(Date.now())};
   c.put('danaPapan', JSON.stringify(out), 15);
   return out;
 }
