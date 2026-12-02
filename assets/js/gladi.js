@@ -75,7 +75,7 @@
       if (/SALAH/i.test(p.kodeAkses || '')) return { ok: false, error: 'kode_salah' };
       if (skenario.dana === 'habis' || /HABIS/i.test(p.kodeAkses || '')) return { ok: false, error: 'habis', label: '[GLADI] Live uji' };
       const nominal = (10 + Math.floor(Math.random() * 41)) * 1000;
-      return { ok: true, gladi: true, nominal, label: '[GLADI] Live uji', papan: [{ n: 'Peserta G.', p: 'Jawa Tengah', rp: nominal }, ...PAPAN_GLADI].sort((a, b) => b.rp - a.rp) };
+      return { ok: true, gladi: true, nominal, label: '[GLADI] Live uji', peringkat: 1 + PAPAN_GLADI.filter((x) => x.rp > nominal).length, penerima: PAPAN_GLADI.length + 1, papan: [{ n: 'Peserta G.', p: 'Jawa Tengah', rp: nominal }, ...PAPAN_GLADI].sort((a, b) => b.rp - a.rp) };
     }
     if (path === '/api/klaim') {
       if (p.aksi === 'cek') return /SALAH/i.test(p.kode || '') ? { ok: false, error: 'kode_salah' } : { ok: true, gladi: true, nama: 'Peserta Gladi', status: 'baru' };
@@ -97,7 +97,7 @@
         return json(d, d.ok ? 200 : 422);
       }
       if (metode === 'GET' && url.pathname === '/api/dana' && skenario.dana !== 'asli') {
-        return json({ ok: true, gladi: true, putaran: [{ label: '[GLADI] Live uji', total: 500000, terbagi: 87000, sisa: 413000, penerima: 3, habis: skenario.dana === 'habis', pemenang: PAPAN_GLADI }] });
+        return json({ ok: true, gladi: true, putaran: [{ label: '[GLADI] Live uji', total: 500000, terbagi: 87000, sisa: 413000, penerima: 3, habis: skenario.dana === 'habis', pemenang: PAPAN_GLADI }], terbaru: PAPAN_GLADI.map((x, i) => ({ ...x, t: new Date(Date.now() - (i + 1) * 180000).toISOString() })) });
       }
       if (metode === 'GET' && url.pathname === '/api/config') {
         const r = await fetchAsli(input, init); const d = await r.json().catch(() => null);

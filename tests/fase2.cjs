@@ -108,6 +108,9 @@ test('Dana Kaget: wajib Festival Satu Kata dulu, form cukup nomor DANA + HP + ko
   const pub = app.get('dana');
   assert.equal(pub.putaran[0].label, 'Live 2 Des');
   assert.equal(pub.putaran[0].terbagi, r.nominal);
+  assert.equal(r.peringkat, 1);
+  assert.equal(r.penerima, 1);
+  assert.deepEqual(pub.terbaru.map((x) => [x.n, x.rp]), [['Warga C.', r.nominal]]);
   assert.ok(!JSON.stringify(pub).includes(kode) && !JSON.stringify(pub).includes('@') && !JSON.stringify(pub).includes('0812'), 'papan publik tanpa kode/kontak');
 });
 

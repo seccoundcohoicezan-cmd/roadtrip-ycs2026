@@ -154,6 +154,7 @@ curl -X POST localhost:8787/__seed -d '{"finalis":30,"twibbon":40}'   # data con
 - **Tidak ada lagi layar "Dana sudah habis".** Form selalu terbuka selama saklar aktif; bila dana sebuah kode habis, peserta melihat pesan "habis, coba lagi" dan bisa langsung memasukkan kode berikutnya.
 - **1 identitas = 1 hadiah per kode** (nomor DANA & HP juga sekali per kode).
 - **Papan Dana Kaget** di beranda menampilkan 3 kode terbaru (label, terbagi/total, peringkat nominal). Admin menandai penerima yang sudah ditransfer (*Sudah dibayar*).
+- Tampilan peserta: kartu **Dompet Dana Kagetmu** (total yang sudah didapat di perangkat ini + koleksi kode) dan ticker pemenang terbaru (data asli). Tombol membuka **kartu timbul** berisi form; hasilnya berupa **amplop DANA** yang diketuk untuk dibuka (nominal menghitung naik + konfeti, peringkat di kode itu). Logo DANA: `assets/img/dana/` (Wikimedia Commons, domain publik; merek milik DANA Indonesia).
 - Kunci lama `dana_kode_akses`, `dana_kuota`, `dana_tampilkan_sisa` tidak dipakai lagi (boleh dihapus dari tab Pengaturan).
 
 ## Putaran 4 (MRKT-45): Twibbon diganti Dana Kaget + Satu Kata

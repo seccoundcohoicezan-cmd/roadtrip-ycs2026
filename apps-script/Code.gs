@@ -710,7 +710,10 @@ function dana_(p) {
     kodeSheet.getRange(row, 6, 1, 2).setValues([[info.terbagi + nominal, info.penerima + 1]]);
     klaim.appendRow([teksWib_(Date.now()), p.requestId, kodeAsli, cleanCell_(info.label), nominal, cleanCell_(w.nama), cleanCell_(w.sekolah), cleanCell_(w.provinsi), /^\d+$/.test(w.kunci) ? "'" + w.kunci : w.kunci, "'" + dana, "'" + hp, 'belum', ref || 'web']);
     cache_().removeAll(['danaPapan', 'stats']);
-    return {ok: true, nominal: nominal, label: info.label, nama: w.tampil, sisa: info.sisa - nominal, papan: papanDana_(ss, kodeAsli)};
+    // Peringkat nyata di kode ini (1 = nominal terbesar) untuk ditampilkan ke pemenang.
+    const sekode = rows.filter(r => String(r[2]).toUpperCase() === kodeAsli);
+    const peringkat = 1 + sekode.filter(r => (Number(r[4]) || 0) > nominal).length;
+    return {ok: true, nominal: nominal, label: info.label, nama: w.tampil, sisa: info.sisa - nominal, peringkat: peringkat, penerima: sekode.length + 1, papan: papanDana_(ss, kodeAsli)};
   });
 }
 // Papan publik: kode terbaru (maks 3) beserta pemenang terbesarnya. Kode tidak pernah dikirim, hanya labelnya.
@@ -721,7 +724,9 @@ function danaPublik_() {
   const ss = ss_();
   const kode = baris_(tab_(ss, 'danaKode'), 10).filter(r => r[0] && Number(r[6]) > 0)
     .sort((a, b) => (waktu_(b[8]) || 0) - (waktu_(a[8]) || 0)).slice(0, 3);
-  const out = {ok: true, putaran: kode.map(r => Object.assign(infoKode_(r), {pemenang: papanDana_(ss, String(r[0]).toUpperCase(), 10)})), diperbarui: isoWib_(Date.now())};
+  // Pemenang terbaru lintas kode (asli, untuk ticker "baru saja dapat").
+  const terbaru = baris_(tab_(ss, 'danaKlaim'), 8).slice(-8).reverse().map(r => ({n: namaTampil_(r[5]), p: String(r[7] || ''), rp: Number(r[4]) || 0, t: isNaN(waktu_(r[0])) ? null : isoWib_(waktu_(r[0]))}));
+  const out = {ok: true, putaran: kode.map(r => Object.assign(infoKode_(r), {pemenang: papanDana_(ss, String(r[0]).toUpperCase(), 10)})), terbaru: terbaru, diperbarui: isoWib_(Date.now())};
   c.put('danaPapan', JSON.stringify(out), 15);
   return out;
 }
