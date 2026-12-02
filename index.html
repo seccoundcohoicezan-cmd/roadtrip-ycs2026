@@ -1377,7 +1377,7 @@
     .dk-state__art::after { left: calc(100% + .375rem); }
     .dk-wa { gap: .5rem; padding-inline: 1.25rem; }
     /* Notifikasi pemenang Dana Kaget: kartu kecil, tidak menutupi konten utama, hilang sendiri */
-    .dk-notif { position: fixed; z-index: 85; left: 12px; bottom: calc(var(--tabbar-h, 64px) + 24px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; max-width: min(calc(100vw - 24px), 21rem); padding: 10px 8px 10px 10px; border-radius: 16px; background: var(--surface); color: var(--text); border: 1px solid color-mix(in srgb, #008ceb 25%, var(--line)); box-shadow: 0 12px 28px -10px rgb(0 60 140 / .35); transform: translateX(calc(-100% - 24px)); opacity: 0; transition: transform .45s cubic-bezier(.2, .9, .25, 1.1), opacity .3s; }
+    .dk-notif { position: fixed; z-index: 85; left: 12px; bottom: calc(var(--tabbar-h, 64px) + 24px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; max-width: min(calc(100vw - 24px), 21rem); padding: 10px 8px 10px 10px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 50%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); color: var(--text); border: 1px solid color-mix(in srgb, #fff 45%, transparent); box-shadow: 0 10px 24px -12px rgb(0 60 140 / .3); transform: translateX(calc(-100% - 24px)); opacity: 0; transition: transform .45s cubic-bezier(.2, .9, .25, 1.1), opacity .3s; }
     .dk-notif[hidden] { display: none; }
     .dk-notif.is-in { transform: none; opacity: 1; }
     .dk-notif img { flex: none; border-radius: 50%; }
