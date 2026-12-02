@@ -1376,6 +1376,19 @@
     .dk-state__art::before { right: calc(100% + .375rem); transform: scaleX(-1); }
     .dk-state__art::after { left: calc(100% + .375rem); }
     .dk-wa { gap: .5rem; padding-inline: 1.25rem; }
+    /* Notifikasi pemenang Dana Kaget: kartu kecil, tidak menutupi konten utama, hilang sendiri */
+    .dk-notif { position: fixed; z-index: 85; left: 12px; bottom: calc(var(--tabbar-h, 64px) + 24px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; max-width: min(calc(100vw - 24px), 21rem); padding: 10px 8px 10px 10px; border-radius: 16px; background: var(--surface); color: var(--text); border: 1px solid color-mix(in srgb, #008ceb 25%, var(--line)); box-shadow: 0 12px 28px -10px rgb(0 60 140 / .35); transform: translateX(calc(-100% - 24px)); opacity: 0; transition: transform .45s cubic-bezier(.2, .9, .25, 1.1), opacity .3s; }
+    .dk-notif[hidden] { display: none; }
+    .dk-notif.is-in { transform: none; opacity: 1; }
+    .dk-notif img { flex: none; border-radius: 50%; }
+    .dk-notif__isi { display: grid; min-width: 0; color: inherit; text-decoration: none; font-size: var(--fs-sm); line-height: 1.3; }
+    .dk-notif__isi b { color: var(--heading); }
+    .dk-notif__isi b.rp { color: #008ceb; }
+    .dk-notif__isi small { color: var(--text-3); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dk-notif__x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--text-3); cursor: pointer; }
+    .dk-notif__x svg { width: 16px; height: 16px; }
+    @media (min-width: 64rem) { .dk-notif { left: 20px; bottom: 20px; } }
+    @media (prefers-reduced-motion: reduce) { .dk-notif { transform: none; transition: opacity .3s; } }
     /* Dana Kaget v3 (MRKT-102): logo DANA, dompet + ticker, kartu timbul (sheet) berisi form, amplop yang dibuka */
     .dana__grid > * { min-width: 0; }
     .dana-hero__logo { display: flex; width: fit-content; align-items: center; padding: .5rem .875rem; margin-bottom: var(--space-3); border-radius: var(--r-md); background: #fff; box-shadow: 0 6px 16px rgb(0 0 0 / .18); }
@@ -2571,6 +2584,10 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- Notifikasi pemenang Dana Kaget (MRKT-102): kartu kecil di pojok, muncul tiap ada yang dapat dana -->
+
+  <div class="dk-notif" id="dk-notif" role="status" aria-live="polite" hidden><img src="assets/img/dana/dana-ikon.svg" alt="" width="36" height="36"><a class="dk-notif__isi" href="#dana" id="dk-notif-isi"><span id="dk-notif-teks"></span><small id="dk-notif-sub"></small></a><button type="button" class="dk-notif__x" id="dk-notif-x" aria-label="Tutup notifikasi"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+
   <script src="assets/js/ycs-config.js"></script>
   <script src="assets/js/pengingat.js"></script>
   <script src="assets/js/festival.js"></script>
@@ -3697,12 +3714,13 @@
       setTimeout(() => { el.innerHTML = ''; el.append(Object.assign(document.createElement('b'), { textContent: x.n }), `${x.p ? ' (' + x.p + ')' : ''} dapat `, Object.assign(document.createElement('b'), { textContent: rp(x.rp) }), x.t ? ' · ' + lalu(x.t) : ''); el.style.opacity = 1; }, 300);
     }
     async function muatPapanDana(paksa) {
-      if (!paksa && Date.now() - papanWaktu < 30000) return;
+      if (!paksa && Date.now() - papanWaktu < 15000) return;
       papanWaktu = Date.now();
       let d;
-      try { d = await fetch('/api/dana' + (paksa ? '?t=' + Date.now() : '')).then((r) => r.json()); } catch (e) { return; }
+      try { d = await fetch('/api/dana' + (paksa ? '?t=' + Date.now() : ''), { cache: 'no-cache' }).then((r) => r.json()); } catch (e) { return; }
       if (!d || !d.ok) return;
       tickerData = d.terbaru || [];
+      notifDana(tickerData);
       if (!tickerTimer && tickerData.length) { putarTicker(); tickerTimer = setInterval(putarTicker, reduceMotion ? 8000 : 4000); } else if (!tickerData.length) $('#dk-ticker').hidden = true;
       if (!d.putaran || !d.putaran.length) { $('#dk-board').hidden = true; return; }
       papanData = d.putaran;
@@ -3720,7 +3738,53 @@
       renderPapan();
       if (dkWarga) syncAjakan();
     }
-    setInterval(() => { if (cfg && cfg.dana.saklar && !document.hidden) muatPapanDana(); }, 30000);
+    setInterval(() => { if (cfg && cfg.dana.saklar && !document.hidden) muatPapanDana(); }, 20000);
+    // Notifikasi pemenang di seluruh beranda: tiap klaim baru → kartu kecil "Nama dapat RpX · jam". Data asli, tanpa kontak.
+    const fmtJamDk = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
+    const kunciNotif = (x) => [x.n, x.rp, x.t].join('|');
+    let notifLihat = null, notifAntre = [], notifJalan = false, notifTimer = null;
+    try { notifLihat = new Set(JSON.parse(sessionStorage.getItem('ycs_dk_notif') || '[]')); } catch (e) { notifLihat = new Set(); }
+    function notifDana(list) {
+      if (!list || !list.length) return;
+      const pertama = !sessionStorage.getItem('ycs_dk_notif');
+      list.slice().reverse().forEach((x) => {
+        const k = kunciNotif(x);
+        if (notifLihat.has(k)) return;
+        notifLihat.add(k);
+        // Kunjungan pertama: cukup tampilkan 1 pemenang terbaru bila masih segar (≤ 30 menit), sisanya dianggap sudah lama.
+        if (pertama && !(x === list[0] && x.t && now() - Date.parse(x.t) < 30 * 60000)) return;
+        if (dkHasilData && dkWarga && x.n === dkWarga.nama && x.rp === dkHasilData.nominal) return; // klaim sendiri sudah tampil di amplop
+        notifAntre.push(x);
+      });
+      try { sessionStorage.setItem('ycs_dk_notif', JSON.stringify([...notifLihat].slice(-60))); } catch (e) {}
+      notifAntre = notifAntre.slice(-4);
+      if (!notifJalan) putarNotif();
+    }
+    function putarNotif() {
+      const el = $('#dk-notif');
+      // Jangan muncul saat orang sedang mengisi form / membuka dialog / toast lain tampil: tunggu dulu.
+      const sibukUI = document.querySelector('dialog[open]') || $('#toast').classList.contains('is-visible') || /input|select|textarea/i.test((document.activeElement || {}).tagName || '');
+      if (!notifAntre.length) { notifJalan = false; return; }
+      notifJalan = true;
+      if (sibukUI || document.hidden) { setTimeout(putarNotif, 3000); return; }
+      const x = notifAntre.shift();
+      const teks = $('#dk-notif-teks');
+      teks.textContent = '';
+      teks.append(Object.assign(document.createElement('b'), { textContent: x.n }), ' dapat Dana Kaget ', Object.assign(document.createElement('b'), { className: 'rp', textContent: rp(x.rp) }), ' 🎉');
+      const jam = x.t && !isNaN(Date.parse(x.t)) ? fmtJamDk.format(new Date(x.t)).replace(':', '.') + ' WIB' : '';
+      $('#dk-notif-sub').textContent = [x.p, jam].filter(Boolean).join(' · ') + ' · Ikut klaim ›';
+      el.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-in')));
+      clearTimeout(notifTimer);
+      notifTimer = setTimeout(tutupNotif, 5500);
+    }
+    function tutupNotif() {
+      const el = $('#dk-notif');
+      el.classList.remove('is-in');
+      setTimeout(() => { el.hidden = true; setTimeout(putarNotif, 1500); }, 450);
+    }
+    $('#dk-notif-x').addEventListener('click', () => { clearTimeout(notifTimer); notifAntre = []; tutupNotif(); });
+    $('#dk-notif-isi').addEventListener('click', () => { clearTimeout(notifTimer); tutupNotif(); });
     function renderPapan() {
       const p = papanData[papanPilih];
       $('#dk-board-info').innerHTML = '';
