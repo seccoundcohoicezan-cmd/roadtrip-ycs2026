@@ -35,13 +35,17 @@ Formulir mengirim `requestId` (UUID) agar kiriman ulang tidak tercatat dua kali.
 | Endpoint | `aksi` | Field |
 |---|---|---|
 | `POST /api/kata` | `kirim` | `nama, sekolah, email` **atau** `wa` (No. WhatsApp), `provinsi, kata, karakter, channelClicked, consent, ref, requestId, website, perangkat` |
-| `POST /api/dana` | `akses` · `kirim` | `kodeAkses, nama, email, wa, sekolah, kota, provinsi, ref, requestId, consent, website, perangkat` |
+| `POST /api/dana` | `cek` · `kirim` | `cek`: `kontak` (email/WA Festival Satu Kata) → `{nama, provinsi}` atau `belum_festival`. `kirim`: `kontak, kodeAkses, danaNomor, hp, ref, requestId, consent, website, perangkat` → `{nominal, label, sisa, papan[]}`; galat `kode_salah`, `habis` (dana kode itu habis, kode lain tetap bisa), `sudah_klaim` (+`nominal`), `belum_festival` |
 | `POST /api/klaim` | `cek` · `verifikasi` | `kode, email, perangkat` |
 | `POST /api/survei` | `kirim` | `destinasi, kegiatan, waktu, status, provinsi, impian, email, ref, requestId, website, perangkat` |
 | `POST /api/twibbon` | — | `name, school, email, frame (delegasi\|squad), requestId, channelClicked, consent, city, province, ref` (fitur lama) |
 | `POST /api/admin` | `admin-login`, `admin-data`, `admin-simpan-pengaturan`, `admin-simpan-live`, `admin-impor` (maks 20.000 baris/permintaan), `admin-ekspor`, `admin-ganti-sandi`, `admin-keluar`, `admin-primer` | semua selain login butuh `token` (sesi 6 jam) |
 
-Field di luar daftar dibuang server. Aturan validasi (panjang, format email, kata terlarang, 1 email = 1 warga, kuota Dana Kaget) ada di `apps-script/Code.gs`.
+Field di luar daftar dibuang server. Aturan validasi (panjang, format email, kata terlarang, 1 email = 1 warga, pembagian Dana Kaget per kode) ada di `apps-script/Code.gs`.
+
+`GET /api/dana` (cache 10 dtk): papan Dana Kaget publik — maks 3 kode terbaru yang sudah ada penerimanya: `putaran[] {label, total, terbagi, sisa, penerima, habis, pemenang[{n, p, rp}]}`. Kode & kontak tidak pernah dikirim.
+
+Admin `admin-dana`: tanpa `sub` = daftar kode + 300 klaim terbaru; `sub: 'buat'` (`total, min, maks, label?, kode?`), `sub: 'status'` (`kode, aktif`), `sub: 'bayar'` (`id, dibayar`).
 
 `admin-primer` + `perintah`:
 - `status`: status server & sinkron Sheet.

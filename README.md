@@ -120,11 +120,12 @@ Beranda berganti otomatis berdasarkan **jam server** (`/api/now` + `waktu_pengum
 
 | Tab | Isi |
 |---|---|
-| Pengaturan | pop-up informasi (`popup_*`), `waktu_pengumuman`, link live utama/cadangan, `link_event`, target Road to Bali, saklar klaim/survei/Dana Kaget, kode akses & kuota Dana Kaget |
+| Pengaturan | pop-up informasi (`popup_*`), `waktu_pengumuman`, link live utama/cadangan, `link_event`, target Road to Bali, saklar klaim/survei/Dana Kaget, teks Dana Kaget |
 | Jadwal Live | judul, platform, mulai/selesai (WIB), link, link cadangan, tampil |
 | Finalis | nama, sekolah, kota, provinsi, jalur, foto (URL https; link Google Drive otomatis diubah ke gambar) |
 | Kode Wildcard | kode, email, nama, status (`belum klaim`/`sudah klaim`/`hangus`), berlaku hingga, waktu klaim, percobaan salah |
-| Dana Kaget, Survei | kiriman form |
+| Kode Dana Kaget, Klaim Dana Kaget | kode per putaran (total, min, maks, terbagi) & penerima (nominal, nomor DANA/HP, status bayar) — MRKT-102 |
+| Dana Kaget (lama), Survei | kiriman form |
 | Admin, Log Admin | password awal (ganti setelah login pertama), catatan login/impor/ekspor |
 
 Semua bisa diubah lewat `/admin/` atau langsung di sheet. Perubahan tampil di situs dalam ±1 menit (cache Apps Script 20 dtk + CDN 30 dtk).
@@ -135,7 +136,7 @@ Twibbon kini menyimpan `Kota/Kabupaten`, `Provinsi`, dan `Sumber` (`?ref=` kunju
 
 - Password admin di-hash (garam + 300 putaran SHA-256) di Script Properties; 10 kali salah mengunci login 15 menit.
 - Klaim: kode harus cocok dengan email penerima, sekali pakai, 5 kali salah per perangkat/IP diblokir 1 jam. IP hanya dikirim sebagai hash.
-- Dana Kaget: kuota dihitung ulang di dalam `LockService`, jadi kiriman bersamaan tidak melewati kuota; duplikat dicek dari email dan nomor WhatsApp.
+- Dana Kaget: sisa dana kode dihitung ulang di dalam `LockService`, jadi klaim bersamaan tidak melewati total; duplikat per kode dicek dari identitas festival, nomor DANA, dan nomor HP.
 - Batas Apps Script: ±30 eksekusi bersamaan. Baca (config/stats/reveal) aman karena di-cache CDN; tulis (twibbon, klaim, Dana Kaget) yang sangat ramai bisa antre/`busy` dan klien diminta mencoba lagi. Untuk skala lebih besar, pindahkan tulis ke database (mis. Supabase) dengan kontrak `api/` yang sama.
 
 ### Uji
@@ -145,6 +146,15 @@ node --test tests/backend.cjs tests/fase2.cjs   # logika Code.gs + proxy
 node tools/dev-server.cjs 8787                    # situs lokal + Apps Script tiruan
 curl -X POST localhost:8787/__seed -d '{"finalis":30,"twibbon":40}'   # data contoh, membalas password admin
 ```
+
+## Dana Kaget per kode (MRKT-102)
+
+- **Wajib Festival Satu Kata dulu.** Nama, sekolah, provinsi diambil dari data festival (dicari lewat email/nomor WA festival; di HP yang sama otomatis). Form Dana Kaget cukup **nomor DANA + nomor HP + kode**.
+- **Banyak kode, masing-masing dananya sendiri.** Admin → menu **Dana Kaget** → *Rilis kode baru*: total (mis. Rp500.000), nominal **minimal** & **maksimal** per orang. Tiap klaim mendapat nominal acak (kelipatan Rp1.000) di rentang itu; sisa kecil di akhir ikut diberikan agar dana terbagi tuntas. Nominal langsung tampil ke peserta.
+- **Tidak ada lagi layar "Dana sudah habis".** Form selalu terbuka selama saklar aktif; bila dana sebuah kode habis, peserta melihat pesan "habis, coba lagi" dan bisa langsung memasukkan kode berikutnya.
+- **1 identitas = 1 hadiah per kode** (nomor DANA & HP juga sekali per kode).
+- **Papan Dana Kaget** di beranda menampilkan 3 kode terbaru (label, terbagi/total, peringkat nominal). Admin menandai penerima yang sudah ditransfer (*Sudah dibayar*).
+- Kunci lama `dana_kode_akses`, `dana_kuota`, `dana_tampilkan_sisa` tidak dipakai lagi (boleh dihapus dari tab Pengaturan).
 
 ## Putaran 4 (MRKT-45): Twibbon diganti Dana Kaget + Satu Kata
 

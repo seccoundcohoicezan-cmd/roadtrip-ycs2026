@@ -10,17 +10,18 @@ const {buatPopupTampil} = require('./popup-tampil.cjs');
 const {buatBlast, smtpDariEnv} = require('./blast.cjs');
 
 // Kode galat → status HTTP (galat lain → 422).
-const STATUS = {kata_ditolak: 422, nama_ditolak: 422, validation: 400, sesi_habis: 401, sandi_salah: 401, terlalu_banyak: 429, rate_limit: 429, busy: 503, server: 502, save_failed: 502, connection: 502};
+const STATUS = {belum_festival: 404, sudah_klaim: 409, habis: 409, kode_salah: 422, kata_ditolak: 422, nama_ditolak: 422, validation: 400, sesi_habis: 401, sandi_salah: 401, terlalu_banyak: 429, rate_limit: 429, busy: 503, server: 502, save_failed: 502, connection: 502};
 const STATUS_MONSTER = {sesi_habis: 401, rate_limit: 429, validation: 400, potion_habis: 409, bukan_waktunya: 409, tumbang: 409};
 
 // Formulir: aksi publik → aksi Code.gs + field yang boleh diteruskan. Field lain dibuang.
 const FORMULIR = {
   kata: {aksi: {kirim: 'kata-kirim'}, field: ['kata', 'karakter', 'nama', 'sekolah', 'email', 'wa', 'provinsi', 'channelClicked', 'consent', 'ref', 'requestId', 'website', 'perangkat'], maks: 8192},
-  dana: {aksi: {akses: 'dana-akses', kirim: 'dana-kirim'}, field: ['kodeAkses', 'nama', 'email', 'wa', 'sekolah', 'kota', 'provinsi', 'ref', 'requestId', 'consent', 'website', 'perangkat'], maks: 8192},
+  // MRKT-102: identitas diambil dari Festival Satu Kata (kontak = email/WA festival); form hanya nomor DANA + HP + kode.
+  dana: {aksi: {cek: 'dana-cek', kirim: 'dana-kirim'}, field: ['kontak', 'kodeAkses', 'danaNomor', 'hp', 'ref', 'requestId', 'consent', 'website', 'perangkat'], maks: 8192},
   klaim: {aksi: {cek: 'klaim-cek', verifikasi: 'klaim-verifikasi'}, field: ['kode', 'email', 'perangkat'], maks: 8192},
   survei: {aksi: {kirim: 'survei-kirim'}, field: ['destinasi', 'kegiatan', 'waktu', 'status', 'provinsi', 'impian', 'email', 'ref', 'requestId', 'website', 'perangkat'], maks: 8192},
 };
-const AKSI_ADMIN = ['admin-login', 'admin-data', 'admin-simpan-pengaturan', 'admin-simpan-live', 'admin-impor', 'admin-ekspor', 'admin-ganti-sandi', 'admin-keluar', 'admin-primer'];
+const AKSI_ADMIN = ['admin-login', 'admin-data', 'admin-simpan-pengaturan', 'admin-simpan-live', 'admin-impor', 'admin-ekspor', 'admin-ganti-sandi', 'admin-keluar', 'admin-primer', 'admin-dana'];
 
 const CACHE = {
   tidak: 'no-store',
@@ -168,6 +169,7 @@ function buatApi(data, o = {}) {
       return jawab({...d, orang, kata: dummy.hitungKata(d.kata, dm), total: (d.total || 0) + dm.length, duta: dt.length, tampil: orang.length}, CACHE.kata);
     }},
     'POST kata': {maks: FORMULIR.kata.maks, fn: (p, ip) => formulir('kata', p, ip)},
+    'GET dana': {fn: () => { const d = baca('dana'); return d.ok === true ? jawab(d, 'public, max-age=0, s-maxage=10, stale-while-revalidate=30') : jawab({ok: false, error: 'connection'}); }},
     'POST dana': {maks: FORMULIR.dana.maks, fn: (p, ip) => formulir('dana', p, ip)},
     'POST klaim': {maks: FORMULIR.klaim.maks, fn: (p, ip) => formulir('klaim', p, ip)},
     'POST survei': {maks: FORMULIR.survei.maks, fn: (p, ip) => formulir('survei', p, ip)},

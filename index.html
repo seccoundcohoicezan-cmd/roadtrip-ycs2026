@@ -551,25 +551,13 @@
     .dana-hero .t-over { color: var(--green-100); }
     .dana-hero__judul { margin-top: var(--space-2); max-width: 17rem; font-size: var(--fs-h2); line-height: var(--lh-h2); font-weight: 800; letter-spacing: var(--ls-h2); }
     .dana-hero__kado { position: absolute; z-index: -1; right: -1rem; bottom: -1.5rem; width: 9rem; height: 9rem; color: var(--white); opacity: .12; }
-    .dk-quota { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
-    .dk-quota[hidden] { display: none; }
-    .dk-quota .meter { height: .75rem; background: color-mix(in srgb, var(--white) 20%, transparent); }
-    .dk-quota .meter__fill { background: var(--sun-400); }
-    .dk-quota__row { display: flex; justify-content: space-between; font-size: var(--fs-sm); font-weight: 600; color: var(--white); }
-    .dk-quota__row strong { font-variant-numeric: tabular-nums; }
     .dk-how { list-style: none; display: grid; gap: var(--space-2); margin-top: var(--space-4); counter-reset: dk; }
     .dk-how li { display: flex; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); color: var(--white); counter-increment: dk; }
     .dk-how li::before { content: counter(dk); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 50%; background: var(--sun-400); color: var(--navy-900); font-weight: 800; font-size: var(--fs-xs); }
     .dk-card { position: relative; padding: var(--space-5); border-radius: var(--r-xl); background: var(--surface); color: var(--text); box-shadow: var(--e1); }
-    .dk-steps { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); list-style: none; }
-    .dk-steps li { flex: 1; display: grid; gap: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); }
-    .dk-steps li::before { content: ""; height: 5px; border-radius: 3px; background: var(--line); }
-    .dk-steps li[aria-current="step"] { color: var(--heading); font-weight: 700; }
-    .dk-steps li[aria-current="step"]::before, .dk-steps li.is-done::before { background: var(--blue-600); }
-    .dk-steps li.is-done { color: var(--primary); }
     .dk-card h3 { font-size: var(--fs-h2); line-height: var(--lh-h2); letter-spacing: var(--ls-h2); color: var(--heading); }
     .dk-card__sub { margin-top: 4px; color: var(--text-2); font-size: var(--fs-sm); }
-    .dk-fields { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+    .dk-fields { display: grid; gap: var(--space-4); margin-top: var(--space-4); align-items: start; }
     @media (min-width: 36rem) { .dk-fields { grid-template-columns: 1fr 1fr; } .dk-fields .field--wide { grid-column: 1 / -1; } }
     .dk-who { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-2) var(--space-4); border-radius: var(--r-md); background: var(--surface-soft); font-size: var(--fs-sm); }
     .dk-who button { min-height: var(--tap); border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
@@ -1388,6 +1376,41 @@
     .dk-state__art::before { right: calc(100% + .375rem); transform: scaleX(-1); }
     .dk-state__art::after { left: calc(100% + .375rem); }
     .dk-wa { gap: .5rem; padding-inline: 1.25rem; }
+    /* Dana Kaget per kode (MRKT-102): festival dulu → nomor DANA + HP + kode → nominal langsung keluar + papan */
+    .dk-alert--habis { background: var(--warning-bg); color: var(--warning); }
+    .dk-cek { display: grid; gap: var(--space-2); width: 100%; max-width: 24rem; margin-top: var(--space-2); text-align: left; }
+    .dk-cek summary { cursor: pointer; color: var(--primary); font-weight: 700; font-size: var(--fs-sm); text-align: center; min-height: var(--tap); display: grid; place-items: center; }
+    .dk-cek__row { display: flex; gap: var(--space-2); }
+    .dk-cek__row .input { flex: 1; min-width: 0; }
+    .dk-same { margin-top: var(--space-2); }
+    .dk-hasil { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
+    .dk-hasil[hidden] { display: none; }
+    .dk-hasil .dk-hasil__label { font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); }
+    .dk-hasil .dk-hasil__rp { max-width: none; font-size: clamp(2.5rem, 9vw, 3.5rem); line-height: 1.05; font-weight: 800; letter-spacing: -.02em; color: var(--success); font-variant-numeric: tabular-nums; }
+    .dk-hasil p { color: var(--text-2); max-width: 26rem; font-size: var(--fs-sm); }
+    .dk-hasil .dk-papan { width: 100%; margin-top: var(--space-3); text-align: left; }
+    .dk-papan { list-style: none; display: grid; gap: 6px; counter-reset: dkp; }
+    .dk-papan li { display: grid; grid-template-columns: 2rem 1fr auto; align-items: center; gap: var(--space-3); padding: 8px 12px; border-radius: var(--r-md); background: var(--surface-soft); font-size: var(--fs-sm); counter-increment: dkp; }
+    .dk-papan li::before { content: counter(dkp); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--surface); color: var(--heading); font-weight: 800; font-size: var(--fs-xs); }
+    .dk-papan li:nth-child(1)::before { background: var(--sun-400); color: var(--navy-900); }
+    .dk-papan li:nth-child(2)::before { background: #cfd6e4; color: var(--navy-900); }
+    .dk-papan li:nth-child(3)::before { background: #e8b48a; color: var(--navy-900); }
+    .dk-papan li.is-saya { outline: 2px solid var(--blue-600); background: var(--primary-soft); }
+    .dk-papan__nama { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dk-papan__nama small { display: block; color: var(--text-3); font-size: var(--fs-xs); }
+    .dk-papan__rp { font-weight: 800; color: var(--success); font-variant-numeric: tabular-nums; }
+    .dk-board { margin-top: var(--space-5); padding: var(--space-5); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--e1); }
+    .dk-board[hidden] { display: none; }
+    .dk-board__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+    .dk-board__head h3 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-h3); color: var(--heading); }
+    .dk-board__head h3 svg { width: 1.5rem; height: 1.5rem; color: var(--sun-500, var(--sun-400)); }
+    .dk-board__tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .dk-board__tabs button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
+    .dk-board__tabs button[aria-pressed="true"] { background: var(--blue-600); border-color: var(--blue-600); color: var(--white); }
+    .dk-board__meta { display: grid; gap: var(--space-2); margin: var(--space-4) 0; font-size: var(--fs-sm); color: var(--text-2); }
+    .dk-board__meta strong { color: var(--heading); font-variant-numeric: tabular-nums; }
+    .dk-board__meta .meter__fill { background: linear-gradient(90deg, var(--green-600), var(--sun-400)); }
+    @media (min-width: 48rem) { .dk-board .dk-papan { grid-template-columns: 1fr 1fr; column-gap: var(--space-4); } .dk-board { padding: var(--space-6); } }
     @media (min-width: 64rem) { .dana-hero__kado3d { width: 6rem; height: 6rem; } }
     /* Logo resmi YCS 2026 (assets/img/logo). Mode gelap: cahaya tipis agar biru logo tetap terbaca di latar navy. */
     .brand__img { display: block; flex: none; width: auto; height: 2.75rem; }
@@ -1539,6 +1562,8 @@
     <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></g></symbol>
     <symbol id="i-school" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m2.5 9 9.5-5 9.5 5-9.5 5Z"/><path d="M6.5 11v5c1.5 1.6 3.4 2.5 5.5 2.5s4-.9 5.5-2.5v-5M21.5 9v5"/></g></symbol>
     <symbol id="i-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></g></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M20 12h-3.5a1.5 1.5 0 0 0 0 3H20"/></g></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></g></symbol>
   </svg>
 
   <!-- ========== HEADER (m01 appbar · d01 nav pil) ========== -->
@@ -1931,16 +1956,12 @@
         </div>
         <div class="dana__grid">
           <div class="dana-hero reveal">
-            <p class="t-over">Satu orang, satu klaim</p>
-            <p class="dana-hero__judul">Amankan Dana Kaget sebelum kuota habis</p>
-            <div class="dk-quota" id="dk-quota" hidden>
-              <div class="meter" role="progressbar" aria-label="Dana Kaget yang sudah diklaim" aria-valuemin="0" id="dk-meter"><div class="meter__fill" id="dk-fill"></div></div>
-              <div class="dk-quota__row"><span><strong id="dk-sisa">–</strong> <span id="dk-kuota"></span></span></div>
-            </div>
+            <p class="t-over">1 identitas, 1 hadiah tiap kode</p>
+            <p class="dana-hero__judul">Masukkan kode, nominalmu langsung keluar!</p>
             <ol class="dk-how">
-              <li>Isi nama, sekolah, provinsi, dan email</li>
-              <li>Masukkan kode akses dari live / saluran WA</li>
-              <li>Panitia menghubungimu lewat email</li>
+              <li>Isi Festival Satu Kata dulu (sekali saja)</li>
+              <li>Masukkan nomor DANA, nomor HP &amp; kode dari live / saluran WA</li>
+              <li>Nominalmu langsung keluar, dana dikirim panitia ke DANA-mu</li>
             </ol>
             <svg class="dana-hero__kado" aria-hidden="true"><use href="#i-gift"/></svg>
             <svg class="dana-hero__kado3d" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="22" width="30" height="20" rx="2.5" style="fill:var(--blue-600)"/><rect x="6.5" y="15" width="35" height="9" rx="2.5" style="fill:var(--blue-700)"/><rect x="21" y="15" width="6" height="27" style="fill:var(--sun-400)"/><path d="M24 15c-3.5-7-11-8-11.5-3.6C12.2 14.6 17 15 24 15Zm0 0c3.5-7 11-8 11.5-3.6.3 3.2-4.5 3.6-11.5 3.6Z" fill="none" style="stroke:var(--sun-400)" stroke-width="3.2" stroke-linejoin="round"/></svg>
@@ -1956,49 +1977,63 @@
             <a class="btn btn--wa dk-wa" href="https://whatsapp.com/channel/0029Vb5vVIaId7nEqecJ1I1G" target="_blank" rel="noopener" data-saluran><svg aria-hidden="true"><use href="#i-whatsapp"/></svg>Ikuti saluran WhatsApp YCS<svg aria-hidden="true"><use href="#i-chevron-right"/></svg></a>
           </div>
 
-          <div class="dk-state" id="dk-habis" hidden>
-            <span class="dk-state__art" aria-hidden="true"><svg><use href="#i-gift"/></svg></span>
-            <h3>Dana sudah habis</h3>
-            <p id="dk-teks-habis">Kuota Dana Kaget kali ini sudah terpenuhi. Terima kasih sudah antusias! Pantau live YCS berikutnya, siapa tahu ada kesempatan lagi.</p>
-            <a class="btn btn--soft btn--sm" href="#live">Lihat jadwal live</a>
+          <div class="dk-state" id="dk-fest" hidden>
+            <span class="dk-state__art" aria-hidden="true"><svg><use href="#i-chat"/></svg></span>
+            <h3>Isi Festival Satu Kata dulu</h3>
+            <p>Dana Kaget khusus warga Festival Satu Kata. Nama, sekolah, dan provinsimu diambil dari sana, jadi cukup sekali isi.</p>
+            <a class="btn btn--primary" href="#satu-kata" id="dk-ke-fest">Isi Festival Satu Kata <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <details class="dk-cek" id="dk-cek">
+              <summary>Sudah isi festival di HP lain?</summary>
+              <form id="dk-cek-form" novalidate>
+                <label for="dk-kontak" class="t-sm">Email atau nomor WhatsApp yang kamu pakai di festival</label>
+                <div class="dk-cek__row"><input class="input" id="dk-kontak" maxlength="254" autocomplete="email" placeholder="nama@email.com / 0812…"><button class="btn btn--soft" type="submit" id="dk-cek-btn">Cek</button></div>
+                <p class="field__error" id="dk-kontak-error" role="alert"></p>
+              </form>
+            </details>
           </div>
 
-          <form id="dk-step1" novalidate hidden>
-            <ol class="dk-steps" aria-label="Langkah klaim"><li aria-current="step">Identitas</li><li>Kode akses</li></ol>
-            <h3>Isi identitasmu dulu</h3>
-            <p class="dk-card__sub">Dipakai panitia untuk verifikasi dan menyalurkan Dana Kaget.</p>
+          <form id="dk-form" novalidate hidden>
+            <h3 tabindex="-1" id="dk-form-judul">Klaim Dana Kaget</h3>
+            <div class="dk-who"><span>Atas nama <strong id="dk-who"></strong></span><button type="button" id="dk-ubah">Bukan kamu?</button></div>
             <div class="dk-fields">
-              <div class="field field--wide"><label for="dk-nama">Nama</label><div class="input-wrap"><svg aria-hidden="true"><use href="#i-user"/></svg><input class="input" id="dk-nama" required minlength="2" maxlength="60" autocomplete="name" placeholder="Contoh: Budi Santoso" aria-describedby="dk-nama-error"></div><p class="field__error" id="dk-nama-error"></p></div>
-              <div class="field field--wide"><label for="dk-sekolah">Sekolah</label><div class="input-wrap"><svg aria-hidden="true"><use href="#i-school"/></svg><input class="input" id="dk-sekolah" required minlength="2" maxlength="100" placeholder="Contoh: SMAN 1 Semarang" aria-describedby="dk-sekolah-error"></div><p class="field__error" id="dk-sekolah-error"></p></div>
-              <div class="field"><label for="dk-prov">Provinsi</label><select class="select" id="dk-prov" required aria-describedby="dk-prov-error"><option value="">Pilih provinsi</option></select><p class="field__error" id="dk-prov-error"></p></div>
-              <div class="field"><label for="dk-email">Email</label><div class="input-wrap"><svg aria-hidden="true"><use href="#i-mail"/></svg><input class="input" type="email" id="dk-email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="nama@email.com" aria-describedby="dk-email-error dk-email-saran"></div><p class="field-error saran-email" id="dk-email-saran" hidden></p><p class="field__error" id="dk-email-error"></p></div>
+              <div class="field"><label for="dk-dana">Nomor DANA</label><div class="input-wrap"><svg aria-hidden="true"><use href="#i-wallet"/></svg><input class="input" type="tel" id="dk-dana" required maxlength="20" inputmode="numeric" autocomplete="tel" placeholder="0812xxxxxxxx" aria-describedby="dk-dana-error"></div><p class="field__error" id="dk-dana-error"></p></div>
+              <div class="field"><label for="dk-hp">Nomor HP aktif</label><div class="input-wrap"><svg aria-hidden="true"><use href="#i-phone"/></svg><input class="input" type="tel" id="dk-hp" required maxlength="20" inputmode="numeric" autocomplete="tel" placeholder="0812xxxxxxxx" aria-describedby="dk-hp-error"></div><p class="field__error" id="dk-hp-error"></p>
+                <label class="check dk-same" for="dk-sama"><input type="checkbox" id="dk-sama"><span>Sama dengan nomor DANA</span></label></div>
             </div>
-            <label class="check" for="dk-setuju">
+            <div class="field dk-kode-field"><label for="dk-kode">Kode Dana Kaget</label><input class="input dk-kode" id="dk-kode" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="YCS-XXXXX" aria-describedby="dk-kode-hint"><p class="field-hint" id="dk-kode-hint">Kode dibagikan saat live &amp; di saluran WhatsApp YCS. Tiap kode bisa kamu klaim sekali.</p></div>
+            <label class="check" for="dk-setuju" style="margin-top:var(--space-4)">
               <input type="checkbox" id="dk-setuju" required aria-describedby="dk-setuju-error">
-              <span>Data saya benar dan boleh disimpan panitia sesuai <a href="privasi/" target="_blank">Kebijakan Privasi</a>. Jika di bawah 18 tahun, saya sudah mendapat izin orang tua/wali.</span>
+              <span>Nomor di atas benar dan boleh disimpan panitia untuk menyalurkan Dana Kaget sesuai <a href="privasi/" target="_blank">Kebijakan Privasi</a>.</span>
             </label>
             <p class="field__error" id="dk-setuju-error"></p>
             <div hidden><label for="dk-website">Website</label><input id="dk-website" tabindex="-1" autocomplete="off"></div>
-            <button class="btn btn--primary btn--lg btn--block dk-submit" type="submit">Lanjut: masukkan kode <svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
-          </form>
-
-          <form id="dk-step2" novalidate hidden>
-            <ol class="dk-steps" aria-label="Langkah klaim"><li class="is-done">Identitas</li><li aria-current="step">Kode akses</li></ol>
-            <h3 tabindex="-1" id="dk-step2-judul">Masukkan kode akses</h3>
-            <p class="dk-card__sub">Kode dibagikan panitia saat live dan di saluran WhatsApp YCS.</p>
-            <div class="dk-who"><span>Atas nama <strong id="dk-who"></strong></span><button type="button" id="dk-ubah">Ubah</button></div>
-            <div class="field dk-kode-field"><label for="dk-kode">Kode akses</label><input class="input dk-kode" id="dk-kode" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="YCS-XXXXX" aria-describedby="dk-kode-hint"><p class="field-hint" id="dk-kode-hint">Kode dibagikan saat live &amp; di saluran WhatsApp YCS.</p></div>
             <p class="dk-alert" id="dk-alert" role="alert"></p>
             <button class="btn btn--primary btn--lg btn--block dk-submit" type="submit" id="dk-kirim">Klaim sekarang</button>
           </form>
 
-          <div class="dk-state dk-state--ok" id="dk-sukses" hidden>
-            <span class="dk-state__art" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
-            <h3 tabindex="-1" id="dk-sukses-judul">Klaim diterima!</h3>
-            <p id="dk-teks-sukses">Panitia akan menghubungimu lewat email. Pastikan emailmu aktif.</p>
-            <a class="btn btn--soft btn--sm" href="#satu-kata">Sekalian kirim Satu Kata</a>
+          <div class="dk-hasil" id="dk-hasil" hidden>
+            <span class="dk-state__art" aria-hidden="true" style="background:var(--success-bg);color:var(--success)"><svg><use href="#i-gift"/></svg></span>
+            <h3 tabindex="-1" id="dk-hasil-judul">Selamat!</h3>
+            <p class="dk-hasil__label">Kamu dapat Dana Kaget</p>
+            <p class="dk-hasil__rp" id="dk-hasil-rp">Rp0</p>
+            <p class="dk-hasil__label" id="dk-hasil-kode"></p>
+            <p id="dk-teks-sukses">Panitia akan mengirim dana ke nomor DANA-mu. Pastikan nomornya benar dan aktif.</p>
+            <ol class="dk-papan" id="dk-hasil-papan" aria-label="Papan Dana Kaget kode ini"></ol>
+            <button class="btn btn--primary btn--sm" type="button" id="dk-lagi">Masukkan kode lain</button>
           </div>
         </div>
+        </div>
+
+        <div class="dk-board reveal" id="dk-board" hidden aria-labelledby="dk-board-judul">
+          <div class="dk-board__head">
+            <h3 id="dk-board-judul"><svg aria-hidden="true"><use href="#i-trophy"/></svg>Papan Dana Kaget</h3>
+            <div class="dk-board__tabs" id="dk-board-tabs" role="group" aria-label="Pilih putaran"></div>
+          </div>
+          <div class="dk-board__meta" aria-live="polite">
+            <span id="dk-board-info"></span>
+            <div class="meter" role="progressbar" aria-label="Dana yang sudah dibagikan" aria-valuemin="0" aria-valuemax="100" id="dk-board-meter"><div class="meter__fill" id="dk-board-fill"></div></div>
+          </div>
+          <ol class="dk-papan" id="dk-board-list"></ol>
         </div>
       </div>
     </section>
@@ -3278,7 +3313,7 @@
 
     /* ---------- Wilayah (provinsi) ---------- */
     const isiProvinsi = () => fetch('assets/data/wilayah.json').then((r) => r.json()).then((data) => {
-      Object.keys(data).forEach((pv) => { $('#dk-prov').append(new Option(pv, pv)); $('#fk-prov').append(new Option(pv, pv)); });
+      Object.keys(data).forEach((pv) => { $('#fk-prov').append(new Option(pv, pv)); });
       isiIdentitas();
     }).catch(() => {});
     (window.requestIdleCallback || ((fn) => setTimeout(fn, 1200)))(isiProvinsi);
@@ -3294,7 +3329,7 @@
 
     /* ---------- Saran email salah ketik ("Maksudnya gmail.com?") ---------- */
     const DOMAIN_SALAH = { 'gmial.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'yaho.com': 'yahoo.com', 'yahoo.co': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'outlok.com': 'outlook.com', 'icloud.co': 'icloud.com' };
-    [['#dk-email', '#dk-email-saran'], ['#fk-email', '#fk-email-saran']].forEach(([inSel, outSel]) => {
+    [['#fk-email', '#fk-email-saran']].forEach(([inSel, outSel]) => {
       const input = $(inSel), out = $(outSel);
       const cek = () => {
         const v = input.value.trim().toLowerCase(), at = v.lastIndexOf('@');
@@ -3311,93 +3346,194 @@
       input.addEventListener('input', () => { if (!out.hidden) cek(); });
     });
 
-    /* ---------- Klaim Dana Kaget: identitas dulu, lalu kode akses ---------- */
-    const DK_VIEW = ['dk-muat', 'dk-tutup', 'dk-habis', 'dk-step1', 'dk-step2', 'dk-sukses'];
+    /* ---------- Dana Kaget per kode (MRKT-102): festival dulu → nomor DANA + HP + kode → nominal langsung keluar ---------- */
+    const DK_VIEW = ['dk-muat', 'dk-tutup', 'dk-fest', 'dk-form', 'dk-hasil'];
     const dkShow = (id) => DK_VIEW.forEach((v) => { $('#' + v).hidden = v !== id; });
-    const dkReq = uuid();
-    let dkSelesai = false;
+    const rp = (n) => 'Rp' + nf.format(n || 0);
+    let dkReq = uuid();
+    let dkWarga = null;      // {kontak, nama, provinsi} hasil cek festival
+    let dkCekJalan = null;
+    let teksHabis = 'Dana untuk kode ini sudah habis dibagikan. Pantau live & saluran WhatsApp YCS untuk kode berikutnya, lalu coba lagi!';
     const DK_PESAN = {
-      kode_salah: 'Kode akses tidak cocok. Periksa lagi penulisannya.',
+      kode_salah: 'Kode tidak dikenali. Periksa lagi penulisannya (contoh: YCS-AB12C).',
       terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi dalam 1 jam.',
-      sudah_mengajukan: 'Email ini sudah pernah klaim. Satu orang hanya bisa klaim sekali.',
-      validation: 'Ada data yang belum sesuai. Tekan "Ubah" dan periksa identitasmu.',
+      belum_festival: 'Identitasmu belum ada di Festival Satu Kata. Isi festival dulu, ya.',
+      validation: 'Periksa lagi nomor DANA, nomor HP, dan kodenya.',
       busy: 'Server sedang ramai. Tunggu beberapa detik lalu tekan tombol lagi.',
       connection: 'Koneksi bermasalah. Periksa internetmu lalu coba lagi.',
     };
-    function setKuotaDana(sisa, kuota) {
-      const box = $('#dk-quota');
-      box.hidden = sisa == null;
-      if (sisa == null) return;
-      const terpakai = kuota ? Math.max(0, kuota - sisa) : 0;
-      $('#dk-sisa').textContent = kuota ? nf.format(terpakai) : nf.format(sisa);
-      $('#dk-kuota').textContent = kuota ? `dari ${nf.format(kuota)} sudah diklaim` : 'kuota tersisa';
-      $('#dk-fill').style.width = kuota ? Math.max(2, terpakai / kuota * 100) + '%' : '100%';
-      $('#dk-meter').setAttribute('aria-valuenow', sisa);
-      if (kuota) $('#dk-meter').setAttribute('aria-valuemax', kuota);
+    const hpNorm = (v) => { const n = waNorm(v); return n ? '0' + n.slice(2) : ''; };
+    // Kontak festival di perangkat ini: identitas yang disimpan saat mengisi Festival Satu Kata.
+    function kontakFestival() {
+      try {
+        const c = localStorage.getItem('ycs_dana_kontak');
+        if (c) return c;
+        if (!localStorage.getItem('ycs_fest')) return '';
+        const d = JSON.parse(localStorage.getItem('ycs_identitas') || 'null');
+        return d ? (d.email || (d.wa ? '0' + String(d.wa).slice(2) : '')) : '';
+      } catch (e) { return ''; }
     }
-    function terapkanDana() {
-      if (!cfg || dkSelesai) return;
+    async function cekWarga(kontak) {
+      const d = await kirimJson(CONFIG.danaEndpoint, { aksi: 'cek', kontak, perangkat });
+      if (d.ok) dkWarga = { kontak, nama: d.nama, provinsi: d.provinsi };
+      return d;
+    }
+    function tampilForm() {
+      $('#dk-who').textContent = dkWarga.nama + (dkWarga.provinsi ? ' · ' + dkWarga.provinsi : '');
+      dkShow('dk-form');
+      try { const n = JSON.parse(localStorage.getItem('ycs_dana_nomor') || 'null'); if (n) { if (!$('#dk-dana').value) $('#dk-dana').value = n.dana || ''; if (!$('#dk-hp').value) $('#dk-hp').value = n.hp || ''; $('#dk-sama').checked = !!n.dana && n.dana === n.hp; } } catch (e) {}
+    }
+    async function terapkanDana() {
+      if (!cfg) return;
       const d = cfg.dana;
       if (d.teksTutup) $('#dk-teks-tutup').textContent = d.teksTutup;
-      if (d.teksHabis) $('#dk-teks-habis').textContent = d.teksHabis;
+      if (d.teksHabis) teksHabis = d.teksHabis;
       if (d.teksSukses) $('#dk-teks-sukses').textContent = d.teksSukses;
-      setKuotaDana(d.saklar ? d.sisa : null, d.kuota);
       const st = $('#dk-status');
-      st.className = 'badge dana__status ' + (!d.saklar ? 'badge--done' : d.penuh ? 'badge--err' : 'badge--open');
-      st.textContent = !d.saklar ? 'Belum dibuka' : d.penuh ? 'Kuota habis' : d.sisa != null ? `Dibuka · sisa ${nf.format(d.sisa)}` : 'Dibuka';
-      const sedangIsi = !$('#dk-step1').hidden || !$('#dk-step2').hidden;
-      if (!d.saklar) dkShow('dk-tutup');
-      else if (d.penuh) dkShow('dk-habis');
-      else if (!sedangIsi) dkShow('dk-step1');
+      st.className = 'badge dana__status ' + (d.saklar ? 'badge--open' : 'badge--done');
+      st.textContent = d.saklar ? 'Dibuka' : 'Belum dibuka';
+      if (!d.saklar) { dkShow('dk-tutup'); return; }
+      muatPapanDana();
+      if (!$('#dk-form').hidden || !$('#dk-hasil').hidden) return;
+      if (dkWarga) { tampilForm(); return; }
+      const kontak = kontakFestival();
+      if (!kontak) { dkShow('dk-fest'); return; }
+      if (!dkCekJalan) dkCekJalan = cekWarga(kontak);
+      const r = await dkCekJalan;
+      dkCekJalan = null;
+      if (r.ok) tampilForm();
+      else { if (r.error === 'belum_festival') try { localStorage.removeItem('ycs_dana_kontak'); } catch (e) {} dkShow(r.error === 'nonaktif' ? 'dk-tutup' : 'dk-fest'); }
     }
+    // Dipanggil setelah Festival Satu Kata berhasil dikirim di halaman ini.
+    function danaSetelahFestival() { dkWarga = null; if (cfg && cfg.dana.saklar && $('#dk-form').hidden && $('#dk-hasil').hidden) terapkanDana(); }
     function bukaDanaDenganKode(kode) {
       $('#dk-kode').value = kode;
       location.hash = 'dana';
       document.getElementById('dana').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
-      if (!$('#dk-step1').hidden) { $('#dk-nama').focus(); toast('Kodemu sudah tersimpan. Isi identitas dulu, ya.'); }
+      if (!$('#dk-fest').hidden) toast('Kodemu sudah tersimpan. Isi Festival Satu Kata dulu, ya.');
+      else if (!$('#dk-form').hidden) ($('#dk-dana').value ? $('#dk-kirim') : $('#dk-dana')).focus();
     }
-    $('#dk-step1').addEventListener('submit', (e) => {
+    $('#dk-cek-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const v = $('#dk-kontak').value.trim();
+      if (!kontakOk(v)) { $('#dk-kontak-error').textContent = PESAN_KONTAK; $('#dk-kontak').focus(); return; }
+      const btn = $('#dk-cek-btn');
+      sibuk(btn, true);
+      const d = await cekWarga(emailOk(v) ? v : hpNorm(v));
+      sibuk(btn, false);
+      if (!d.ok) { $('#dk-kontak-error').textContent = d.error === 'belum_festival' ? 'Belum ketemu di festival. Pastikan sama persis dengan yang kamu isi di Festival Satu Kata, atau isi festival dulu.' : (DK_PESAN[d.error] || DK_PESAN.connection); return; }
+      $('#dk-kontak-error').textContent = '';
+      try { localStorage.setItem('ycs_dana_kontak', dkWarga.kontak); } catch (er) {}
+      tampilForm();
+      $('#dk-form-judul').focus();
+    });
+    $('#dk-ubah').addEventListener('click', () => {
+      dkWarga = null;
+      try { localStorage.removeItem('ycs_dana_kontak'); } catch (e) {}
+      $('#dk-cek').open = true;
+      dkShow('dk-fest');
+      $('#dk-kontak').focus();
+    });
+    const syncSama = () => { if ($('#dk-sama').checked) { $('#dk-hp').value = $('#dk-dana').value; $('#dk-hp-error').textContent = ''; } $('#dk-hp').readOnly = $('#dk-sama').checked; };
+    $('#dk-sama').addEventListener('change', syncSama);
+    $('#dk-dana').addEventListener('input', syncSama);
+    $('#dk-form').addEventListener('input', (e) => { const err = e.target.id && $('#' + e.target.id + '-error'); if (err) { err.textContent = ''; e.target.removeAttribute('aria-invalid'); } if (e.target.id === 'dk-kode') { $('#dk-alert').textContent = ''; $('#dk-alert').classList.remove('dk-alert--habis'); } });
+    function isiPapan(ol, list, sorot) {
+      ol.textContent = '';
+      (list || []).forEach((x) => {
+        const li = document.createElement('li');
+        if (sorot && x.n === sorot.n && x.rp === sorot.rp) { li.className = 'is-saya'; sorot = null; }
+        const nm = Object.assign(document.createElement('span'), { className: 'dk-papan__nama', textContent: x.n });
+        if (x.p) nm.append(Object.assign(document.createElement('small'), { textContent: x.p }));
+        li.append(nm, Object.assign(document.createElement('span'), { className: 'dk-papan__rp', textContent: rp(x.rp) }));
+        ol.append(li);
+      });
+      ol.hidden = !(list && list.length);
+    }
+    function hitungNaik(el, target) {
+      if (reduceMotion) { el.textContent = rp(target); return; }
+      const t0 = performance.now(), dur = 1100;
+      const step = (t) => { const k = Math.min(1, (t - t0) / dur); el.textContent = rp(Math.round(target * (1 - Math.pow(1 - k, 3)) / 100) * 100); if (k < 1) requestAnimationFrame(step); else el.textContent = rp(target); };
+      requestAnimationFrame(step);
+    }
+    function tampilHasil(d, sudah) {
+      $('#dk-hasil-judul').textContent = sudah ? 'Kamu sudah klaim kode ini' : `Selamat, ${dkWarga.nama}!`;
+      $('.dk-hasil__label', $('#dk-hasil')).textContent = sudah ? 'Nominal yang kamu dapat' : 'Kamu dapat Dana Kaget';
+      $('#dk-hasil-kode').textContent = d.label ? 'dari ' + d.label : '';
+      isiPapan($('#dk-hasil-papan'), d.papan, { n: dkWarga.nama, rp: d.nominal });
+      dkShow('dk-hasil');
+      hitungNaik($('#dk-hasil-rp'), d.nominal);
+      $('#dk-hasil-judul').focus();
+    }
+    $('#dk-lagi').addEventListener('click', () => { $('#dk-kode').value = ''; $('#dk-alert').textContent = ''; dkReq = uuid(); tampilForm(); $('#dk-kode').focus(); });
+    $('#dk-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      syncSama();
+      const kode = $('#dk-kode').value.trim();
       const cek = [
-        ['dk-nama', $('#dk-nama').value.trim().length >= 2, 'Isi nama minimal 2 karakter.'],
-        ['dk-sekolah', $('#dk-sekolah').value.trim().length >= 2, 'Isi nama sekolah.'],
-        ['dk-prov', !!$('#dk-prov').value, 'Pilih provinsi.'],
-        ['dk-email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('#dk-email').value.trim()), 'Isi email yang valid, contoh: nama@email.com.'],
+        ['dk-dana', !!hpNorm($('#dk-dana').value), 'Isi nomor DANA yang valid, contoh: 081234567890.'],
+        ['dk-hp', !!hpNorm($('#dk-hp').value), 'Isi nomor HP yang valid, contoh: 081234567890.'],
         ['dk-setuju', $('#dk-setuju').checked, 'Centang persetujuan untuk melanjutkan.'],
       ];
       let first = null;
       cek.forEach(([id, ok, msg]) => { $('#' + id + '-error').textContent = ok ? '' : msg; $('#' + id).setAttribute('aria-invalid', String(!ok)); if (!ok && !first) first = $('#' + id); });
+      if (!first && !kode) { $('#dk-alert').textContent = 'Masukkan kode Dana Kaget dari panitia.'; first = $('#dk-kode'); }
       if (first) { first.focus(); return; }
-      $('#dk-who').textContent = `${$('#dk-nama').value.trim()} · ${$('#dk-sekolah').value.trim()}`;
-      dkShow('dk-step2');
-      $('#dk-alert').textContent = '';
-      ($('#dk-kode').value ? $('#dk-kirim') : $('#dk-kode')).focus();
-    });
-    $('#dk-ubah').addEventListener('click', () => { dkShow('dk-step1'); $('#dk-nama').focus(); });
-    $('#dk-step2').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const kode = $('#dk-kode').value.trim();
-      if (!kode) { $('#dk-alert').textContent = 'Masukkan kode akses dari panitia.'; $('#dk-kode').focus(); return; }
       const btn = $('#dk-kirim');
       sibuk(btn, true);
       const d = await kirimJson(CONFIG.danaEndpoint, {
-        aksi: 'kirim', kodeAkses: kode, requestId: dkReq, perangkat, ref: sumber, consent: true, website: $('#dk-website').value,
-        nama: $('#dk-nama').value.trim(), sekolah: $('#dk-sekolah').value.trim(), provinsi: $('#dk-prov').value, email: $('#dk-email').value.trim(),
+        aksi: 'kirim', kontak: dkWarga.kontak, kodeAkses: kode, danaNomor: hpNorm($('#dk-dana').value), hp: hpNorm($('#dk-hp').value),
+        requestId: dkReq, perangkat, ref: sumber, consent: true, website: $('#dk-website').value,
       });
       sibuk(btn, false);
-      if (!d.ok) {
-        if (d.error === 'habis') { setKuotaDana(0, cfg && cfg.dana.kuota); dkShow('dk-habis'); return; }
-        if (d.error === 'nonaktif') { dkShow('dk-tutup'); return; }
-        $('#dk-alert').textContent = DK_PESAN[d.error] || DK_PESAN.connection;
+      try { localStorage.setItem('ycs_dana_nomor', JSON.stringify({ dana: hpNorm($('#dk-dana').value), hp: hpNorm($('#dk-hp').value) })); } catch (er) {}
+      const alertEl = $('#dk-alert');
+      alertEl.classList.remove('dk-alert--habis');
+      if (d.ok) { dkReq = uuid(); tampilHasil(d, false); muatPapanDana(true); return; }
+      if (d.error === 'sudah_klaim') { tampilHasil(d, true); return; }
+      if (d.error === 'nonaktif') { dkShow('dk-tutup'); return; }
+      if (d.error === 'belum_festival') { dkWarga = null; dkShow('dk-fest'); toast(DK_PESAN.belum_festival); return; }
+      if (d.error === 'habis') {
+        // Kode ini habis, tapi form tetap terbuka: kode berikutnya bisa langsung dicoba.
+        alertEl.classList.add('dk-alert--habis');
+        alertEl.textContent = teksHabis;
+        $('#dk-kode').select();
         return;
       }
-      dkSelesai = true;
-      simpanIdentitas({ nama: $('#dk-nama').value.trim(), sekolah: $('#dk-sekolah').value.trim(), provinsi: $('#dk-prov').value, email: $('#dk-email').value.trim() });
-      isiIdentitas();
-      if (d.sisa != null) setKuotaDana(d.sisa, cfg && cfg.dana.kuota);
-      dkShow('dk-sukses');
-      $('#dk-sukses-judul').focus();
+      alertEl.textContent = DK_PESAN[d.error] || DK_PESAN.connection;
+      if (d.error === 'kode_salah') $('#dk-kode').select();
     });
+    // Papan Dana Kaget: putaran (kode) terbaru, tanpa menampilkan kodenya.
+    let papanData = null, papanPilih = 0, papanWaktu = 0;
+    async function muatPapanDana(paksa) {
+      if (!paksa && Date.now() - papanWaktu < 30000) return;
+      papanWaktu = Date.now();
+      let d;
+      try { d = await fetch('/api/dana' + (paksa ? '?t=' + Date.now() : '')).then((r) => r.json()); } catch (e) { return; }
+      if (!d || !d.ok || !d.putaran || !d.putaran.length) { $('#dk-board').hidden = true; return; }
+      papanData = d.putaran;
+      if (papanPilih >= papanData.length) papanPilih = 0;
+      const tabs = $('#dk-board-tabs');
+      tabs.textContent = '';
+      if (papanData.length > 1) papanData.forEach((p, i) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: p.label });
+        b.setAttribute('aria-pressed', String(i === papanPilih));
+        b.addEventListener('click', () => { papanPilih = i; $$('button', tabs).forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); renderPapan(); });
+        tabs.append(b);
+      });
+      $('#dk-board').hidden = false;
+      $('#dk-board').classList.add('is-in');
+      renderPapan();
+    }
+    function renderPapan() {
+      const p = papanData[papanPilih];
+      const persen = p.total ? Math.min(100, p.terbagi / p.total * 100) : 0;
+      $('#dk-board-info').innerHTML = '';
+      $('#dk-board-info').append(Object.assign(document.createElement('strong'), { textContent: p.label }), ` · ${rp(p.terbagi)} dari ${rp(p.total)} sudah dibagikan ke ${nf.format(p.penerima)} orang`, p.habis ? ' · habis' : '');
+      $('#dk-board-fill').style.width = Math.max(2, persen) + '%';
+      $('#dk-board-meter').setAttribute('aria-valuenow', String(Math.round(persen)));
+      isiPapan($('#dk-board-list'), p.pemenang);
+    }
     const kodeUrl = new URLSearchParams(location.search).get('kode');
     if (kodeUrl) { $('#dk-kode').value = kodeUrl.slice(0, 40); setTimeout(() => bukaDanaDenganKode(kodeUrl.slice(0, 40)), 600); }
 
@@ -3414,7 +3550,7 @@
       let d = null;
       try { d = JSON.parse(localStorage.getItem('ycs_identitas') || 'null'); } catch (e) {}
       if (!d) return;
-      [['nama', ['#fk-nama', '#dk-nama']], ['sekolah', ['#fk-sekolah', '#dk-sekolah']], ['email', ['#fk-email', '#dk-email']], ['provinsi', ['#fk-prov', '#dk-prov']]]
+      [['nama', ['#fk-nama']], ['sekolah', ['#fk-sekolah']], ['email', ['#fk-email']], ['provinsi', ['#fk-prov']]]
         .forEach(([k, sels]) => sels.forEach((sel) => { const el = $(sel); if (el && !el.value && d[k]) el.value = d[k]; }));
       if (d.wa && !$('#fk-email').value) $('#fk-email').value = '0' + d.wa.slice(2);
     }
@@ -3650,7 +3786,6 @@
 
     // Pesan error hilang begitu kolomnya diperbaiki.
     $('#fest-form').addEventListener('input', (e) => { const err = e.target.id && $('#' + e.target.id + '-error'); if (err) { err.textContent = ''; e.target.removeAttribute('aria-invalid'); } $('#fk-alert').textContent = ''; });
-    $('#dk-step1').addEventListener('input', (e) => { const err = e.target.id && $('#' + e.target.id + '-error'); if (err) { err.textContent = ''; e.target.removeAttribute('aria-invalid'); } });
     $('#fest-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const kata = $('#fk-kata').value.trim();
@@ -3695,6 +3830,7 @@
       document.getElementById('satu-kata').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
       if (w) setTimeout(() => festApi.sorot(w, 12000, 'Ini kamu!'), 400);
       bukaSukses();
+      danaSetelahFestival();
     });
 
     /* ---------- Sukses gabung + kartu (m04) ---------- */
@@ -3872,7 +4008,7 @@
       if (!cfg) return;
       const nowMs = now();
       const buka = cfg.dana.saklar && !cfg.dana.penuh;
-      $('#lain-dana-sub').textContent = !cfg.dana.saklar ? 'Belum dibuka' : cfg.dana.penuh ? 'Kuota habis' : cfg.dana.sisa != null ? `Tersisa ${nf.format(cfg.dana.sisa)} · pakai kode akses` : 'Klaim pakai kode akses';
+      $('#lain-dana-sub').textContent = !cfg.dana.saklar ? 'Belum dibuka' : 'Masukkan kode, nominal langsung keluar';
       $('#lain-dana-badge').hidden = !buka;
       $('#lain-wild-sub').textContent = nowMs < target ? 'Dibuka ' + fmtTglPendek.format(new Date(target)) : 'Untuk yang belum lolos';
       const road = ($('#road-current') || {}).textContent || '', roadT = ($('#road-target') || {}).textContent || '';
