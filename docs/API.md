@@ -43,7 +43,7 @@ Formulir mengirim `requestId` (UUID) agar kiriman ulang tidak tercatat dua kali.
 
 Field di luar daftar dibuang server. Aturan validasi (panjang, format email, kata terlarang, 1 email = 1 warga, pembagian Dana Kaget per kode) ada di `apps-script/Code.gs`.
 
-`GET /api/dana` (cache 10 dtk): papan Dana Kaget publik — maks 3 kode terbaru yang sudah ada penerimanya: `putaran[] {label, total, terbagi, sisa, penerima, habis, pemenang[{n, p, rp}]}`. Kode & kontak tidak pernah dikirim.
+`GET /api/dana` (cache 10 dtk): papan Dana Kaget publik — maks 3 kode terbaru yang sudah ada penerimanya: `putaran[] {label, terbagi, penerima, habis, pemenang[{n, p, rp}]}` (total & sisa dana sengaja tidak dipublikasikan), `terbaru[]`. Klaim ditolak `perangkat_sudah` bila HP yang sama sudah klaim kode itu. Kode & kontak tidak pernah dikirim.
 
 Admin `admin-dana`: tanpa `sub` = daftar kode + 300 klaim terbaru; `sub: 'buat'` (`total, min, maks, label?, kode?`), `sub: 'status'` (`kode, aktif`), `sub: 'bayar'` (`id, dibayar`).
 
