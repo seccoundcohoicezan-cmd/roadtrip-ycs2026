@@ -50,9 +50,8 @@
     if (skenario.live === 'segera') live.push({ judul: '[GLADI] Live mulai 10 menit lagi', platform: 'YouTube', mulai: iso(t + 10 * 60e3), selesai: iso(t + 70 * 60e3), link: c.linkLive || 'https://www.youtube.com/@universitasstekom/streams', cadangan: '' });
     c.live = live.sort((a, b) => Date.parse(a.mulai) - Date.parse(b.mulai));
     const dana = c.dana || {};
-    if (skenario.dana === 'buka') c.dana = { ...dana, saklar: true, penuh: false, kuota: 100, sisa: Number(asli.get.call(sessionStorage, 'gladi:dana_sisa') || 37) };
+    if (skenario.dana === 'buka' || skenario.dana === 'habis') c.dana = { ...dana, saklar: true, penuh: false, kuota: null, sisa: null };
     if (skenario.dana === 'belum') c.dana = { ...dana, saklar: false, penuh: false };
-    if (skenario.dana === 'habis') c.dana = { ...dana, saklar: true, penuh: true, sisa: 0, kuota: 100 };
     if (skenario.acara === 'berlangsung') c.acara = { ...(c.acara || {}), mulai: iso(t - 86400e3), selesai: iso(t + 2 * 86400e3) };
     if (skenario.acara === 'selesai') c.acara = { ...(c.acara || {}), mulai: iso(t - 10 * 86400e3), selesai: iso(t - 3600e3) };
     if (skenario.popup === 'contoh') c.popup = { aktif: true, judul: '[GLADI] Dana Kaget dibuka!', teks: 'Contoh pop-up dari admin. Kode akses dibagikan saat live.', tombol: 'Klaim sekarang', link: '#dana', gambar: '' };
@@ -62,20 +61,21 @@
   /* ---------- jawaban tiruan untuk tulis ---------- */
   const namaTampil = (n) => { const b = String(n || '').trim().split(/\s+/); return b.length > 1 ? b[0] + ' ' + b[b.length - 1][0] + '.' : b[0] || ''; };
   const KASAR = /anjing|bangsat|babi|kontol|memek|goblok|tolol/i;
+  const PAPAN_GLADI = [{ n: 'Sinta A.', p: 'Bali', rp: 45000 }, { n: 'Raka P.', p: 'Jawa Barat', rp: 30000 }, { n: 'Dewi L.', p: 'Aceh', rp: 12000 }];
   function tiruan(path, body) {
     const p = body || {};
     if (path === '/api/kata') {
       if (KASAR.test(p.kata || '')) return { ok: false, error: 'kata_ditolak' };
       return { ok: true, gladi: true, entri: { n: namaTampil(p.nama), k: String(p.kata || '').toLowerCase(), p: p.provinsi || '', m: Number(p.karakter) || 1 } };
     }
+    // Dana Kaget per kode (MRKT-102): cek warga festival → kirim nomor DANA/HP + kode → nominal acak 10–50 rb.
     if (path === '/api/dana') {
       if (skenario.dana === 'belum') return { ok: false, error: 'nonaktif' };
-      if (skenario.dana === 'habis') return { ok: false, error: 'habis' };
-      if (p.aksi === 'akses') return { ok: true, gladi: true };
+      if (p.aksi === 'cek') return { ok: true, gladi: true, nama: 'Peserta G.', provinsi: 'Jawa Tengah' };
       if (/SALAH/i.test(p.kodeAkses || '')) return { ok: false, error: 'kode_salah' };
-      const sisa = Math.max(0, Number(asli.get.call(sessionStorage, 'gladi:dana_sisa') || 37) - 1);
-      asli.set.call(sessionStorage, 'gladi:dana_sisa', String(sisa));
-      return { ok: true, gladi: true, sisa };
+      if (skenario.dana === 'habis' || /HABIS/i.test(p.kodeAkses || '')) return { ok: false, error: 'habis', label: '[GLADI] Live uji' };
+      const nominal = (10 + Math.floor(Math.random() * 41)) * 1000;
+      return { ok: true, gladi: true, nominal, label: '[GLADI] Live uji', papan: [{ n: 'Peserta G.', p: 'Jawa Tengah', rp: nominal }, ...PAPAN_GLADI].sort((a, b) => b.rp - a.rp) };
     }
     if (path === '/api/klaim') {
       if (p.aksi === 'cek') return /SALAH/i.test(p.kode || '') ? { ok: false, error: 'kode_salah' } : { ok: true, gladi: true, nama: 'Peserta Gladi', status: 'baru' };
@@ -96,6 +96,9 @@
         const d = tiruan(url.pathname, body);
         return json(d, d.ok ? 200 : 422);
       }
+      if (metode === 'GET' && url.pathname === '/api/dana' && skenario.dana !== 'asli') {
+        return json({ ok: true, gladi: true, putaran: [{ label: '[GLADI] Live uji', total: 500000, terbagi: 87000, sisa: 413000, penerima: 3, habis: skenario.dana === 'habis', pemenang: PAPAN_GLADI }] });
+      }
       if (metode === 'GET' && url.pathname === '/api/config') {
         const r = await fetchAsli(input, init); const d = await r.json().catch(() => null);
         return json(ubahConfig(d), r.status);
@@ -108,7 +111,7 @@
   const PILIHAN = {
     fase: [['asli', 'Ikuti server'], ['pra', 'Sebelum pengumuman'], ['pasca', 'Sesudah pengumuman']],
     live: [['asli', 'Ikuti jadwal'], ['tayang', 'Sedang tayang'], ['segera', 'Mulai 10 menit lagi']],
-    dana: [['asli', 'Ikuti admin'], ['buka', 'Dibuka (sisa 37)'], ['belum', 'Belum dibuka'], ['habis', 'Kuota habis']],
+    dana: [['asli', 'Ikuti admin'], ['buka', 'Dibuka'], ['belum', 'Belum dibuka'], ['habis', 'Dibuka, kode habis']],
     acara: [['asli', 'Ikuti admin'], ['berlangsung', 'Acara berlangsung'], ['selesai', 'Acara selesai']],
     popup: [['mati', 'Tidak tampil'], ['contoh', 'Tampilkan contoh']],
   };
@@ -122,7 +125,7 @@
     dlg.setAttribute('aria-labelledby', 'gladi-judul');
     const opsi = Object.keys(PILIHAN).map((k) => `<div class="field"><label for="gladi-${k}">${LABEL[k]}</label><select class="select" id="gladi-${k}">${PILIHAN[k].map(([v, t]) => `<option value="${v}"${skenario[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('');
     dlg.innerHTML = `<div class="sheet__grab" aria-hidden="true"></div><div class="sheet__head"><h2 class="t-h2" id="gladi-judul">Skenario gladi</h2><button class="icon-btn" type="button" data-gladi-tutup aria-label="Tutup">✕</button></div>
-      <p class="t-sm">Kode gladi <b>${kode}</b>. Semua isian festival, Dana Kaget, klaim, dan survei hanya disimulasikan. Kode Dana Kaget apa pun diterima, kecuali yang mengandung "SALAH" (untuk uji pesan error).</p>
+      <p class="t-sm">Kode gladi <b>${kode}</b>. Semua isian festival, Dana Kaget, klaim, dan survei hanya disimulasikan. Kode Dana Kaget apa pun diterima dan langsung keluar nominal acak, kecuali yang mengandung "SALAH" (kode salah) atau "HABIS" (dana kode habis).</p>
       <div class="gladi-panel__isi">${opsi}</div>
       <div class="gladi-panel__aksi"><button class="btn btn--primary btn--block" type="button" id="gladi-terapkan">Terapkan &amp; muat ulang</button>
       <a class="btn btn--soft btn--block" href="/game/?gladi=${kode}">Buka game (event uji Raja Batu)</a>

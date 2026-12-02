@@ -314,6 +314,7 @@
         <div role="tablist" aria-orientation="vertical" id="tabs">
           <button role="tab" id="t-ringkasan" aria-controls="p-ringkasan" aria-selected="true"><svg aria-hidden="true"><use href="#i-grid"/></svg>Ringkasan</button>
           <button role="tab" id="t-pengaturan" aria-controls="p-pengaturan" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-gear"/></svg>Pengaturan</button>
+          <button role="tab" id="t-dana" aria-controls="p-dana" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-gift"/></svg>Dana Kaget</button>
           <button role="tab" id="t-live" aria-controls="p-live" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-play"/></svg>Jadwal Live</button>
           <button role="tab" id="t-monster" aria-controls="p-monster" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-bolt"/></svg>Lawan Monster</button>
           <button role="tab" id="t-warga" aria-controls="p-warga" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-users"/></svg>Warga Festival</button>
@@ -379,15 +380,13 @@
               </div>
             </section>
             <section class="set-card" aria-labelledby="g-dana">
-              <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-gift"/></svg></span><div><h2 id="g-dana">Dana Kaget</h2><p>Saklar, kode akses, kuota, dan teks yang dilihat peserta.</p></div></header>
+              <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-gift"/></svg></span><div><h2 id="g-dana">Dana Kaget</h2><p>Saklar dan teks yang dilihat peserta. Kode &amp; nominal diatur di menu <b>Dana Kaget</b>.</p></div></header>
               <div class="set-grid">
                 <label class="switch" for="s-dana_aktif"><span>Form Dana Kaget aktif<small>Mati = peserta melihat teks "belum dibuka".</small></span><input type="checkbox" id="s-dana_aktif" data-key="dana_aktif" data-type="bool"></label>
-                <label class="switch" for="s-dana_tampilkan_sisa"><span>Tampilkan "Tersisa N"<small>Indikator sisa kuota di halaman.</small></span><input type="checkbox" id="s-dana_tampilkan_sisa" data-key="dana_tampilkan_sisa" data-type="bool"></label>
-                <div class="field"><label for="s-dana_kode_akses">Kode akses</label><input class="input input--mono" id="s-dana_kode_akses" data-key="dana_kode_akses" maxlength="40" autocomplete="off"><p class="field__hint">Peserta memasukkannya lewat tombol <strong>Punya kode?</strong> di menu situs atau di halaman /dana-kaget.</p></div>
-                <div class="field"><label for="s-dana_kuota">Kuota pengajuan</label><input class="input" type="number" min="0" step="1" id="s-dana_kuota" data-key="dana_kuota" data-type="angka"><p class="field__hint" id="dana-terpakai"></p></div>
+                <p class="field__hint" id="dana-terpakai"></p>
                 <div class="field field--full"><label for="s-dana_teks_tutup">Teks saat form belum dibuka / dimatikan</label><textarea class="input textarea" id="s-dana_teks_tutup" data-key="dana_teks_tutup" maxlength="400" rows="2"></textarea></div>
-                <div class="field field--full"><label for="s-dana_teks_habis">Teks saat kuota habis <span class="opt">(judul: "Dana sudah habis")</span></label><textarea class="input textarea" id="s-dana_teks_habis" data-key="dana_teks_habis" maxlength="400" rows="2"></textarea></div>
-                <div class="field field--full"><label for="s-dana_teks_sukses">Teks setelah pengajuan berhasil <span class="opt">(judul: "Pengajuan diterima!")</span></label><textarea class="input textarea" id="s-dana_teks_sukses" data-key="dana_teks_sukses" maxlength="400" rows="2"></textarea></div>
+                <div class="field field--full"><label for="s-dana_teks_habis">Teks saat dana sebuah kode habis <span class="opt">(form tetap terbuka untuk kode lain)</span></label><textarea class="input textarea" id="s-dana_teks_habis" data-key="dana_teks_habis" maxlength="400" rows="2"></textarea></div>
+                <div class="field field--full"><label for="s-dana_teks_sukses">Teks di bawah nominal yang didapat</label><textarea class="input textarea" id="s-dana_teks_sukses" data-key="dana_teks_sukses" maxlength="400" rows="2"></textarea></div>
               </div>
             </section>
             <section class="set-card" aria-labelledby="g-kata">
@@ -420,6 +419,33 @@
         </section>
 
         <!-- Jadwal live -->
+        <section role="tabpanel" id="p-dana" aria-labelledby="t-dana" tabindex="0" hidden>
+          <div class="content__head"><div><h1>Dana Kaget</h1><p class="muted small">Tiap kode punya dana sendiri yang dibagi <b>acak</b> antara nominal minimal dan maksimal per orang; nominal langsung tampil ke peserta. Peserta wajib sudah mengisi <b>Festival Satu Kata</b> (nama, sekolah, provinsi diambil dari sana) dan cukup mengisi nomor DANA + nomor HP. 1 identitas = 1 hadiah per kode. Kode yang dananya habis menjawab "habis, coba lagi" — form tetap terbuka untuk kode berikutnya. Saklar form ada di Pengaturan.</p></div><button class="btn btn--soft btn--sm" type="button" id="dana-segarkan">Segarkan</button></div>
+          <form class="set-card" id="f-dana" novalidate>
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-plus"/></svg></span><div><h2>Rilis kode baru</h2><p>Contoh: total Rp500.000, min Rp10.000, maks Rp40.000 → tiap orang dapat acak 10–40 rb (kelipatan Rp1.000) sampai dana habis.</p></div></header>
+            <div class="set-grid">
+              <div class="field"><label for="dn-total">Total dana kode ini (Rp)</label><input class="input" id="dn-total" inputmode="numeric" placeholder="500000" value="500000" required></div>
+              <div class="field"><label for="dn-label">Label <span class="opt">(tampil di papan, mis. "Live 2 Des")</span></label><input class="input" id="dn-label" maxlength="60" placeholder="Live 2 Desember"></div>
+              <div class="field"><label for="dn-min">Nominal minimal per orang (Rp)</label><input class="input" id="dn-min" inputmode="numeric" placeholder="10000" value="10000" required></div>
+              <div class="field"><label for="dn-maks">Nominal maksimal per orang (Rp)</label><input class="input" id="dn-maks" inputmode="numeric" placeholder="40000" value="40000" required></div>
+              <div class="field"><label for="dn-kode">Kode <span class="opt">(kosong = dibuat otomatis YCS-XXXXX)</span></label><input class="input input--mono" id="dn-kode" maxlength="20" autocomplete="off" placeholder="YCS-XXXXX"></div>
+              <div class="field"><span class="label">Perkiraan</span><p class="field__hint" id="dn-kira" aria-live="polite"></p></div>
+            </div>
+            <p class="field__hint" id="dn-status" role="status"></p>
+            <button class="btn btn--primary" type="submit" id="dn-buat">Buat kode</button>
+          </form>
+          <section class="set-card" aria-labelledby="dn-kode-judul">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-ticket"/></svg></span><div><h2 id="dn-kode-judul">Kode Dana Kaget</h2><p>Bagikan kode saat live / di saluran WhatsApp. Nonaktifkan kode agar tidak bisa dipakai lagi.</p></div></header>
+            <div class="table-wrap"><table class="mon-adm-tabel"><thead><tr><th>Kode</th><th>Label</th><th>Terbagi / total</th><th>Min–maks</th><th>Penerima</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="dn-kode-body"><tr><td colspan="7" class="muted small">Memuat…</td></tr></tbody></table></div>
+          </section>
+          <section class="set-card" aria-labelledby="dn-klaim-judul">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><div><h2 id="dn-klaim-judul">Penerima (300 terbaru)</h2><p>Transfer ke nomor DANA lalu tandai <b>Sudah dibayar</b>. Data lengkap: Impor &amp; Ekspor → Klaim Dana Kaget.</p></div></header>
+            <div class="field" style="max-width:20rem"><label for="dn-filter">Tampilkan kode</label><select class="select" id="dn-filter"><option value="">Semua kode</option></select></div>
+            <p class="field__hint" id="dn-klaim-ringkas"></p>
+            <div class="table-wrap" style="max-height:32rem;overflow:auto"><table class="mon-adm-tabel"><thead><tr><th>Waktu</th><th>Kode</th><th>Nama</th><th>Sekolah · provinsi</th><th>Nominal</th><th>Nomor DANA</th><th>Nomor HP</th><th>Dibayar</th></tr></thead><tbody id="dn-klaim-body"></tbody></table></div>
+          </section>
+        </section>
+
         <section role="tabpanel" id="p-live" aria-labelledby="t-live" tabindex="0" hidden>
           <div class="content__head">
             <div><h1>Jadwal Live</h1><p class="muted small">Status Segera/Live/Selesai dihitung otomatis dari jam server.</p></div>
@@ -693,7 +719,9 @@
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="kata">Satu Kata <svg aria-hidden="true"><use href="#i-download"/></svg></button>
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="twibbon">Twibbon (arsip) <svg aria-hidden="true"><use href="#i-download"/></svg></button>
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="kode">Kode wildcard <svg aria-hidden="true"><use href="#i-download"/></svg></button>
-                <button class="btn btn--ghost btn--sm" type="button" data-ekspor="dana">Dana Kaget <svg aria-hidden="true"><use href="#i-download"/></svg></button>
+                <button class="btn btn--ghost btn--sm" type="button" data-ekspor="danaKlaim">Klaim Dana Kaget <svg aria-hidden="true"><use href="#i-download"/></svg></button>
+                <button class="btn btn--ghost btn--sm" type="button" data-ekspor="danaKode">Kode Dana Kaget <svg aria-hidden="true"><use href="#i-download"/></svg></button>
+                <button class="btn btn--ghost btn--sm" type="button" data-ekspor="dana">Dana Kaget (lama) <svg aria-hidden="true"><use href="#i-download"/></svg></button>
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="survei">Survei <svg aria-hidden="true"><use href="#i-download"/></svg></button>
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="finalis">Finalis <svg aria-hidden="true"><use href="#i-download"/></svg></button>
                 <button class="btn btn--ghost btn--sm" type="button" data-ekspor="blast">Blast email <svg aria-hidden="true"><use href="#i-download"/></svg></button>
@@ -881,6 +909,7 @@
       if (tab.id === 't-monster' && typeof statusMon === 'function') { statusMon(); muatUji(); muatMisi(); muatTop(); }
       if (tab.id === 't-spin') { muatPeserta(); muatHadiah(); }
       if (tab.id === 't-warga') muatWarga();
+      if (tab.id === 't-dana') muatDana();
       if (tab.id === 't-data') { muatDataTersimpan(); muatBlast(); }
       if (tab.id === 't-keamanan') statusPrimer();
     }
@@ -899,7 +928,7 @@
       const tiles = [
         ['Satu Kata terkirim', nf.format(r.kata ? r.kata.total : 0), `${nf.format(r.kata ? r.kata.hariIni : 0)} hari ini`],
         ['Klaim wildcard', `${nf.format(r.klaim.sudah)} / ${nf.format(r.klaim.total)}`, `${nf.format(r.klaim.belum)} belum · ${nf.format(r.klaim.hangus)} hangus`],
-        ['Dana Kaget', `${nf.format(r.dana.terpakai)} / ${nf.format(r.dana.kuota)}`, `Sisa ${nf.format(r.dana.sisa)} · ${/^YA$/i.test(cfgVal('dana_aktif')) ? 'aktif' : 'nonaktif'}`],
+        ['Dana Kaget', `Rp${nf.format(r.dana.terbagi || 0)}`, `${nf.format(r.dana.penerima || 0)} penerima · ${nf.format(r.dana.aktif || 0)} kode aktif · ${/^YA$/i.test(cfgVal('dana_aktif')) ? 'form aktif' : 'form nonaktif'}`],
         ['Respons survei', nf.format(r.survei), /^YA$/i.test(cfgVal('survei_aktif')) ? 'Survei aktif' : 'Survei nonaktif'],
         ['Finalis terdaftar', nf.format(r.finalis), r.finalis ? 'Siap untuk reveal' : 'Belum diimpor']
       ];
@@ -914,12 +943,12 @@
         ['Waktu pengumuman', isNaN(umum) ? 'Belum diatur' : waktu(new Date(umum).toISOString())],
         ['Link live aktif', /^YA$/i.test(cfgVal('pakai_link_cadangan')) ? 'Cadangan: ' + cfgVal('link_live_cadangan') : cfgVal('link_live')],
         ['Tombol event wildcard', cfgVal('link_event') || 'Coming Soon'],
-        ['Kode akses Dana Kaget', cfgVal('dana_kode_akses') || '—']
+        ['Dana Kaget dibagikan', `Rp${nf.format(r.dana.terbagi || 0)} dari Rp${nf.format(r.dana.total || 0)} (${nf.format(r.dana.kode || 0)} kode)`]
       ];
       $('#kv-status').innerHTML = kv.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
       $('#ring-update').textContent = 'Data per ' + waktu(data.sekarang);
       $('#jam-server').textContent = 'Jam server ' + data.sekarang.slice(11, 16) + ' WIB';
-      $('#dana-terpakai').textContent = `${nf.format(r.dana.terpakai)} pengajuan masuk.`;
+      $('#dana-terpakai').textContent = `${nf.format(r.dana.penerima || 0)} penerima dari ${nf.format(r.dana.kode || 0)} kode. Buat & pantau kode di menu Dana Kaget.`;
     }
 
     /* ---------- Pengaturan ---------- */
@@ -1017,7 +1046,6 @@
       const ubah = {};
       Object.keys(nilai).forEach((k) => { if (nilai[k] !== cfgVal(k)) ubah[k] = nilai[k]; });
       if (!Object.keys(ubah).length) { $('#set-status').textContent = 'Tidak ada perubahan.'; return; }
-      if (ubah.dana_aktif === 'YA' && !nilai.dana_kode_akses) { $('#set-status').textContent = 'Isi kode akses sebelum mengaktifkan Dana Kaget.'; $('#s-dana_kode_akses').focus(); return; }
       if ('waktu_pengumuman' in ubah && !confirm('Ubah waktu pengumuman menjadi ' + ubah.waktu_pengumuman + ' WIB? Countdown dan reveal di situs ikut berubah.')) return;
       const btn = $('#btn-simpan-set');
       sibuk(btn, true);
@@ -1514,6 +1542,81 @@
       finally { berputar = false; $('#spin-batal').disabled = false; renderPeserta(); }
     });
 
+
+    /* ---------- Dana Kaget per kode (MRKT-102) ---------- */
+    let danaAdm = null;
+    const rpTeks = (n) => 'Rp' + nf.format(n || 0);
+    const angka = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
+    const ERR_DANA = {nominal_tidak_valid: 'Periksa nominal: total ≥ Rp1.000, minimal ≥ 1, maksimal ≥ minimal dan tidak melebihi total.', kode_tidak_valid: 'Kode 3–20 karakter: huruf, angka, atau tanda minus.', kode_sudah_ada: 'Kode itu sudah dipakai. Pakai kode lain atau kosongkan agar dibuat otomatis.'};
+    function kiraDana() {
+      const t = angka($('#dn-total').value), mi = angka($('#dn-min').value), ma = angka($('#dn-maks').value);
+      $('#dn-kira').textContent = t && mi && ma >= mi ? `±${nf.format(Math.floor(t / ma))}–${nf.format(Math.floor(t / mi))} orang (rata-rata ±${nf.format(Math.round(t / ((mi + ma) / 2)))} orang)` : 'Isi total, minimal, dan maksimal.';
+    }
+    ['#dn-total', '#dn-min', '#dn-maks'].forEach((id) => $(id).addEventListener('input', kiraDana));
+    kiraDana();
+    async function muatDana() {
+      const d = await api('admin-dana');
+      if (!d.ok) { $('#dn-kode-body').innerHTML = `<tr><td colspan="7">${esc(pesan(d))}</td></tr>`; return; }
+      danaAdm = d;
+      const f = $('#dn-filter'), pilih = f.value;
+      f.innerHTML = '<option value="">Semua kode</option>' + d.kode.map((k) => `<option value="${esc(k.kode)}">${esc(k.kode)} · ${esc(k.label)}</option>`).join('');
+      f.value = d.kode.some((k) => k.kode === pilih) ? pilih : '';
+      $('#dn-kode-body').innerHTML = d.kode.length ? d.kode.map((k) => {
+        const on = k.status !== 'nonaktif';
+        const st = !on ? 'Nonaktif' : k.habis ? 'Habis' : 'Aktif';
+        return `<tr><td><b class="input--mono">${esc(k.kode)}</b><br><button class="chip-mini" type="button" data-salin="${esc(k.kode)}">Salin</button></td><td>${esc(k.label)}<br><span class="muted small">${esc(k.dibuat)}</span></td><td>${rpTeks(k.terbagi)} / ${rpTeks(k.total)}<br><span class="muted small">sisa ${rpTeks(k.sisa)}</span></td><td>${rpTeks(k.min)}–${rpTeks(k.maks)}</td><td>${nf.format(k.penerima)}</td><td>${st}</td><td><button class="btn btn--ghost btn--sm" type="button" data-status="${esc(k.kode)}" data-aktif="${on ? '0' : '1'}">${on ? 'Nonaktifkan' : 'Aktifkan'}</button></td></tr>`;
+      }).join('') : '<tr><td colspan="7" class="muted small">Belum ada kode. Rilis kode pertama di atas.</td></tr>';
+      renderKlaimDana();
+    }
+    function renderKlaimDana() {
+      if (!danaAdm) return;
+      const f = $('#dn-filter').value;
+      const list = danaAdm.klaim.filter((k) => !f || k.kode === f);
+      const sudah = list.filter((k) => k.bayar === 'sudah');
+      $('#dn-klaim-ringkas').textContent = `${nf.format(list.length)} penerima · ${rpTeks(list.reduce((a, k) => a + k.nominal, 0))} · sudah dibayar ${nf.format(sudah.length)} (${rpTeks(sudah.reduce((a, k) => a + k.nominal, 0))})` + (danaAdm.totalKlaim > danaAdm.klaim.length ? ` · total semua klaim ${nf.format(danaAdm.totalKlaim)} (ekspor untuk lengkapnya)` : '');
+      $('#dn-klaim-body').innerHTML = list.length ? list.map((k) => `<tr><td class="small">${esc(k.waktu)}</td><td class="input--mono small">${esc(k.kode)}</td><td>${esc(k.nama)}</td><td class="small">${esc(k.sekolah)} · ${esc(k.provinsi)}</td><td><b>${rpTeks(k.nominal)}</b></td><td class="input--mono">${esc(k.dana)}</td><td class="input--mono">${esc(k.hp)}</td><td><label class="small"><input type="checkbox" data-bayar="${esc(k.id)}"${k.bayar === 'sudah' ? ' checked' : ''}> Sudah</label></td></tr>`).join('') : '<tr><td colspan="8" class="muted small">Belum ada penerima.</td></tr>';
+    }
+    $('#dn-filter').addEventListener('change', renderKlaimDana);
+    $('#dana-segarkan').addEventListener('click', muatDana);
+    $('#f-dana').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {sub: 'buat', total: angka($('#dn-total').value), min: angka($('#dn-min').value), maks: angka($('#dn-maks').value), label: $('#dn-label').value.trim(), kode: $('#dn-kode').value.trim()};
+      if (!(body.total >= 1000 && body.min >= 1 && body.maks >= body.min && body.maks <= body.total)) { $('#dn-status').textContent = ERR_DANA.nominal_tidak_valid; return; }
+      const btn = $('#dn-buat');
+      sibuk(btn, true);
+      const d = await api('admin-dana', body);
+      sibuk(btn, false);
+      if (!d.ok) { $('#dn-status').textContent = ERR_DANA[d.error] || pesan(d); return; }
+      $('#dn-status').textContent = `Kode ${d.kode} siap dibagikan.`;
+      $('#dn-kode').value = '';
+      toast(`Kode ${d.kode} dibuat.`);
+      try { await navigator.clipboard.writeText(d.kode); } catch (er) {}
+      muatDana();
+    });
+    $('#p-dana').addEventListener('click', async (e) => {
+      const salin = e.target.closest('[data-salin]');
+      if (salin) { try { await navigator.clipboard.writeText(salin.dataset.salin); toast('Kode disalin.'); } catch (er) { toast(salin.dataset.salin); } return; }
+      const st = e.target.closest('[data-status]');
+      if (st) {
+        const aktif = st.dataset.aktif === '1';
+        if (!aktif && !confirm(`Nonaktifkan kode ${st.dataset.status}? Peserta yang memasukkannya akan melihat "kode tidak dikenali".`)) return;
+        sibuk(st, true);
+        const d = await api('admin-dana', {sub: 'status', kode: st.dataset.status, aktif});
+        if (!d.ok) toast(pesan(d));
+        muatDana();
+      }
+    });
+    $('#p-dana').addEventListener('change', async (e) => {
+      const cb = e.target.closest('[data-bayar]');
+      if (!cb) return;
+      cb.disabled = true;
+      const d = await api('admin-dana', {sub: 'bayar', id: cb.dataset.bayar, dibayar: cb.checked});
+      cb.disabled = false;
+      if (!d.ok) { cb.checked = !cb.checked; toast(pesan(d)); return; }
+      const k = danaAdm.klaim.find((x) => x.id === cb.dataset.bayar);
+      if (k) k.bayar = cb.checked ? 'sudah' : 'belum';
+      renderKlaimDana();
+    });
 
     /* ---------- Data tersimpan (tab Impor & Ekspor): lihat isi Finalis / Kode wildcard, cari, hapus duplikat ---------- */
     let dtData = null, dtBatas = 200;

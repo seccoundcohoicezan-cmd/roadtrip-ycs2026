@@ -62,7 +62,7 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, '127.0.0.1', () => console.log(`YCS dev: http://127.0.0.1:${PORT}  (server :${DATA_PORT}, Sheet tiruan :${SHEET_PORT})`));
 
-// POST /__seed {pengaturan:{kunci:nilai}, finalis:n, kode:[[kode,email,nama]], twibbon:n}
+// POST /__seed {pengaturan:{kunci:nilai}, finalis:n, kode:[[kode,email,nama]], twibbon:n, kata:n, dana:[[kode,label,total,min,maks]]}
 function seed(p, res) {
   const app = primer.app;
   app.get('siapkan');
@@ -97,10 +97,12 @@ function seed(p, res) {
       kt.rows.push(['2026-11-01 10:00', 'k-' + i, kata[(i * 3) % kata.length], prov[(i * 5) % prov.length], 'web', 'YA', nama.trim(), 'SMA ' + (i % 30 + 1), `w${i}@mail.com`, 'Ya', (i % 10) + 1]);
     }
   }
+  // Kode Dana Kaget per kode (MRKT-102): {dana: [[kode, label, total, min, maks]]}
+  (p.dana || []).forEach((d) => s['Kode Dana Kaget'].rows.push([d[0], d[1] || '', d[2] || 500000, d[3] || 10000, d[4] || 40000, 0, 0, 'aktif', '2026-12-02 09:00', '']));
   app.cache.clear();
   if (p.monsterReset) { const st = primer.monster.state; st.events = {}; if (p.monsterReset === 'semua') { st.perangkat = {}; st.email = {}; } }
   primer.monster.segarkan();
   primer.tandai();
   res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify({ok: true, sandi: s.Admin.rows[1][1], kodeAkses: peng.find((x) => x[0] === 'dana_kode_akses')[1]}));
+  res.end(JSON.stringify({ok: true, sandi: s.Admin.rows[1][1], kodeDana: s['Kode Dana Kaget'].rows.slice(1).map((r) => r[0])}));
 }

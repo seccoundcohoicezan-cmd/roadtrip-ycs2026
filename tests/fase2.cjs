@@ -62,28 +62,105 @@ test('klaim ditutup sebelum pengumuman', () => {
   assert.equal(app.post({aksi: 'klaim-cek', kode: 'ABCD2345', email: 'budi@mail.com'}).error, 'belum_waktunya');
 });
 
-test('Dana Kaget: kode akses, kuota tidak jebol, satu orang satu pengajuan', () => {
-  const app = muat({now: T('2026-11-20T09:00:00+07:00')});
+// MRKT-102: Dana Kaget per kode, identitas dari Festival Satu Kata, nominal acak min–maks, papan pemenang.
+function siapDana(jam = '2026-12-02T09:00:00+07:00') {
+  const app = muat({now: T(jam)});
   app.get('siapkan');
-  const peng = app.sheets.Pengaturan.rows;
-  const set = (k, v) => { peng.find((r) => r[0] === k)[1] = v; app.cache.delete('cfg'); };
-  const kode = peng.find((r) => r[0] === 'dana_kode_akses')[1];
-  const isi = (i, extra = {}) => ({aksi: 'dana-kirim', kodeAkses: kode, nama: 'Peserta ' + i, email: `p${i}@mail.com`, wa: '+62 812-0000-00' + String(i).padStart(2, '0'), sekolah: 'SMA ' + i, kota: 'Kota Semarang', provinsi: 'Jawa Tengah', requestId: uuid(), consent: true, perangkat: 'd' + i, ...extra});
-  assert.equal(app.post(isi(1)).error, 'nonaktif');
-  set('dana_aktif', 'YA'); set('dana_kuota', '2');
-  assert.equal(app.post({...isi(1), kodeAkses: 'SALAH'}).error, 'kode_salah');
-  assert.equal(app.post({aksi: 'dana-akses', kodeAkses: kode.toLowerCase(), perangkat: 'd9'}).sisa, 2);
-  const a = isi(1);
-  assert.equal(app.post(a).sisa, 1);
-  assert.equal(app.post(a).duplicate, true, 'kirim ulang dengan requestId sama tidak menggandakan');
-  assert.equal(app.post({...isi(2), email: 'p1@mail.com'}).error, 'sudah_mengajukan');
-  assert.equal(app.post({...isi(3), wa: '081200000001'}).error, 'sudah_mengajukan', 'nomor sama (format beda) ditolak');
-  assert.equal(app.post(isi(4)).sisa, 0);
-  assert.equal(app.post(isi(5)).error, 'habis');
+  const sandi = app.sheets.Admin.rows[1][1];
+  const {token} = app.post({aksi: 'admin-login', sandi});
+  const warga = (i, kontak) => app.post({aksi: 'kata-kirim', kata: 'jujur', karakter: 1, nama: 'Warga Ceria ' + i, sekolah: 'SMA ' + i, provinsi: 'Jawa Tengah', email: kontak, channelClicked: true, consent: true, requestId: uuid(), ipHash: 'w' + i});
+  const klaim = (kontak, kode, i, extra = {}) => app.post({aksi: 'dana-kirim', kontak, kodeAkses: kode, danaNomor: '0812000000' + String(i).padStart(2, '0'), hp: '0857000000' + String(i).padStart(2, '0'), requestId: uuid(), consent: true, perangkat: 'd' + i, ...extra});
+  return {app, token, warga, klaim};
+}
+
+test('Dana Kaget: wajib Festival Satu Kata dulu, form cukup nomor DANA + HP + kode', () => {
+  const {app, token, warga, klaim} = siapDana();
+  const {kode} = app.post({aksi: 'admin-dana', sub: 'buat', token, total: '500.000', min: '10000', maks: '50000', label: 'Live 2 Des'});
+  assert.match(kode, /^YCS-[A-Z2-9]{5}$/);
+  assert.equal(klaim('a@mail.com', kode, 1).error, 'nonaktif');
+  app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {dana_aktif: 'YA'}});
+  assert.equal(app.post({aksi: 'dana-cek', kontak: 'a@mail.com', perangkat: 'd1'}).error, 'belum_festival');
+  assert.equal(klaim('a@mail.com', kode, 1).error, 'belum_festival');
+  warga(1, 'a@mail.com');
+  warga(2, '0812 3456 7890');
+  const cek = app.post({aksi: 'dana-cek', kontak: 'A@Mail.com', perangkat: 'd1'});
+  assert.equal(cek.ok, true);
+  assert.equal(cek.nama, 'Warga C.', 'nama tampil (depan + inisial)');
+  assert.equal(app.post({aksi: 'dana-cek', kontak: '+62 812-3456-7890'}).ok, true, 'nomor WA festival juga dikenali');
+  assert.equal(klaim('a@mail.com', kode, 1, {danaNomor: '123'}).error, 'validation');
+  assert.equal(klaim('a@mail.com', 'YCS-SALAH', 1).error, 'kode_salah');
+  const r = klaim('a@mail.com', kode.toLowerCase(), 1);
+  assert.equal(r.ok, true);
+  assert.ok(r.nominal >= 10000 && r.nominal <= 50000 && r.nominal % 1000 === 0, 'nominal ' + r.nominal);
+  assert.equal(r.label, 'Live 2 Des');
+  assert.deepEqual(r.papan, [{n: 'Warga C.', p: 'Jawa Tengah', rp: r.nominal}]);
+  const baris = app.sheets['Klaim Dana Kaget'].rows[1];
+  assert.equal(baris[5], 'Warga Ceria 1', 'nama dari festival');
+  assert.equal(baris[6], 'SMA 1', 'sekolah dari festival');
+  assert.equal(baris[9], '081200000001', 'nomor DANA disimpan sebagai teks (awalan 0 tidak hilang)');
+  assert.equal(klaim('a@mail.com', kode, 3).error, 'sudah_klaim', '1 identitas = 1 hadiah per kode');
+  assert.equal(klaim('a@mail.com', kode, 3).nominal, r.nominal);
+  assert.equal(klaim('081234567890', kode, 1).error, 'sudah_klaim', 'nomor DANA yang sama ditolak');
   const cfg = app.get('config');
-  assert.equal(cfg.dana.aktif, false);
-  assert.equal(cfg.dana.penuh, true);
-  assert.equal(app.sheets['Dana Kaget'].rows.length, 3);
+  assert.equal(cfg.dana.aktif, true);
+  assert.equal(cfg.dana.penuh, false);
+  assert.ok(!JSON.stringify(cfg).includes(kode), 'kode tidak bocor di config');
+  const pub = app.get('dana');
+  assert.equal(pub.putaran[0].label, 'Live 2 Des');
+  assert.equal(pub.putaran[0].terbagi, r.nominal);
+  assert.ok(!JSON.stringify(pub).includes(kode) && !JSON.stringify(pub).includes('@') && !JSON.stringify(pub).includes('0812'), 'papan publik tanpa kode/kontak');
+});
+
+test('Dana Kaget: dana per kode dibagi habis tanpa melebihi total; kode habis tetap bisa diganti kode lain', () => {
+  const {app, token, warga, klaim} = siapDana();
+  app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {dana_aktif: 'YA'}});
+  assert.equal(app.post({aksi: 'admin-dana', sub: 'buat', token, total: 100000, min: 60000, maks: 50000}).error, 'nominal_tidak_valid');
+  assert.equal(app.post({aksi: 'admin-dana', sub: 'buat', token, total: 100000, min: 10000, maks: 50000, kode: 'LIVE1'}).kode, 'LIVE1');
+  assert.equal(app.post({aksi: 'admin-dana', sub: 'buat', token, total: 100000, min: 10000, maks: 50000, kode: 'live1'}).error, 'kode_sudah_ada');
+  const {kode: kode2} = app.post({aksi: 'admin-dana', sub: 'buat', token, total: 500000, min: 10000, maks: 40000});
+  let total = 0, n = 0, habis = null;
+  for (let i = 1; i <= 15; i++) {
+    warga(i, `w${i}@mail.com`);
+    const r = klaim(`w${i}@mail.com`, 'LIVE1', i);
+    if (!r.ok) { habis = {i, r}; break; }
+    assert.ok(r.nominal >= 10000 && r.nominal <= 50000);
+    total += r.nominal; n++;
+  }
+  assert.ok(habis, 'dana habis sebelum 15 orang');
+  assert.equal(habis.r.error, 'habis');
+  assert.equal(total, 100000, 'dana terbagi tepat Rp100.000 (sisa kecil ikut diberikan)');
+  const kodeRow = app.sheets['Kode Dana Kaget'].rows.find((r) => r[0] === 'LIVE1');
+  assert.equal(Number(kodeRow[5]), 100000);
+  assert.equal(Number(kodeRow[6]), n);
+  // Kode habis tidak menutup form: orang yang sama langsung bisa pakai kode berikutnya.
+  const lagi = klaim(`w${habis.i}@mail.com`, kode2, habis.i);
+  assert.equal(lagi.ok, true);
+  assert.ok(lagi.nominal >= 10000 && lagi.nominal <= 40000);
+  // Kode nonaktif = kode salah.
+  assert.equal(app.post({aksi: 'admin-dana', sub: 'status', token, kode: kode2, aktif: false}).ok, true);
+  warga(99, 'z@mail.com');
+  assert.equal(klaim('z@mail.com', kode2, 99).error, 'kode_salah');
+  // Admin melihat daftar kode + klaim lengkap (nomor DANA) dan bisa menandai dibayar.
+  const adm = app.post({aksi: 'admin-dana', token});
+  assert.equal(adm.kode.length, 2);
+  assert.equal(adm.klaim[0].dana, '0812000000' + String(habis.i).padStart(2, '0'));
+  assert.equal(app.post({aksi: 'admin-dana', sub: 'bayar', token, id: adm.klaim[0].id, dibayar: true}).ok, true);
+  assert.equal(app.post({aksi: 'admin-dana', token}).klaim[0].bayar, 'sudah');
+  assert.equal(app.get('dana').putaran.length, 2);
+  // (n + 2) warga festival + (n + 1) klaim Dana Kaget
+  assert.equal(app.get('stats').road.current, 2 * n + 3, 'klaim Dana Kaget menambah dukungan Road to Bali');
+});
+
+test('Dana Kaget: kirim ulang requestId sama tidak menggandakan nominal', () => {
+  const {app, token, warga} = siapDana();
+  app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {dana_aktif: 'YA'}});
+  const {kode} = app.post({aksi: 'admin-dana', sub: 'buat', token, total: 500000, min: 10000, maks: 40000});
+  warga(1, 'a@mail.com');
+  const p = {aksi: 'dana-kirim', kontak: 'a@mail.com', kodeAkses: kode, danaNomor: '081211112222', hp: '081233334444', requestId: uuid(), consent: true};
+  const a = app.post(p), b = app.post(p);
+  assert.equal(b.duplicate, true);
+  assert.equal(b.nominal, a.nominal);
+  assert.equal(app.sheets['Klaim Dana Kaget'].rows.length, 2);
 });
 
 test('survei: validasi pilihan dan dedup requestId', () => {
@@ -200,14 +277,3 @@ test('Satu Kata: wajib identitas + saluran, 1 email = 1 orang, kata kasar ditola
   assert.equal(app.get('stats').road.current, 2);
 });
 
-test('Dana Kaget: identitas cukup nama, sekolah, provinsi, email', () => {
-  const app = muat({now: Date.parse('2026-11-20T09:00:00+07:00')});
-  app.get('siapkan');
-  const peng = app.sheets.Pengaturan.rows;
-  peng.find((r) => r[0] === 'dana_aktif')[1] = 'YA'; app.cache.delete('cfg');
-  const kode = peng.find((r) => r[0] === 'dana_kode_akses')[1];
-  const base = {aksi: 'dana-kirim', kodeAkses: kode, nama: 'Sinta', sekolah: 'SMA 1', provinsi: 'Bali', email: 's@mail.com', consent: true};
-  assert.equal(app.post({...base, provinsi: '', requestId: crypto.randomUUID()}).error, 'validation');
-  assert.equal(app.post({...base, requestId: crypto.randomUUID()}).ok, true);
-  assert.equal(app.post({...base, requestId: crypto.randomUUID()}).error, 'sudah_mengajukan');
-});
