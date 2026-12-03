@@ -724,6 +724,16 @@
     .wizard__step > .t-body { color: var(--text-2); }
     .wizard__aksi { margin-top: var(--space-5); }
     .fest__fields { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+    /* Login Google (MRKT-105): satu ketuk = daftar/masuk festival */
+    .g-masuk { margin-top: var(--space-4); display: grid; gap: var(--space-3); justify-items: center; }
+    .g-masuk[hidden], .g-masuk__ok[hidden] { display: none; }
+    .g-masuk__btn { min-height: 44px; width: 100%; max-width: 400px; display: flex; justify-content: center; }
+    .g-masuk__ok { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: var(--space-2) var(--space-3); border-radius: 999px; background: color-mix(in srgb, var(--success, #1a7f4b) 12%, transparent); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
+    .g-masuk__ok button { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+    .g-masuk__atau { display: flex; align-items: center; gap: var(--space-3); width: 100%; margin: 0; color: var(--text-3); font-size: var(--fs-xs); font-weight: 600; }
+    .g-masuk__atau::before, .g-masuk__atau::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .35; }
+    .g-masuk__info { margin: 0; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
+    .fest__fields .field.is-google { display: none; }
     @media (min-width: 36rem) { .fest__fields { grid-template-columns: 1fr 1fr; } .fest__fields .field--wide { grid-column: 1 / -1; } }
     .wizard .field { margin-top: var(--space-4); }
     .fest__fields .field { margin-top: 0; }
@@ -1889,6 +1899,12 @@
             <fieldset class="wizard__step" data-step="1">
               <legend class="t-h2" tabindex="-1">Kenalan dulu, yuk</legend>
               <p class="t-body">Nama panggilan dan provinsimu tampil di festival. Email/nomor WA tidak pernah ditampilkan.</p>
+              <div class="g-masuk" id="fk-google" hidden>
+                <div class="g-masuk__btn" id="fk-google-btn"></div>
+                <p class="g-masuk__info" id="fk-google-info">Sudah pernah gabung? Masuk dengan Google, karaktermu langsung kembali.</p>
+                <p class="g-masuk__ok" id="fk-google-ok" role="status" hidden><svg class="field__ikon" aria-hidden="true"><use href="#i-check"/></svg>Terhubung Google: <strong id="fk-google-email"></strong> · <button type="button" id="fk-google-ganti">Ganti</button></p>
+                <p class="g-masuk__atau" id="fk-google-atau">atau isi manual</p>
+              </div>
               <div class="fest__fields">
                 <div class="field field--wide"><label for="fk-nama"><svg class="field__ikon" aria-hidden="true"><use href="#i-user"/></svg>Nama</label><input class="input" id="fk-nama" required minlength="2" maxlength="60" autocomplete="name" placeholder="Contoh: Fauzan Rahman" aria-describedby="fk-nama-error"><p class="field-error" id="fk-nama-error"></p></div>
                 <div class="field field--wide"><label for="fk-sekolah"><svg class="field__ikon" aria-hidden="true"><use href="#i-school"/></svg>Sekolah</label><input class="input" id="fk-sekolah" required minlength="2" maxlength="100" placeholder="Contoh: SMAN 1 Semarang" aria-describedby="fk-sekolah-error"><p class="field-error" id="fk-sekolah-error"></p></div>
@@ -4162,10 +4178,11 @@
       const ident = { nama: $('#fk-nama').value.trim(), sekolah: $('#fk-sekolah').value.trim(), provinsi: $('#fk-prov').value, email: emailOk(kontak) ? kontak : '', wa: emailOk(kontak) ? '' : waNorm(kontak) };
       const btn = $('#fk-kirim');
       sibuk(btn, true);
-      const d = await kirimJson(CONFIG.kataEndpoint, { aksi: 'kirim', kata, karakter, ...ident, channelClicked: true, consent: true, requestId: uuid(), perangkat, ref: sumber, website: $('#fk-website').value });
+      const viaGoogle = gCred && gEmail && kontak.toLowerCase() === gEmail;
+      const d = await kirimJson(CONFIG.kataEndpoint, { aksi: 'kirim', kata, karakter, ...ident, channelClicked: true, consent: true, requestId: uuid(), perangkat, ref: sumber, website: $('#fk-website').value, ...(viaGoogle ? { google: gCred } : {}) });
       sibuk(btn, false);
       if (!d.ok) {
-        $('#fk-alert').textContent = { kata_ditolak: 'Kata ini tidak bisa ditampilkan. Coba kata positif lain, ya.', nama_ditolak: 'Nama ini tidak bisa ditampilkan. Gunakan nama aslimu.', terlalu_banyak: 'Terlalu banyak kiriman dari jaringan ini. Coba lagi nanti.', validation: 'Ada data yang belum sesuai. Periksa lagi isianmu.' }[d.error] || 'Koneksi bermasalah. Coba kirim lagi.';
+        $('#fk-alert').textContent = { kata_ditolak: 'Kata ini tidak bisa ditampilkan. Coba kata positif lain, ya.', nama_ditolak: 'Nama ini tidak bisa ditampilkan. Gunakan nama aslimu.', terlalu_banyak: 'Terlalu banyak kiriman dari jaringan ini. Coba lagi nanti.', google_tidak_sah: 'Sesi Google sudah habis. Ketuk Ganti lalu masuk dengan Google lagi.', validation: 'Ada data yang belum sesuai. Periksa lagi isianmu.' }[d.error] || 'Koneksi bermasalah. Coba kirim lagi.';
         return;
       }
       saya = d.entri;
@@ -4183,6 +4200,95 @@
       if (w) setTimeout(() => festApi.sorot(w, 12000, 'Ini kamu!'), 400);
       bukaSukses();
       danaSetelahFestival();
+    });
+
+    /* ---------- Login Google (MRKT-105): daftar = masuk dengan Google ---------- */
+    // Sudah warga (email Google = email festival) → karakter & identitas langsung dipulihkan di perangkat ini.
+    // Belum → nama & email terisi dari Google (email terverifikasi server), tinggal sekolah, provinsi, kata, karakter.
+    let gCred = '', gEmail = '';
+    const gWrap = $('#fk-google');
+    const fieldEmail = $('#fk-email').closest('.field');
+    function gTerhubung(email) {
+      gEmail = email;
+      $('#fk-google-email').textContent = email;
+      $('#fk-google-ok').hidden = false;
+      $('#fk-google-btn').hidden = true;
+      $('#fk-google-info').hidden = true;
+      $('#fk-google-atau').hidden = true;
+      $('#fk-email').value = email;
+      fieldEmail.classList.add('is-google');
+      $('#fk-email').dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    $('#fk-google-ganti').addEventListener('click', () => {
+      gCred = ''; gEmail = '';
+      try { window.google.accounts.id.disableAutoSelect(); } catch (e) {}
+      $('#fk-google-ok').hidden = true;
+      $('#fk-google-btn').hidden = false;
+      $('#fk-google-info').hidden = false;
+      $('#fk-google-atau').hidden = false;
+      fieldEmail.classList.remove('is-google');
+      $('#fk-email').value = '';
+      syncKarakter();
+    });
+    function pulihkanWarga(d) {
+      saya = d.entri;
+      kataSaya = saya.k;
+      try { localStorage.setItem('ycs_fest', JSON.stringify(saya)); } catch (er) {}
+      try { localStorage.removeItem('ycs_dana_kontak'); } catch (er) {}
+      simpanIdentitas(d.identitas);
+      isiIdentitas();
+      bukaFestival();
+      muatFestival();
+      $('#fest-findme').hidden = false;
+      $('#fest-info').textContent = `Selamat datang kembali, ${saya.n}! Karaktermu dengan kata "${saya.k}" sudah kembali.`;
+      danaSetelahFestival();
+      if (new URLSearchParams(location.search).get('ke') === 'game') { toast('Masuk berhasil. Kembali ke arena…'); setTimeout(() => { location.href = '/game/'; }, 1200); return; }
+      toast(`Masuk sebagai ${saya.n}`);
+      $('.fest__stage').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      setTimeout(() => { const w = festApi && festApi.tandaiSaya ? festApi.tandaiSaya(saya) : null; if (w) festApi.sorot(w, 9000, 'Ini kamu!'); }, 1500);
+    }
+    const G_PESAN = { google_email_belum_verifikasi: 'Email Google-mu belum terverifikasi. Pakai akun lain atau isi manual.', google_mati: 'Masuk dengan Google sedang tidak tersedia. Isi manual dulu, ya.' };
+    async function gCallback(resp) {
+      if (!resp || !resp.credential) return;
+      $('#fk-alert').textContent = '';
+      const d = await kirimJson('/api/google', { credential: resp.credential });
+      if (!d.ok) { $('#fk-alert').textContent = G_PESAN[d.error] || 'Gagal masuk dengan Google. Coba lagi atau isi manual.'; return; }
+      if (d.terdaftar && d.entri) { pulihkanWarga(d); return; }
+      gCred = resp.credential;
+      gTerhubung(d.email);
+      if (d.nama && !$('#fk-nama').value.trim()) $('#fk-nama').value = d.nama;
+      syncKarakter();
+      const kosong = ['#fk-nama', '#fk-sekolah', '#fk-prov'].map((x) => $(x)).find((el) => !el.value.trim());
+      if (kosong) kosong.focus();
+      toast('Terhubung Google. Lengkapi sisanya, ya!');
+    }
+    // Skrip Google dimuat hanya bila Client ID diatur & form festival hampir terlihat (tidak membebani LCP beranda).
+    let gMuat = null;
+    function muatGoogle(clientId) {
+      if (gMuat) return gMuat;
+      gMuat = new Promise((ok, gagal) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://accounts.google.com/gsi/client';
+        sc.async = true; sc.defer = true;
+        sc.onload = ok; sc.onerror = gagal;
+        document.head.append(sc);
+      }).then(() => {
+        const id = window.google.accounts.id;
+        id.initialize({ client_id: clientId, callback: gCallback, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, context: 'signin', itp_support: true, use_fedcm_for_prompt: true });
+        const btn = $('#fk-google-btn');
+        id.renderButton(btn, { type: 'standard', theme: (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : '')) === 'dark' ? 'filled_black' : 'outline', size: 'large', text: 'continue_with', shape: 'pill', logo_alignment: 'left', locale: 'id', width: Math.min(400, Math.max(220, btn.clientWidth || 320)) });
+        if (!saya) id.prompt(); // One Tap: akun Google di HP langsung ditawarkan
+      }).catch(() => { gWrap.hidden = true; });
+      return gMuat;
+    }
+    cfgAwal.then((c) => {
+      const clientId = c && c.google;
+      if (!clientId || saya) return;
+      gWrap.hidden = false;
+      const form = $('#fest-form');
+      if (!('IntersectionObserver' in window)) { muatGoogle(clientId); return; }
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); muatGoogle(clientId); } }, { rootMargin: '400px 0px' });
+      io.observe(form);
     });
 
     /* ---------- Sukses gabung + kartu (m04) ---------- */

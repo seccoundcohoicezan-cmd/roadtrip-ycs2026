@@ -8,9 +8,10 @@ const {buatPlaza} = require('./plaza.cjs');
 const {buatGambar} = require('./gambar.cjs');
 const {buatPopupTampil} = require('./popup-tampil.cjs');
 const {buatBlast, smtpDariEnv} = require('./blast.cjs');
+const {buatGoogle} = require('./google.cjs');
 
 // Kode galat → status HTTP (galat lain → 422).
-const STATUS = {belum_festival: 404, sudah_klaim: 409, habis: 409, kode_salah: 422, kata_ditolak: 422, nama_ditolak: 422, validation: 400, sesi_habis: 401, sandi_salah: 401, terlalu_banyak: 429, rate_limit: 429, busy: 503, server: 502, save_failed: 502, connection: 502};
+const STATUS = {google_tidak_sah: 401, google_mati: 404, belum_festival: 404, sudah_klaim: 409, habis: 409, kode_salah: 422, kata_ditolak: 422, nama_ditolak: 422, validation: 400, sesi_habis: 401, sandi_salah: 401, terlalu_banyak: 429, rate_limit: 429, busy: 503, server: 502, save_failed: 502, connection: 502};
 const STATUS_MONSTER = {sesi_habis: 401, rate_limit: 429, validation: 400, potion_habis: 409, bukan_waktunya: 409, tumbang: 409};
 
 // Formulir: aksi publik → aksi Code.gs + field yang boleh diteruskan. Field lain dibuang.
@@ -46,6 +47,8 @@ function buatApi(data, o = {}) {
   const smtp = o.smtp || smtpDariEnv();
   const blast = buatBlast({app, ubah: () => data.tandai(), smtp, siap: () => data.siap !== false, situs: o.situs || process.env.BLAST_SITUS,
     perMenit: o.blastPerMenit || process.env.BLAST_PER_MENIT, maksHari: o.blastMaksHari || process.env.BLAST_MAKS_HARI, paralel: o.blastParalel || process.env.BLAST_PARALEL, mulaiTimer: !o.tanpaTimer && smtp.siap(), tanpaTimer: o.tanpaTimer, now: o.now});
+  // Login Google (MRKT-105): GOOGLE_CLIENT_ID dari env; uji memberi o.google tiruan.
+  const google = o.google || buatGoogle();
   const hitungAsli = () => { try { const d = app().get('kata'); return d && d.ok ? d.total || 0 : 0; } catch (e) { return 0; } };
   // Jumlah warga asli untuk "pejuang tampilan" di GET /api/monster. app.get('kata') menyusun seluruh daftar Satu Kata
   // (±3 ms untuk 5.000 baris) → dimemo 5 detik agar ribuan permintaan status per detik tetap ringan.
@@ -73,6 +76,7 @@ function buatApi(data, o = {}) {
     const d = baca('config');
     if (d.ok !== true) return jawab({ok: false, error: 'connection'});
     delete d.now;
+    d.google = google.clientId(); // Client ID OAuth bersifat publik; kosong = tombol Google disembunyikan
     return jawab(d, CACHE.config);
   }
   function revealTunggu(buka) {
@@ -130,6 +134,40 @@ function buatApi(data, o = {}) {
     return jawab({ok: true, tertunda: data.tertunda(), ...data.info});
   }
 
+  /* ---------- Login Google (MRKT-105) ---------- */
+  // Indeks warga Satu Kata per email (kolom 9), dibangun ulang bila jumlah baris berubah.
+  let idxGoogle = {n: -1, map: new Map()};
+  function wargaEmail(email) {
+    const sh = app().sheets['Satu Kata'];
+    const rows = sh ? sh.rows : [];
+    if (rows.length !== idxGoogle.n) {
+      const map = new Map();
+      rows.slice(1).forEach((r) => { const e = String(r[8] || '').trim().toLowerCase(); if (e.includes('@') && !map.has(e)) map.set(e, r); });
+      idxGoogle = {n: rows.length, map};
+    }
+    return idxGoogle.map.get(email) || null;
+  }
+  // Masuk dengan Google: sudah warga → identitas & karakter dipulihkan di perangkat ini (tanpa isi form);
+  // belum → nama + email terverifikasi untuk mengisi form gabung.
+  async function googleMasuk(p) {
+    const g = await google.verifikasi(p && p.credential);
+    if (!g.ok) return jawab(g);
+    const r = wargaEmail(g.email);
+    if (!r) return jawab({ok: true, terdaftar: false, email: g.email, nama: g.nama, foto: g.foto});
+    const wa = String(r[11] || '').replace(/^'/, '');
+    return jawab({ok: true, terdaftar: true, email: g.email, foto: g.foto, entri: {...app().ctx.entriKata_(r)},
+      identitas: {nama: String(r[6] || '').replace(/^'/, ''), sekolah: String(r[7] || '').replace(/^'/, ''), provinsi: String(r[3] || ''), email: g.email, wa: /^62\d+$/.test(wa) ? wa : ''}});
+  }
+  // Gabung festival lewat Google: email diambil dari token yang sudah diverifikasi, bukan dari isian.
+  async function kataKirim(p, ip) {
+    if (p && p.google !== undefined && p.aksi === 'kirim') {
+      const g = await google.verifikasi(p.google);
+      if (!g.ok) return jawab(g);
+      p = {...p, email: g.email, wa: ''};
+    }
+    return formulir('kata', p, ip);
+  }
+
   /* ---------- Lawan Monster ---------- */
   function monsterGet(uji) {
     let st = data.monster.lihat(uji);
@@ -168,7 +206,8 @@ function buatApi(data, o = {}) {
       const orang = plaza.sampel(dt, asli, dm);
       return jawab({...d, orang, kata: dummy.hitungKata(d.kata, dm), total: (d.total || 0) + dm.length, duta: dt.length, tampil: orang.length}, CACHE.kata);
     }},
-    'POST kata': {maks: FORMULIR.kata.maks, fn: (p, ip) => formulir('kata', p, ip)},
+    'POST kata': {maks: FORMULIR.kata.maks, fn: kataKirim},
+    'POST google': {maks: 8192, fn: googleMasuk},
     'GET dana': {fn: () => { const d = baca('dana'); return d.ok === true ? jawab(d, 'public, max-age=0, s-maxage=10, stale-while-revalidate=30') : jawab({ok: false, error: 'connection'}); }},
     'POST dana': {maks: FORMULIR.dana.maks, fn: (p, ip) => formulir('dana', p, ip)},
     'POST klaim': {maks: FORMULIR.klaim.maks, fn: (p, ip) => formulir('klaim', p, ip)},

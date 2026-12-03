@@ -38,8 +38,11 @@ Formulir mengirim `requestId` (UUID) agar kiriman ulang tidak tercatat dua kali.
 | `POST /api/dana` | `cek` · `kirim` | `cek`: `kontak` (email/WA Festival Satu Kata) → `{nama, provinsi}` atau `belum_festival`. `kirim`: `kontak, kodeAkses, danaNomor, hp, ref, requestId, consent, website, perangkat` → `{nominal, label, sisa, papan[]}`; galat `kode_salah`, `habis` (dana kode itu habis, kode lain tetap bisa), `sudah_klaim` (+`nominal`), `belum_festival` |
 | `POST /api/klaim` | `cek` · `verifikasi` | `kode, email, perangkat` |
 | `POST /api/survei` | `kirim` | `destinasi, kegiatan, waktu, status, provinsi, impian, email, ref, requestId, website, perangkat` |
+| `POST /api/google` | — | `credential` (ID token Google Identity Services) → sudah warga: `{terdaftar: true, email, entri{n,k,p,m}, identitas{nama, sekolah, provinsi, email, wa}}`; belum: `{terdaftar: false, email, nama}`. Galat `google_tidak_sah` (401), `google_mati` (404, `GOOGLE_CLIENT_ID` kosong), `google_email_belum_verifikasi` |
 | `POST /api/twibbon` | — | `name, school, email, frame (delegasi\|squad), requestId, channelClicked, consent, city, province, ref` (fitur lama) |
 | `POST /api/admin` | `admin-login`, `admin-data`, `admin-simpan-pengaturan`, `admin-simpan-live`, `admin-impor` (maks 20.000 baris/permintaan), `admin-ekspor`, `admin-ganti-sandi`, `admin-keluar`, `admin-primer` | semua selain login butuh `token` (sesi 6 jam) |
+
+`POST /api/kata` juga menerima `google` (ID token): email diambil dari token yang sudah diverifikasi, isian `email`/`wa` diabaikan. `GET /api/config` berisi `google` (Client ID OAuth publik; kosong = tombol Google disembunyikan).
 
 Field di luar daftar dibuang server. Aturan validasi (panjang, format email, kata terlarang, 1 email = 1 warga, pembagian Dana Kaget per kode) ada di `apps-script/Code.gs`.
 
