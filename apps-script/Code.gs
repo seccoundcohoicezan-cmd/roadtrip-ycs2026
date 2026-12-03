@@ -94,7 +94,7 @@ const PENGATURAN = [
   ['monster_nama', 'Raja Batu', 'Nama monster yang tampil di layar.'],
   ['monster_hadiah_top', '100000,50000,50000', 'Hadiah otomatis Top kontributor tiap event (Rp, urut peringkat 1,2,3,…; dipisah koma; kosong = tanpa hadiah).'],
   ['monster_hadiah_misi', 'gilir', 'Hadiah menyelesaikan 5 Misi Pejuang (misi reset tiap hari 00.00 WIB): gilir = bergantian tiap hari Racun → Petir → Gempa; racun / petir / gempa = selalu potion itu; semua = 1 Racun + 1 Gempa + 1 Petir.'],
-  ['monster_hadiah_top_syarat', 'selalu', 'selalu = Top kontributor tetap dapat hadiah walau bos tidak tumbang; menang = hanya bila bos tumbang.'],
+  ['monster_hadiah_top_syarat', 'menang', 'Tetap: hadiah Top kontributor hanya bila bos tumbang (monster menang / kabur = tidak ada hadiah).'],
   ['monster_klaim_wa', '6287848775292', 'Nomor WhatsApp panitia untuk klaim hadiah undian (format 62…). Pemenang menekan tombol Klaim di /game/ → wa.me/nomor ini. Batas klaim 2×24 jam setelah diundi.'],
   ['monster_wujud', 'raja_batu', 'raja_batu = ilustrasi Raja Batu dari panitia; lucu = monster kartun gambar kode (lebih ramah anak).']
 ];
@@ -421,7 +421,7 @@ function monsterPublik_(cfg) {
     poin: cfg.monster_poin, skalaNaik: cfg.monster_skala_naik, interval: cfg.monster_interval_ms, batasTap: cfg.monster_batas_tap,
     satuan: cfg.monster_target_satuan || 'tap', batasMenit: cfg.monster_batas_menit || '300',
     nama: cfg.monster_nama || 'Raja Batu', wujud: cfg.monster_wujud || 'raja_batu', tiketMin: cfg.monster_tiket_min || '1',
-    jurus: cfg.monster_jurus_aktif == null ? true : ya_(cfg.monster_jurus_aktif), jurusDetik: cfg.monster_jurus_detik || '8', jurusDamage: cfg.monster_jurus_damage || '4', perisai: cfg.monster_perisai || '2', jurusAnim: cfg.monster_jurus_anim || '1.6', hpWarga: cfg.monster_hp_warga || '5', hadiahTop: cfg.monster_hadiah_top == null ? '100000,50000,50000' : cfg.monster_hadiah_top, hadiahTopSyarat: cfg.monster_hadiah_top_syarat || 'selalu', hadiahMisi: cfg.monster_hadiah_misi || 'gilir', klaimWa: nomorWa_(cfg.monster_klaim_wa == null ? '6287848775292' : cfg.monster_klaim_wa) || ''
+    jurus: cfg.monster_jurus_aktif == null ? true : ya_(cfg.monster_jurus_aktif), jurusDetik: cfg.monster_jurus_detik || '8', jurusDamage: cfg.monster_jurus_damage || '4', perisai: cfg.monster_perisai || '2', jurusAnim: cfg.monster_jurus_anim || '1.6', hpWarga: cfg.monster_hp_warga || '5', hadiahTop: cfg.monster_hadiah_top == null ? '100000,50000,50000' : cfg.monster_hadiah_top, hadiahTopSyarat: 'menang', hadiahMisi: cfg.monster_hadiah_misi || 'gilir', klaimWa: nomorWa_(cfg.monster_klaim_wa == null ? '6287848775292' : cfg.monster_klaim_wa) || ''
   };
 }
 // Nomor WA untuk wa.me: hanya angka, awalan 0 / +62 → 62. Hasil '' = tidak valid.

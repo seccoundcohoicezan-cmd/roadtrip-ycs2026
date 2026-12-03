@@ -463,10 +463,11 @@ test('top kontributor dapat hadiah otomatis saat event selesai; peringkat & hadi
   const tc = m.masuk({perangkat: 'dev-top-cccccccccccc', email: 'cici@mail.com'}, '1.1.1.3').token;
   m.tap({token: tb, n: 9, seq: 1, e: id}); m.tap({token: ta, n: 5, seq: 1, e: id}); m.tap({token: tc, n: 2, seq: 1, e: id});
   assert.equal(m.saya({token: ta}).peringkat, 2);
-  jam.now += 25 * 60000; // event berakhir (bos kabur)
+  m.state.events[id].kalah = jam.now; // Raja Batu tumbang
+  jam.now += 25 * 60000; // event berakhir
   const s = m.lihat();
   assert.notEqual(s.fase, 'tanding');
-  assert.deepEqual(s.top.map((x) => [x.peringkat, x.nama, x.nominal]), [[1, 'Budi S.', 100000], [2, 'Ani L.', 50000], [3, 'Cici A.', 50000]], 'syarat "selalu": tetap dapat hadiah walau bos tidak tumbang');
+  assert.deepEqual(s.top.map((x) => [x.peringkat, x.nama, x.nominal]), [[1, 'Budi S.', 100000], [2, 'Ani L.', 50000], [3, 'Cici A.', 50000]], 'bos tumbang → Top dapat hadiah');
   const sa = m.saya({token: ta, e: id});
   assert.equal(sa.peringkat, 2); assert.deepEqual(sa.top, {peringkat: 2, nominal: 50000}); assert.equal(sa.pemain, 3);
   const sh = app.sheets['Top Kontributor'];
@@ -570,6 +571,7 @@ test('papan peringkat: Top kontributor event terakhir tetap tampil di status lob
   const tb = m.masuk({perangkat: 'dev-lb-bbbbbbbbbbbb', email: 'budi@mail.com'}, '1.1.1.2').token;
   m.tap({token: tb, n: 9, seq: 1, e: id}); m.tap({token: ta, n: 5, seq: 1, e: id});
   assert.equal(m.lihat().juaraTop, undefined, 'belum ada juara selama event pertama');
+  m.state.events[id].kalah = jam.now; // Raja Batu tumbang (syarat hadiah Top)
   jam.now += 25 * 60000; m.lihat();
   jam.now += 24 * 3600e3; // jauh setelah event: hasil event sudah hilang dari status, juara tetap ada
   const s = m.lihat();
@@ -630,4 +632,19 @@ test('anti-curang: batas per menit, pola bot keluar dari Top, diskualifikasi & p
   top = app.sheets['Top Kontributor'].rows.slice(1);
   assert.deepEqual(top.map((x) => x[3]), ['Ani Lestari', 'Budi Santoso']);
   assert.equal(m.admin({token, aksi: 'curang-atur', event: id, pid: 'tidak-ada', status: 'aman'}).error, 'validation');
+});
+
+test('hadiah Top kontributor hanya bila bos tumbang: monster kabur → tidak ada hadiah walau admin memilih "selalu"', () => {
+  const {jam, app, m} = siapkanMonster('100000');
+  app.sheets.Pengaturan.rows.find((x) => x[0] === 'monster_hadiah_top_syarat')[1] = 'selalu';
+  app.cache.remove('cfg');
+  const id = m.lihat().id;
+  const ta = m.masuk({perangkat: 'dev-top-kabur-aaaaaaa', email: 'ani@mail.com'}, '1.1.1.1').token;
+  m.tap({token: ta, n: 9, seq: 1, e: id});
+  jam.now += 25 * 60000; // waktu habis, bos kabur
+  const s = m.lihat();
+  assert.notEqual(s.fase, 'tanding');
+  assert.ok(!s.top || s.top.length === 0);
+  assert.equal(m.saya({token: ta, e: id}).top, null);
+  assert.equal((app.sheets['Top Kontributor'] || {rows: [0]}).rows.length, 1, 'tidak ada baris hadiah');
 });
