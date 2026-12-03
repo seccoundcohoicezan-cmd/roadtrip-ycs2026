@@ -5,6 +5,7 @@
 //   server/monster.cjs     mesin Lawan Monster (jadwal, tap, jurus, tiket, spin)
 //   server/gas-memori.cjs  Spreadsheet + layanan Apps Script di memori untuk apps-script/Code.gs
 // Env: PRIMARY_SECRET (wajib), SHEET_URL, DATA_DIR, MONSTER_SECRET, ALLOWED_ORIGINS, SINKRON_MS, MONSTER_BATAS_MASUK, PORT.
+//      Login Google (opsional): GOOGLE_CLIENT_ID.
 //      Blasting email (opsional): SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SMTP_REPLY_TO, BLAST_SITUS, BLAST_PER_MENIT, BLAST_MAKS_HARI.
 const fs = require('node:fs');
 // Domain web resmi (CORS). Env ALLOWED_ORIGINS MENAMBAH daftar ini (pisahkan koma; dukung pola https://*.domain).
