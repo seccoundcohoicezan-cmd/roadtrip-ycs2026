@@ -726,10 +726,19 @@
     .fest__fields { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
     /* Login Google (MRKT-105): satu ketuk = daftar/masuk festival */
     .g-masuk { margin-top: var(--space-4); display: grid; gap: var(--space-3); justify-items: center; }
-    .g-masuk[hidden], .g-masuk__ok[hidden] { display: none; }
+    .g-masuk[hidden], .g-akun[hidden] { display: none; }
     .g-masuk__btn { min-height: 44px; width: 100%; max-width: 400px; display: flex; justify-content: center; }
-    .g-masuk__ok { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: var(--space-2) var(--space-3); border-radius: 999px; background: color-mix(in srgb, var(--success, #1a7f4b) 12%, transparent); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
-    .g-masuk__ok button { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+    .g-akun { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px 10px 10px; border: 1px solid var(--line-1, #dadce0); border-radius: 14px; background: var(--surface, #fff); text-align: left; }
+    .g-akun__foto { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #1a73e8; color: #fff; display: grid; place-items: center; font: 600 17px/1 system-ui, sans-serif; }
+    .g-akun__foto img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+    .g-akun__foto img[hidden] { display: none; }
+    .g-akun__g { position: absolute; right: -3px; bottom: -3px; width: 18px; height: 18px; padding: 2px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+    .g-akun__isi { display: grid; min-width: 0; flex: 1; line-height: 1.3; }
+    .g-akun__nama { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 700; color: var(--text, inherit); }
+    .g-akun__email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); color: var(--text-3); }
+    .g-akun__ganti { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--line-1, #dadce0); border-radius: 999px; background: none; color: var(--primary, #1a73e8); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
+    .g-akun__ganti:hover { background: color-mix(in srgb, var(--primary, #1a73e8) 8%, transparent); }
+    .g-akun__ganti:focus-visible { outline: 2px solid var(--primary, #1a73e8); outline-offset: 2px; }
     .g-masuk__atau { display: flex; align-items: center; gap: var(--space-3); width: 100%; margin: 0; color: var(--text-3); font-size: var(--fs-xs); font-weight: 600; }
     .g-masuk__atau::before, .g-masuk__atau::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .35; }
     .g-masuk__info { margin: 0; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
@@ -1904,7 +1913,7 @@
               <div class="g-masuk" id="fk-google" hidden>
                 <div class="g-masuk__btn" id="fk-google-btn"><span class="g-masuk__tunggu" id="fk-google-tunggu"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Lanjutkan dengan Google</span></span></div>
                 <p class="g-masuk__info" id="fk-google-info">Sudah pernah gabung? Masuk dengan Google, karaktermu langsung kembali.</p>
-                <p class="g-masuk__ok" id="fk-google-ok" role="status" hidden><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Terhubung Google: <strong id="fk-google-email"></strong> · <button type="button" id="fk-google-ganti">Ganti</button></p>
+                <div class="g-akun" id="fk-google-ok" role="status" hidden><span class="g-akun__foto" aria-hidden="true"><img id="fk-google-foto" alt="" referrerpolicy="no-referrer" hidden><span id="fk-google-inisial"></span><svg class="g-logo g-akun__g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span><span class="g-akun__isi"><strong class="g-akun__nama" id="fk-google-nama"></strong><span class="g-akun__email" id="fk-google-email"></span></span><button type="button" class="g-akun__ganti" id="fk-google-ganti" aria-label="Ganti akun Google">Ganti akun</button></div>
                 <p class="g-masuk__atau" id="fk-google-atau">atau isi manual</p>
               </div>
               <div class="fest__fields">
@@ -4210,9 +4219,16 @@
     let gCred = '', gEmail = '';
     const gWrap = $('#fk-google');
     const fieldEmail = $('#fk-email').closest('.field');
-    function gTerhubung(email) {
+    const fieldProv = $('#fk-prov').closest('.field');
+    function gTerhubung(email, nama, foto) {
       gEmail = email;
       $('#fk-google-email').textContent = email;
+      $('#fk-google-nama').textContent = nama || email.split('@')[0];
+      $('#fk-google-inisial').textContent = (nama || email).trim().charAt(0).toUpperCase();
+      const img = $('#fk-google-foto');
+      if (foto) { img.onerror = () => { img.hidden = true; $('#fk-google-inisial').hidden = false; }; img.src = foto; img.hidden = false; $('#fk-google-inisial').hidden = true; }
+      else { img.hidden = true; $('#fk-google-inisial').hidden = false; }
+      fieldProv.classList.add('field--wide'); // kolom email disembunyikan → provinsi selebar penuh
       $('#fk-google-ok').hidden = false;
       $('#fk-google-btn').hidden = true;
       $('#fk-google-info').hidden = true;
@@ -4229,6 +4245,7 @@
       $('#fk-google-info').hidden = false;
       $('#fk-google-atau').hidden = false;
       fieldEmail.classList.remove('is-google');
+      fieldProv.classList.remove('field--wide');
       $('#fk-email').value = '';
       syncKarakter();
     });
@@ -4257,7 +4274,7 @@
       if (!d.ok) { $('#fk-alert').textContent = G_PESAN[d.error] || 'Gagal masuk dengan Google. Coba lagi atau isi manual.'; return; }
       if (d.terdaftar && d.entri) { pulihkanWarga(d); return; }
       gCred = resp.credential;
-      gTerhubung(d.email);
+      gTerhubung(d.email, d.nama, d.foto);
       if (d.nama && !$('#fk-nama').value.trim()) $('#fk-nama').value = d.nama;
       syncKarakter();
       const kosong = ['#fk-nama', '#fk-sekolah', '#fk-prov'].map((x) => $(x)).find((el) => !el.value.trim());
