@@ -1455,6 +1455,12 @@
     /* Pintasan mengambang di kanan (ala Shopee): kado lucu bergoyang + label, bisa ditutup. */
     .dk-fab { position: fixed; z-index: 84; right: 8px; bottom: calc(var(--tabbar-h, 64px) + 96px + env(safe-area-inset-bottom)); width: 100px; animation: dk-fab-masuk .5s cubic-bezier(.2, 1.3, .4, 1) both; }
     .dk-fab[hidden], .dk-fab.is-sembunyi { display: none; }
+    /* Bisa digeser (MRKT-105): jari menahan lalu geser; dilepas → menempel ke tepi kiri/kanan terdekat. */
+    .dk-fab { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .dk-fab.is-geser { animation: none; transition: none; cursor: grabbing; }
+    .dk-fab.is-geser .dk-fab__kado { transform: scale(1.08); animation-play-state: paused; }
+    .dk-fab.is-nempel { transition: left .28s cubic-bezier(.2, 1.2, .4, 1), top .28s ease; }
+    .dk-fab img, .dk-fab svg { -webkit-user-drag: none; pointer-events: none; }
     .dk-fab__btn { position: relative; display: grid; justify-items: center; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
     .dk-fab__btn:focus-visible { outline: none; }
     .dk-fab__btn:focus-visible .dk-fab__kado { box-shadow: var(--ring); }
@@ -3677,6 +3683,62 @@
       location.hash = 'dana';
       document.getElementById('dana').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
     });
+    // Geser pintasan (MRKT-105): posisi {sisi: 'kiri'|'kanan', y: 0..1} disimpan di perangkat.
+    (() => {
+      const TEPI = 8, AMBANG = 6;
+      let posisi = null, geser = null, barusGeser = false;
+      try { posisi = JSON.parse(localStorage.getItem('ycs_dk_fab_pos') || 'null'); } catch (e) {}
+      const batas = () => {
+        const tab = $('#tabbar'), tabH = tab && !tab.classList.contains('is-hidden') ? tab.getBoundingClientRect().height : 0;
+        const h = dkFab.offsetHeight || 140;
+        return { atas: 70, bawah: innerHeight - tabH - h - TEPI };
+      };
+      function terapkan(animasi) {
+        if (!posisi || dkFab.hidden) return;
+        const b = batas(), w = dkFab.offsetWidth || 100;
+        const top = Math.round(b.atas + Math.min(1, Math.max(0, posisi.y)) * Math.max(0, b.bawah - b.atas));
+        dkFab.classList.toggle('is-nempel', !!animasi);
+        Object.assign(dkFab.style, { left: (posisi.sisi === 'kiri' ? TEPI : innerWidth - w - TEPI) + 'px', top: top + 'px', right: 'auto', bottom: 'auto' });
+      }
+      dkFab.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('#dk-fab-x')) return;
+        const r = dkFab.getBoundingClientRect();
+        geser = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, jalan: false };
+      });
+      dkFab.addEventListener('pointermove', (e) => {
+        if (!geser || e.pointerId !== geser.id) return;
+        if (!geser.jalan) {
+          if (Math.hypot(e.clientX - geser.x0, e.clientY - geser.y0) < AMBANG) return;
+          geser.jalan = true;
+          dkFab.setPointerCapture(e.pointerId);
+          dkFab.classList.remove('is-nempel');
+          dkFab.classList.add('is-geser');
+        }
+        const w = dkFab.offsetWidth, h = dkFab.offsetHeight;
+        const x = Math.min(innerWidth - w, Math.max(0, e.clientX - geser.dx)), y = Math.min(innerHeight - h, Math.max(0, e.clientY - geser.dy));
+        Object.assign(dkFab.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+      });
+      const lepas = (e) => {
+        if (!geser || e.pointerId !== geser.id) return;
+        const jalan = geser.jalan;
+        geser = null;
+        if (!jalan) return;
+        barusGeser = true;
+        setTimeout(() => { barusGeser = false; }, 350);
+        dkFab.classList.remove('is-geser');
+        const r = dkFab.getBoundingClientRect(), b = batas();
+        posisi = { sisi: r.left + r.width / 2 < innerWidth / 2 ? 'kiri' : 'kanan', y: b.bawah > b.atas ? (Math.min(b.bawah, Math.max(b.atas, r.top)) - b.atas) / (b.bawah - b.atas) : 1 };
+        try { localStorage.setItem('ycs_dk_fab_pos', JSON.stringify(posisi)); } catch (er) {}
+        terapkan(true);
+      };
+      dkFab.addEventListener('pointerup', lepas);
+      dkFab.addEventListener('pointercancel', lepas);
+      // klik yang menutup gerakan geser tidak membuka Dana Kaget
+      dkFab.addEventListener('click', (e) => { if (barusGeser) { e.stopPropagation(); e.preventDefault(); } }, true);
+      addEventListener('resize', () => terapkan(false));
+      new MutationObserver(() => terapkan(false)).observe(dkFab, { attributes: true, attributeFilter: ['hidden'] });
+      terapkan(false);
+    })();
     $('#dk-fab-x').addEventListener('click', () => { fabTutup = kunciFab(); try { sessionStorage.setItem('ycs_dk_fab_tutup', fabTutup); } catch (e) {} syncFab(); });
     if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { danaTerlihat = e.isIntersecting; syncFab(); }, { threshold: 0.2 }).observe($('#dana .dana__grid'));
     setInterval(() => { if (!document.hidden) syncFab(); }, 15000);
