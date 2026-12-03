@@ -634,6 +634,9 @@ function kodeDana_(v) {
   return teks_(v, 40).toUpperCase().replace(/\s+/g, '');
 }
 const kodeDanaValid_ = k => /^[A-Z0-9][A-Z0-9-]{2,19}$/.test(k);
+// Kode sendiri yang isinya tepat 8 huruf/angka (selain pola YCS-XXXXX) dianggap kode tiket wildcard oleh kotak
+// "Masukkan kode" di beranda → ditolak saat dibuat agar peserta tidak diarahkan ke halaman yang salah.
+const kodeDanaBentrok_ = k => k.replace(/[^A-Z0-9]/g, '').length === 8 && !/^YCS-?[A-Z0-9]{5}$/.test(k);
 function rp_(v) { return Math.max(0, Math.floor(Number(String(v == null ? '' : v).replace(/[^\d]/g, '')) || 0)); }
 // Warga festival dari email / nomor WA yang dipakai saat mengisi Satu Kata.
 function cariWarga_(ss, kontak) {
@@ -751,6 +754,7 @@ function adminDana_(p, ss) {
     let kode = kodeDana_(p.kode);
     if (!(total >= 1000 && total <= 1e9 && min >= 1 && maks >= min && maks <= total)) return {ok: false, error: 'nominal_tidak_valid'};
     if (kode && !kodeDanaValid_(kode)) return {ok: false, error: 'kode_tidak_valid'};
+    if (kode && kodeDanaBentrok_(kode)) return {ok: false, error: 'kode_bentrok'};
     return kunci_(LockService.getScriptLock(), () => {
       if (kode && cariKodeDana_(kodeSheet, kode)) return {ok: false, error: 'kode_sudah_ada'};
       if (!kode) { do { kode = 'YCS-' + acak_(5); } while (cariKodeDana_(kodeSheet, kode)); }

@@ -286,3 +286,18 @@ test('Satu Kata: wajib identitas + saluran, 1 email = 1 orang, kata kasar ditola
   assert.equal(app.get('stats').road.current, 2);
 });
 
+test('Dana Kaget: kode bisa ditentukan panitia, kecuali format tiket wildcard (8 huruf/angka)', () => {
+  const {app, token, warga, klaim} = siapDana();
+  app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {dana_aktif: 'YA'}});
+  // Kode ditentukan panitia (MRKT-103): bebas 3–20 karakter, kecuali tepat 8 huruf/angka (format tiket wildcard).
+  const buatKode = (kode) => app.post({aksi: 'admin-dana', sub: 'buat', token, total: 100000, min: 10000, maks: 50000, kode});
+  assert.equal(buatKode('live bali 2').kode, 'LIVEBALI2');
+  assert.equal(buatKode('YCS-BALI').kode, 'YCS-BALI');
+  assert.equal(buatKode('YCS-12345').kode, 'YCS-12345');
+  assert.equal(buatKode('LIVEBALI').error, 'kode_bentrok');
+  assert.equal(buatKode('LIVE-BALI').error, 'kode_bentrok');
+  assert.equal(buatKode('AB').error, 'kode_tidak_valid');
+  assert.equal(buatKode('BALI_2').error, 'kode_tidak_valid');
+  warga(1, 'w1@mail.com');
+  assert.ok(klaim('w1@mail.com', 'livebali2', 1).ok, 'peserta bisa klaim dengan kode buatan panitia (huruf kecil pun)');
+});
