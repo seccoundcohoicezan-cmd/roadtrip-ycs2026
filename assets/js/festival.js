@@ -2,6 +2,35 @@
    Dipakai beranda (#satu-kata) dan layar acara (/harapan/?display=1). Mengekspos window.YCSFestival. */
 (() => {
   'use strict';
+  // Resolusi kanvas adaptif (dipakai bersama festival & Lawan Monster). Biaya terbesar animasi adalah jumlah piksel
+  // yang digambar ulang tiap frame; HP yang tidak kuat 60 fps diturunkan bertahap 2 → 1,75 → 1,5 → 1,25 → 1, dan
+  // dinaikkan lagi bila sudah lama lancar. Diukur dari jeda antar-frame selama animasi berat (pertempuran) berjalan.
+  const RESOLUSI = window.YCSResolusi || (() => {
+    const asli = Math.min(2, window.devicePixelRatio || 1);
+    const TANGGA = [2, 1.75, 1.5, 1.25, 1].filter((x) => x < asli);
+    TANGGA.unshift(asli);
+    let i = 0, plafon = 0, jml = 0, total = 0, tJendela = 0, tUbah = 0, tNaik = 0, lancarSejak = 0;
+    const dengar = new Set();
+    const ganti = (baru, kini) => { i = baru; tUbah = kini; jml = total = 0; tJendela = kini; dengar.forEach((fn) => { try { fn(); } catch (e) {} }); };
+    return {
+      get dpr() { return TANGGA[i]; },
+      dengar(fn) { dengar.add(fn); },
+      catat(dtMs, kini = performance.now()) {
+        if (!(dtMs > 0) || dtMs > 1000) { jml = total = 0; tJendela = kini; lancarSejak = 0; return; } // jeda/tab tersembunyi: abaikan
+        jml++; total += Math.min(dtMs, 250);
+        if (kini - tJendela < 1200 || kini - tUbah < 1500) return;
+        const rata = total / jml;
+        jml = total = 0; tJendela = kini;
+        if (rata > 24 && i < TANGGA.length - 1) {
+          if (kini - tNaik < 6000) plafon = i + 1; // baru naik lalu berat lagi → jangan naik ke tingkat itu lagi
+          lancarSejak = 0; ganti(i + 1, kini); return;
+        }
+        if (rata < 18.5) { if (!lancarSejak) lancarSejak = kini; } else lancarSejak = 0;
+        if (lancarSejak && kini - lancarSejak > 8000 && i > plafon) { lancarSejak = 0; tNaik = kini; ganti(i - 1, kini); }
+      },
+    };
+  })();
+  window.YCSResolusi = RESOLUSI;
   const LATAR = { kecil: '/assets/img/festival/latar-900.webp', besar: '/assets/img/festival/latar-1600.webp' };
   // Lapisan teks "Youth Character Summit 2026" (dipotong dari latar, latar transparan) agar cahaya bisa datang dari belakangnya.
   // 6 gelembung nilai karakter (dipotong dari latar; posisi relatif terhadap gambar latar 1654×588).
@@ -222,9 +251,10 @@
     function ukur() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = RESOLUSI.dpr;
       W = w; H = h;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      latarKunci = '';
       // Layar lebar: gambar latar utuh selebar panggung. Layar tegak (HP): latar diperbesar sampai ±42% tinggi panggung
       // (sisi kiri-kanan terpotong) agar gerbang tidak tampak jauh dan plaza buatan di bawahnya tidak terlalu panjang.
       const rasio = siapLatar ? latar.height / latar.width : 588 / 1654;
@@ -285,7 +315,33 @@
       return w;
     }
 
-    function gambarLatar() {
+    // Latar (foto + plaza) dan sinar langit digambar ke kanvas cadangan, bukan tiap frame: belasan gradien
+    // selebar panggung per frame adalah biaya terbesar di HP. Foto & plaza hanya digambar ulang saat ukuran berubah;
+    // sinar (berputar sangat pelan) diperbarui tiap ±250 ms, atau tiap frame saat cahaya judul sedang dipicu.
+    const latarStatis = document.createElement('canvas'), latarCache = document.createElement('canvas');
+    let latarKunci = '', sinarT = -1e9;
+    function siapkanKanvas(c) {
+      const cw = Math.max(1, Math.round(W * dpr)), ch = Math.max(1, Math.round(H * dpr));
+      if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+      const x = c.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.clearRect(0, 0, W, H);
+      return x;
+    }
+    function gambarLatarCache(t) {
+      const kunci = W + 'x' + H + '@' + dpr + (siapLatar ? 'L' : '');
+      const baru = kunci !== latarKunci;
+      if (baru) { latarKunci = kunci; gambarLatar(siapkanKanvas(latarStatis)); }
+      if (gerakMinim) { ctx.drawImage(latarStatis, 0, 0, W, H); return; }
+      if (baru || t - sinarT > 250 || t < sinarT || pemicu(t) > 0) {
+        sinarT = t;
+        const x = siapkanKanvas(latarCache);
+        x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(latarStatis, 0, 0); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+        gambarSinar(x, t);
+      }
+      ctx.drawImage(latarCache, 0, 0, W, H);
+    }
+    function gambarLatar(ctx) {
       const ih = area.imgH;
       // lanjutan plaza di bawah gambar (warna diambil dari tepi bawah gambar)
       const g = ctx.createLinearGradient(0, ih - 2, 0, H);
@@ -334,7 +390,7 @@
       gerak(dt);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
-      gambarLatar();
+      gambarLatarCache(t);
       gambarSuasana(t);
       gambarGelembung(t);
       gambarJudul(t);
@@ -447,15 +503,29 @@
       ctx.restore();
     }
     // Warga panik: tanda seru berkedip + tetes keringat di atas kepala.
+    // Lencana "!" digambar sekali per ukuran lalu dipakai ulang (mengatur font & teks untuk puluhan warga tiap frame mahal).
+    const lencanaCache = new Map();
+    function lencanaPanik(s) {
+      const k = Math.round(s) + '@' + dpr;
+      let c = lencanaCache.get(k);
+      if (c) return c;
+      const r = s * 0.62, lw = Math.max(1.5, s * 0.16), sisi = Math.ceil((r + lw) * 2 + 2);
+      c = document.createElement('canvas'); c.width = c.height = Math.ceil(sisi * dpr);
+      const x = c.getContext('2d');
+      x.scale(dpr, dpr); x.translate(sisi / 2, sisi / 2);
+      x.fillStyle = '#FFE066'; x.strokeStyle = '#D7263D'; x.lineWidth = lw;
+      x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill(); x.stroke();
+      x.fillStyle = '#D7263D'; x.font = '900 ' + Math.round(s) + 'px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('!', 0, s * 0.03);
+      c.sisi = sisi;
+      if (lencanaCache.size > 60) lencanaCache.clear();
+      lencanaCache.set(k, c);
+      return c;
+    }
     function gambarPanik(x, y, h, t, w) {
-      const s = Math.max(6, h * 0.22), kedip = Math.sin(t / 90 + (w.r ? w.r() * 0 : 0) + x) > -0.3;
+      const s = Math.max(6, h * 0.22), kedip = Math.sin(t / 90 + x) > -0.3;
       ctx.save();
-      if (kedip) {
-        ctx.fillStyle = '#FFE066'; ctx.strokeStyle = '#D7263D'; ctx.lineWidth = Math.max(1.5, s * 0.16);
-        ctx.beginPath(); ctx.arc(x + h * 0.18, y - s * 0.75, s * 0.62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#D7263D'; ctx.font = '900 ' + Math.round(s) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('!', x + h * 0.18, y - s * 0.72);
-      }
+      if (kedip) { const c = lencanaPanik(s); ctx.drawImage(c, x + h * 0.18 - c.sisi / 2, y - s * 0.75 - c.sisi / 2, c.sisi, c.sisi); }
       const jatuh = ((t / 500 + x * 0.01) % 1);
       ctx.fillStyle = 'rgba(90,180,255,' + (0.9 - jatuh * 0.7) + ')';
       ctx.beginPath(); ctx.ellipse(x - h * 0.2, y + h * 0.05 + jatuh * h * 0.2, s * 0.16, s * 0.24, 0, 0, Math.PI * 2); ctx.fill();
@@ -553,8 +623,7 @@
     }
 
     /* ---------- Suasana langit: sinar berputar, judul berpendar, kilau, burung (ringan) ---------- */
-    function gambarSuasana(t) {
-      if (gerakMinim) return;
+    function gambarSinar(ctx, t) {
       const j = judul(), d = t / 1000, p = pemicu(t);
       ctx.save();
       ctx.beginPath(); ctx.rect(0, 0, W, area.imgH * 0.8); ctx.clip();
@@ -574,6 +643,15 @@
       const gl = ctx.createRadialGradient(j.x, j.y, 0, j.x, j.y, j.r * (1.5 + p * 0.6));
       gl.addColorStop(0, `rgba(255,238,180,${denyut})`); gl.addColorStop(0.6, `rgba(255,238,180,${denyut * 0.3})`); gl.addColorStop(1, 'rgba(255,238,180,0)');
       ctx.fillStyle = gl; ctx.fillRect(j.x - j.r * 2.2, j.y - j.r * 2.2, j.r * 4.4, j.r * 4.4);
+      ctx.restore();
+    }
+    // Kilau & burung tetap digambar tiap frame (kecil, murah) agar geraknya halus.
+    function gambarSuasana(t) {
+      if (gerakMinim) return;
+      const d = t / 1000;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, W, area.imgH * 0.8); ctx.clip();
+      ctx.globalCompositeOperation = 'lighter';
       for (const k of kilau) {
         const a = Math.max(0, Math.sin(d * k.k + k.f));
         if (a < 0.05) continue;
@@ -759,7 +837,7 @@
       raf = 0;
       if (!terlihat || document.hidden) { tLalu = 0; return; }
       if (t - tAkhir > 30) { tAkhir = t; gambar(t); }
-      raf = requestAnimationFrame(putar);
+      if (!raf) raf = requestAnimationFrame(putar); // mulai() di tengah frame sudah menjadwalkan: jangan buat rantai kedua
     }
     const mulai = () => { if (!raf) raf = requestAnimationFrame(putar); };
 
@@ -789,6 +867,7 @@
       return pilih;
     }
     new ResizeObserver(ukur).observe(canvas);
+    RESOLUSI.dengar(ukur);
     if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { terlihat = e.isIntersecting; if (terlihat) mulai(); }).observe(canvas);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) mulai(); });
 

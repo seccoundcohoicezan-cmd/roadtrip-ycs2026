@@ -268,13 +268,17 @@
     function ukur() {
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = RES ? RES.dpr : Math.min(2, window.devicePixelRatio || 1);
       W = w; H = h;
       kanvas.width = Math.round(w * dpr); kanvas.height = Math.round(h * dpr);
+      posBar = null;
     }
+    // Resolusi kanvas adaptif bersama festival (assets/js/festival.js): turun otomatis bila HP tidak kuat.
+    const RES = window.YCSResolusi;
+    if (RES) RES.dengar(ukur);
     new ResizeObserver(ukur).observe(stage);
     // Batas bawah HUD → variabel CSS: peringatan jurus & tombol layar penuh ditata tepat di bawahnya (tidak menumpuk).
-    new ResizeObserver(() => { if (hud.offsetHeight) stage.style.setProperty('--mon-hud-b', (hud.offsetTop + hud.offsetHeight + 8) + 'px'); }).observe(hud);
+    new ResizeObserver(() => { posBar = null; if (hud.offsetHeight) stage.style.setProperty('--mon-hud-b', (hud.offsetTop + hud.offsetHeight + 8) + 'px'); }).observe(hud);
 
     const levelIdx = () => Math.max(0, Math.min((st.levelMaks || 1) - 1, (st.level || 1) - 1));
     const target = () => (st && st.target ? st.target[levelIdx()] : 1);
@@ -380,12 +384,16 @@
       const kaki = l.y0 + (l.y1 - l.y0) * jalan.y;
       return { x: W * jalan.x, kaki, tinggi, atas: kaki - tinggi, lebar: tinggi * (st && st.wujud === 'lucu' ? 1.05 : 0.8) };
     }
-    // Titik tujuan aliran tenaga di bar (koordinat panggung).
+    // Titik tujuan aliran tenaga di bar (koordinat panggung). Posisi bar relatif terhadap panggung disimpan dan hanya
+    // diukur ulang saat ukuran berubah: getBoundingClientRect tiap frame memaksa layout ulang (penyebab patah-patah).
+    let posBar = null;
     function titikBar() {
-      const r = hud.getBoundingClientRect(), s = stage.getBoundingClientRect();
-      const bar = $('.mon__bar').getBoundingClientRect();
+      if (!posBar || !posBar.w) {
+        const r = hud.getBoundingClientRect(), s = stage.getBoundingClientRect(), bar = $('.mon__bar').getBoundingClientRect();
+        posBar = { x: bar.left - s.left, w: bar.width, y: bar.top - s.top + bar.height / 2 || r.bottom - s.top };
+      }
       const frac = Math.min(1, tampilTenaga / Math.max(1, target()));
-      return { x: bar.left - s.left + bar.width * Math.max(0.04, frac), y: bar.top - s.top + bar.height / 2 || r.bottom - s.top };
+      return { x: posBar.x + posBar.w * Math.max(0.04, frac), y: posBar.y };
     }
 
     /* ---------- Gambar ---------- */
@@ -712,15 +720,18 @@
         else if (mati && !w.mati) fest.tumbang(w, w.layar && w.layar.x < g.x ? -1 : 1);
       });
     }
+    // HUD ditulis hanya bila nilainya berubah: menulis DOM tiap frame memicu hitung ulang gaya & layout.
+    const hudLama = {};
+    const tulisJika = (k, nilai, fn) => { if (hudLama[k] !== nilai) { hudLama[k] = nilai; fn(nilai); } };
+    const elNyawa = $('.mon__nyawa'), elNbar = $('.mon__nbar'), elNbarI = $('.mon__nbar i'), elNpersen = $('.mon__npersen');
+    const elBar = $('.mon__bar'), elBarI = $('.mon__bar i'), elAngka = $('.mon__angka');
     function tulisNyawa() {
-      const box = $('.mon__nyawa');
-      box.hidden = !st || !st.jurus || st.fase === 'tunggu';
-      if (box.hidden) return;
+      const sembunyi = !st || !st.jurus || st.fase === 'tunggu';
+      tulisJika('nh', sembunyi, (v) => { elNyawa.hidden = v; });
+      if (sembunyi) return;
       const n = Math.max(0, Math.min(100, st.nyawa ?? 100));
-      $('.mon__nbar i').style.transform = `scaleX(${n / 100})`;
-      $('.mon__nbar').setAttribute('aria-valuenow', String(Math.round(n)));
-      box.classList.toggle('is-kritis', n < 30);
-      $('.mon__npersen').textContent = st.totalWarga ? `${nf.format(Math.round((st.totalWarga || 0) * n / 100))}/${nf.format(st.totalWarga)}` : Math.round(n) + '%';
+      tulisJika('nt', n, (v) => { elNbarI.style.transform = `scaleX(${v / 100})`; elNbar.setAttribute('aria-valuenow', String(Math.round(v))); elNyawa.classList.toggle('is-kritis', v < 30); });
+      tulisJika('np', st.totalWarga ? `${nf.format(Math.round((st.totalWarga || 0) * n / 100))}/${nf.format(st.totalWarga)}` : Math.round(n) + '%', (v) => { elNpersen.textContent = v; });
     }
 
     function gambarSinar(g, p) {
@@ -858,6 +869,7 @@
     function gambar(t) {
       raf = 0;
       if (!st || el.hidden || !W) return;
+      if (RES && tLalu && st.fase === 'tanding') RES.catat(t - tLalu, t);
       const dt = tLalu ? Math.min(0.1, (t - tLalu) / 1000) : 0;
       tLalu = t;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -937,8 +949,11 @@
       tulisBar();
       tulisNyawa();
       const hidup = partikel.length || teks.length || letusan.length || efekPot.length || (comboTampil && t - comboTampil.t0 < 900) || sinarJurus.length || konfeti.length || (akhir && !akhir.selesai) || (st.fase === 'tanding' && !gerakMinim) || (tumbuh.t0 && t - tumbuh.t0 < 900) || masuk;
-      if (hidup && panggungTerlihat && !document.hidden) raf = requestAnimationFrame(gambar);
-      else tLalu = 0;
+      // Efek yang dipicu selama frame ini (tembak, letusan, …) bisa sudah menjadwalkan frame berikutnya lewat mulaiGambar():
+      // jangan menjadwalkan lagi. Dulu tiap kejadian itu menambah satu rantai rAF baru, sehingga panggung digambar
+      // 2×, 3×, … per frame dan makin berat selama pertempuran (makin sering tap, makin patah-patah).
+      if (hidup && panggungTerlihat && !document.hidden) { if (!raf) raf = requestAnimationFrame(gambar); }
+      else if (!raf) tLalu = 0;
     }
     function tebarKonfeti() {
       if (gerakMinim) return;
@@ -967,9 +982,9 @@
     function tulisBar() {
       const tg = target();
       const persen = Math.max(0, Math.min(100, tampilTenaga / Math.max(1, tg) * 100));
-      $('.mon__bar i').style.transform = `scaleX(${persen / 100})`;
-      $('.mon__bar').setAttribute('aria-valuenow', String(Math.round(persen)));
-      $('.mon__angka').textContent = `${nf.format(Math.round(tampilTenaga))} / ${nf.format(tg)} tenaga`;
+      tulisJika('bt', Math.round(persen * 10) / 1000, (v) => { elBarI.style.transform = `scaleX(${v})`; }); // 0,1% sudah halus
+      tulisJika('ba', Math.round(persen), (v) => { elBar.setAttribute('aria-valuenow', String(v)); });
+      tulisJika('bn', `${nf.format(Math.round(tampilTenaga))} / ${nf.format(tg)} tenaga`, (v) => { elAngka.textContent = v; });
     }
 
     /* ---------- Tampilan per fase ---------- */
