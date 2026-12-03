@@ -79,6 +79,8 @@
     .dn-row { display: grid; gap: var(--space-3); align-items: end; }
     @media (min-width: 48rem) { .dn-row { grid-template-columns: repeat(4, 1fr); } .dn-row--filter { grid-template-columns: repeat(2, minmax(0, 16rem)); } }
     .dn-teks { margin-top: var(--space-3); }
+    .dn-kode-field { max-width: 26rem; margin-top: var(--space-3); }
+    .dn-kode-field .field__hint.is-salah { color: var(--error); }
     .dn-teks summary { cursor: pointer; font-size: .875rem; font-weight: 700; color: var(--primary); }
     .dn-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
     #p-dana .set-card { scroll-margin-top: 8rem; }
@@ -448,9 +450,7 @@
               <div class="field"><label for="dn-maks">Maks / orang (Rp)</label><input class="input" id="dn-maks" inputmode="numeric" value="40000" required></div>
               <div class="field"><label for="dn-label">Label di papan</label><input class="input" id="dn-label" maxlength="60" placeholder="Live 2 Des"></div>
             </div>
-            <details class="dn-teks"><summary>Pakai kode sendiri (opsional)</summary>
-              <div class="field" style="max-width:20rem;margin-top:.75rem"><label for="dn-kode">Kode</label><input class="input input--mono" id="dn-kode" maxlength="20" autocomplete="off" placeholder="Kosong = YCS-XXXXX otomatis"></div>
-            </details>
+            <div class="field dn-kode-field"><label for="dn-kode">Kode (tentukan sendiri)</label><input class="input input--mono" id="dn-kode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: LIVEBALI2 — kosong = YCS-XXXXX otomatis" aria-describedby="dn-kode-hint"><p class="field__hint" id="dn-kode-hint">3–20 karakter: huruf, angka, atau tanda minus. Huruf kecil otomatis jadi kapital, spasi dibuang.</p></div>
             <div class="dn-aksi"><button class="btn btn--primary btn--sm" type="submit" id="dn-buat">Buat kode</button><span class="field__hint" id="dn-kira" aria-live="polite"></span></div>
             <p class="field__hint" id="dn-status" role="status"></p>
           </form>
@@ -1570,7 +1570,22 @@
     let danaAdm = null;
     const rpTeks = (n) => 'Rp' + nf.format(n || 0);
     const angka = (v) => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
-    const ERR_DANA = {nominal_tidak_valid: 'Periksa nominal: total ≥ Rp1.000, minimal ≥ 1, maksimal ≥ minimal dan tidak melebihi total.', kode_tidak_valid: 'Kode 3–20 karakter: huruf, angka, atau tanda minus.', kode_sudah_ada: 'Kode itu sudah dipakai. Pakai kode lain atau kosongkan agar dibuat otomatis.'};
+    const ERR_DANA = {nominal_tidak_valid: 'Periksa nominal: total ≥ Rp1.000, minimal ≥ 1, maksimal ≥ minimal dan tidak melebihi total.', kode_tidak_valid: 'Kode 3–20 karakter: huruf, angka, atau tanda minus.', kode_sudah_ada: 'Kode itu sudah dipakai. Pakai kode lain atau kosongkan agar dibuat otomatis.', kode_bentrok: 'Kode berisi tepat 8 huruf/angka sama formatnya dengan tiket wildcard. Tambah atau kurangi 1 karakter (mis. LIVEBALI → LIVEBALI2).'};
+    // Pratinjau kode sendiri: sama dengan aturan server (Code.gs kodeDana_/kodeDanaValid_/kodeDanaBentrok_).
+    const kodeDanaRapi = (v) => String(v || '').toUpperCase().replace(/\s+/g, '');
+    function cekKodeDana(v) {
+      const k = kodeDanaRapi(v);
+      if (!k) return '';
+      if (!/^[A-Z0-9][A-Z0-9-]{2,19}$/.test(k)) return ERR_DANA.kode_tidak_valid;
+      if (k.replace(/[^A-Z0-9]/g, '').length === 8 && !/^YCS-?[A-Z0-9]{5}$/.test(k)) return ERR_DANA.kode_bentrok;
+      return '';
+    }
+    const HINT_KODE = '3–20 karakter: huruf, angka, atau tanda minus. Huruf kecil otomatis jadi kapital, spasi dibuang.';
+    $('#dn-kode').addEventListener('input', () => {
+      const v = $('#dn-kode').value, salah = cekKodeDana(v), h = $('#dn-kode-hint');
+      h.textContent = salah || (kodeDanaRapi(v) ? `Peserta mengetik: ${kodeDanaRapi(v)}` : HINT_KODE);
+      h.classList.toggle('is-salah', !!salah);
+    });
     function kiraDana() {
       const t = angka($('#dn-total').value), mi = angka($('#dn-min').value), ma = angka($('#dn-maks').value);
       $('#dn-kira').textContent = t && mi && ma >= mi ? `Perkiraan ${nf.format(Math.ceil(t / ma))}–${nf.format(Math.floor(t / mi))} penerima` : 'Isi total, minimal, dan maksimal.';
@@ -1641,13 +1656,14 @@
       e.preventDefault();
       const body = {sub: 'buat', total: angka($('#dn-total').value), min: angka($('#dn-min').value), maks: angka($('#dn-maks').value), label: $('#dn-label').value.trim(), kode: $('#dn-kode').value.trim()};
       if (!(body.total >= 1000 && body.min >= 1 && body.maks >= body.min && body.maks <= body.total)) { $('#dn-status').textContent = ERR_DANA.nominal_tidak_valid; return; }
+      if (cekKodeDana(body.kode)) { $('#dn-status').textContent = cekKodeDana(body.kode); $('#dn-kode').focus(); return; }
       const btn = $('#dn-buat');
       sibuk(btn, true);
       const d = await api('admin-dana', body);
       sibuk(btn, false);
       if (!d.ok) { $('#dn-status').textContent = ERR_DANA[d.error] || pesan(d); return; }
       $('#dn-status').textContent = `Kode ${d.kode} siap dibagikan.`;
-      $('#dn-kode').value = '';
+      $('#dn-kode').value = ''; $('#dn-kode').dispatchEvent(new Event('input'));
       toast(`Kode ${d.kode} dibuat.`);
       try { await navigator.clipboard.writeText(d.kode); } catch (er) {}
       muatDana();

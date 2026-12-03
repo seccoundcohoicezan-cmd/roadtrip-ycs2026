@@ -2677,6 +2677,7 @@
       const m = v.trim().toUpperCase(), b = m.replace(/[^A-Z0-9]/g, '');
       if (/^YCS-?[A-Z0-9]{0,5}$/.test(m) && m.length >= 3) return 'dana';
       if (b.length === 8 && !/^YCS/.test(m)) return 'wild';
+      if (b.length > 8) return 'dana'; // kode Dana Kaget buatan panitia (bebas, 3–20 karakter)
       return '';
     }
     function syncKode() {
@@ -2696,7 +2697,8 @@
       e.preventDefault();
       const mentah = $('#kode-input').value.trim().toUpperCase();
       const bersih = mentah.replace(/[^A-Z0-9]/g, '');
-      if (bersih.length < 5) { $('#kode-error').textContent = 'Kode terlalu pendek. Periksa lagi kode dari email atau panitia.'; return; }
+      if (bersih.length < 3) { $('#kode-error').textContent = 'Kode terlalu pendek. Periksa lagi kode dari email atau panitia.'; return; }
+      // Tiket wildcard selalu tepat 8 huruf/angka; selain itu = kode Dana Kaget (termasuk kode yang ditentukan panitia).
       const dana = /^YCS-?[A-Z0-9]{5}$/.test(mentah) || bersih.length !== 8;
       if (dana) { kodeDlg.close(); bukaDanaDenganKode(mentah); return; }
       location.href = 'klaim/?kode=' + encodeURIComponent(bersih);
