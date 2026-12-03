@@ -508,7 +508,7 @@
     const jt = stMon && stMon.juaraTop && stMon.juaraTop.top ? stMon.juaraTop.top : [];
     const juara = (i) => jt.find((x) => x.peringkat === i + 1);
     const ada = jt.length > 0;
-    $('#g-lb-sub').textContent = ada ? `Juara event terakhir${stMon.juaraTop.t ? ' · ' + new Date(stMon.juaraTop.t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }) : ''}. Rebut kursinya di event berikutnya!` : 'Hadiah langsung tiap event, tanpa undian. Kursinya masih kosong!';
+    $('#g-lb-sub').textContent = ada ? `Juara event terakhir${stMon.juaraTop.t ? ' · ' + new Date(stMon.juaraTop.t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }) : ''}. Rebut kursinya di event berikutnya! Syarat: Raja Batu harus kalah.` : 'Hadiah langsung tanpa undian, syaratnya Raja Batu harus kalah. Kursinya masih kosong!';
     const kartu = (n, i) => {
       const j = juara(i), nama = j ? esc(j.nama) : 'Bisa kamu!';
       return `<li class="is-${i + 1}"><span class="g-podium__ava">${i === 0 ? '<span class="g-podium__mahkota" aria-hidden="true">👑</span>' : ''}${j ? esc(String(j.nama).trim().charAt(0).toUpperCase()) : '?'}</span>`

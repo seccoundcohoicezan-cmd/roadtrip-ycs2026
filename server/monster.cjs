@@ -573,15 +573,15 @@ function buatMonster(app, opsi = {}) {
 
   // Event selesai: kontribusi akhir ditulis ke tab tiket + satu baris ringkasan di tab Monster Event.
   // Hadiah otomatis Top kontributor (nominal dari Pengaturan monster_hadiah_top, mis. "100000,50000,50000").
-  // syarat "menang" = hanya bila bos tumbang; "selalu" = tetap diberikan walau monster menang/kabur.
+  // Syarat tetap (MRKT-105): hadiah Top HANYA bila bos tumbang. Monster menang / kabur = tidak ada hadiah Top.
   const nominalTop = (m) => String(m.hadiahTop ?? '').split(/[,;\s]+/).map((x) => Math.round(Number(x.replace(/\./g, '')))).filter((x) => x > 0).slice(0, 5);
   const identitas = (pid) => { const k = kunciPemain(pid); if (k.startsWith('uji:')) { const o = st.ujiPemain[pid] || {}; return {kunci: k, nama: o.nama || 'Penguji', sekolah: o.sekolah || '', provinsi: o.provinsi || ''}; } const o = peserta(k) || {}; return {kunci: k, nama: o.nama || '', sekolah: o.sekolah || '', provinsi: o.provinsi || ''}; };
   function tetapkanTop(id, e, out) {
     const m = (cfg() || {}).monster || {};
-    const nominal = nominalTop(m), syarat = m.hadiahTopSyarat === 'menang' ? 'menang' : 'selalu';
+    const nominal = nominalTop(m);
     e.top = []; e.topT = now();
     if (!nominal.length) return;
-    if (syarat === 'menang' && !out.kalah) { e.topCatatan = 'bos tidak tumbang'; return; }
+    if (!out.kalah) { e.topCatatan = 'bos tidak tumbang'; return; }
     // Pemain yang ditandai curang (curiga / diskualifikasi) tidak ikut hadiah Top; posisinya diisi peringkat berikutnya.
     const urut = Object.entries(e.u).filter(([pid, u]) => u.p > 0 && !tanpaHadiahTop(e, pid)).sort((a, b) => b[1].p - a[1].p).slice(0, nominal.length);
     e.top = urut.map(([pid, u], i) => ({pid, p: u.p, peringkat: i + 1, nominal: nominal[i]}));

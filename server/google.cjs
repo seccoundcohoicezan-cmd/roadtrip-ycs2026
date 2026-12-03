@@ -1,16 +1,18 @@
 // Login Google (MRKT-105): verifikasi ID token Google Identity Services tanpa dependensi.
 // Token (JWT RS256) diperiksa dengan kunci publik Google (JWKS, disimpan di memori sesuai Cache-Control).
-// Env: GOOGLE_CLIENT_ID (Client ID OAuth "Web application"; kosong = fitur mati, tombol Google tidak tampil).
+// Env: GOOGLE_CLIENT_ID (opsional; bawaan = Client ID YCS di bawah; "off" = tombol Google tidak tampil).
 const crypto = require('node:crypto');
 
 const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
+// Client ID OAuth web YCS (publik, tampil di halaman). Env GOOGLE_CLIENT_ID menimpanya; GOOGLE_CLIENT_ID=off mematikan fitur.
+const CLIENT_ID_BAWAAN = '337931747803-deiashop498s469vhfs4ifc537vl4pho.apps.googleusercontent.com';
 const PENERBIT = ['accounts.google.com', 'https://accounts.google.com'];
 
 const b64json = (s) => JSON.parse(Buffer.from(s, 'base64url').toString('utf8'));
 
 // ambilJwks() → {keys:[...], maxAge?}; uji memberi tiruan.
 function buatGoogle(o = {}) {
-  const clientId = () => String(o.clientId !== undefined ? o.clientId : process.env.GOOGLE_CLIENT_ID || '').trim();
+  const clientId = () => { const v = String(o.clientId !== undefined ? o.clientId : process.env.GOOGLE_CLIENT_ID || CLIENT_ID_BAWAAN).trim(); return v === 'off' ? '' : v; };
   const now = o.now || Date.now;
   const ambilJwks = o.ambilJwks || (async () => {
     const r = await fetch(JWKS_URL, {signal: AbortSignal.timeout(5000)});
