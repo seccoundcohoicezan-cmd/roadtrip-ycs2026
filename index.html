@@ -23,6 +23,7 @@
   <!-- Preload hanya gambar slide 1, persis sama dengan srcset/sizes <img> hero agar tidak mengunduh dua berkas.
        (Dulu HP mem-preload bg-uludanu2-m.webp 88 KB yang tidak dipakai + foto slide 2 → rebutan bandwidth dengan LCP.) -->
   <link rel="preload" as="image" href="assets/img/bali/bg-uludanu2-800.webp" imagesrcset="assets/img/bali/bg-uludanu2-800.webp 800w, assets/img/bali/bg-uludanu2-1440.webp 1440w" imagesizes="(min-width: 64rem) 100vw, 94vw" fetchpriority="high">
+  <script>(function(){try{var n=navigator,c=n.hardwareConcurrency||8,m=n.deviceMemory||8,d=n.connection&&n.connection.saveData;if(c<=4||m<=3||d)document.documentElement.classList.add('hemat');}catch(e){}})();</script>
   <script>
     // Gambar pop-up adalah LCP di HP. Server melayaninya di alamat tetap /api/popup-tampil (domain sendiri), jadi
     // kunjungan pertama bisa langsung mem-preload-nya di sini, sebelum gladi.js & stylesheet, tanpa menunggu /api/config.
@@ -139,6 +140,7 @@
     .container { width: min(100% - 2 * var(--margin-m), var(--container)); margin-inline: auto; }
     @media (min-width: 64rem) { .container { width: min(100% - 2 * var(--margin-d), var(--container)); } }
     .section { padding-block: var(--space-7); }
+
 
     .eyebrow {
       display: inline-flex; align-items: center; gap: var(--space-2);
@@ -1642,6 +1644,17 @@
       .js .reveal { opacity: 1; transform: none; }
       .doodle--float, .doodle--spin { animation: none; }
     }
+      /* ---- Performa (MRKT-110) ----
+       1) HP/tablet: header & menu bawah tanpa blur latar (backdrop-filter sangat berat bagi GPU HP saat menggulir).
+       2) Animasi di bagian yang tidak terlihat dijeda (kelas .anim-jeda dipasang IntersectionObserver).
+       3) Perangkat hemat (≤4 inti / RAM ≤3 GB / mode hemat data): hiasan bergerak dimatikan. */
+    @media (max-width: 63.99rem) {
+      .site-header { background: color-mix(in srgb, var(--bg) 97%, transparent); backdrop-filter: none; -webkit-backdrop-filter: none; }
+      html .tabbar { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    }
+    .anim-jeda, .anim-jeda *, .anim-jeda *::before, .anim-jeda *::after { animation-play-state: paused !important; }
+    .hemat .sticker--float, .hemat .sticker--sway, .hemat .doodle--float, .hemat .doodle--spin, .hemat .rb-awan, .hemat .nav__dot { animation: none !important; }
+    .hemat .site-header, .hemat .site-header.is-scrolled, html.hemat .tabbar, .hemat .share-dialog::backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   </style>
   <link rel="stylesheet" href="assets/css/komponen.css">
 </head>
@@ -2324,13 +2337,13 @@
               <summary class="link-arrow">Lihat detail perjalanan <svg aria-hidden="true"><use href="#i-arrow"/></svg></summary>
               <p class="small mt-2">Rute 11 hari, berangkat dari Universitas STEKOM Semarang:</p>
               <ol class="dest-list">
-                <li class="dest"><img src="https://events.stekom.ac.id/api/media/43616/view" width="1444" height="1089" loading="lazy" alt="Penyelam di antara terumbu karang Gili Ketapang"><div><p class="dest__loc">Probolinggo</p><h4>Pulau Gili Ketapang</h4><p>Snorkeling edukatif: ekosistem laut dan dampak perubahan iklim.</p></div></li>
-                <li class="dest"><img src="https://events.stekom.ac.id/api/media/43618/view" width="1448" height="1086" loading="lazy" alt="Pantai berpasir putih dengan air jernih di Teluk Banyuwedang"><div><p class="dest__loc">Teluk Banyuwedang</p><h4>Pantai Pasir Putih</h4><p>Melatih kemandirian, kerja sama, dan kepedulian lingkungan.</p></div></li>
-                <li class="dest"><img src="https://events.stekom.ac.id/api/media/43619/view" width="1254" height="762" loading="lazy" alt="Bukit hijau Batu Kursi di Buleleng"><div><p class="dest__loc">Buleleng</p><h4>Bukit Batu Kursi</h4><p>Belajar geografi dan adaptasi flora pesisir.</p></div></li>
-                <li class="dest"><img src="https://events.stekom.ac.id/api/media/43620/view" width="1448" height="1086" loading="lazy" alt="Hutan hujan tropis di lereng Gunung Sanghyang"><div><p class="dest__loc">Bali</p><h4>Gunung Sanghyang</h4><p>Mendaki hutan hujan tropis, belajar keanekaragaman hayati.</p></div></li>
-                <li class="dest"><img src="https://events.stekom.ac.id/api/media/43621/view" width="736" height="528" loading="lazy" alt="Pura Ulun Danu Beratan di Bedugul"><div><p class="dest__loc">Bedugul</p><h4>Ulun Danu Beratan</h4><p>Sistem Subak dan cermin toleransi beragama.</p></div></li>
-                <li class="dest"><img src="https://events.stekom.ac.id/api/media/43623/view" width="1600" height="898" loading="lazy" alt="Peserta belajar bersama siswa di SLBN Buleleng"><div><p class="dest__loc">SLBN Buleleng</p><h4>Pelatihan bahasa isyarat</h4><p>Berinteraksi setara bersama teman-teman disabilitas.</p></div></li>
-                <li class="dest"><img src="https://events.stekom.ac.id/api/media/43622/view" width="1536" height="1024" loading="lazy" alt="Kembang api di Garuda Wisnu Kencana"><div><p class="dest__loc">GWK, Bali</p><h4>Malam Tahun Baru di GWK</h4><p>Merayakan pergantian tahun 2027 bersama.</p></div></li>
+                <li class="dest"><img src="assets/img/destinasi/43616.webp" width="240" height="181" loading="lazy" decoding="async" alt="Penyelam di antara terumbu karang Gili Ketapang"><div><p class="dest__loc">Probolinggo</p><h4>Pulau Gili Ketapang</h4><p>Snorkeling edukatif: ekosistem laut dan dampak perubahan iklim.</p></div></li>
+                <li class="dest"><img src="assets/img/destinasi/43618.webp" width="240" height="180" loading="lazy" decoding="async" alt="Pantai berpasir putih dengan air jernih di Teluk Banyuwedang"><div><p class="dest__loc">Teluk Banyuwedang</p><h4>Pantai Pasir Putih</h4><p>Melatih kemandirian, kerja sama, dan kepedulian lingkungan.</p></div></li>
+                <li class="dest"><img src="assets/img/destinasi/43619.webp" width="240" height="146" loading="lazy" decoding="async" alt="Bukit hijau Batu Kursi di Buleleng"><div><p class="dest__loc">Buleleng</p><h4>Bukit Batu Kursi</h4><p>Belajar geografi dan adaptasi flora pesisir.</p></div></li>
+                <li class="dest"><img src="assets/img/destinasi/43620.webp" width="240" height="180" loading="lazy" decoding="async" alt="Hutan hujan tropis di lereng Gunung Sanghyang"><div><p class="dest__loc">Bali</p><h4>Gunung Sanghyang</h4><p>Mendaki hutan hujan tropis, belajar keanekaragaman hayati.</p></div></li>
+                <li class="dest"><img src="assets/img/destinasi/43621.webp" width="240" height="172" loading="lazy" decoding="async" alt="Pura Ulun Danu Beratan di Bedugul"><div><p class="dest__loc">Bedugul</p><h4>Ulun Danu Beratan</h4><p>Sistem Subak dan cermin toleransi beragama.</p></div></li>
+                <li class="dest"><img src="assets/img/destinasi/43623.webp" width="240" height="135" loading="lazy" decoding="async" alt="Peserta belajar bersama siswa di SLBN Buleleng"><div><p class="dest__loc">SLBN Buleleng</p><h4>Pelatihan bahasa isyarat</h4><p>Berinteraksi setara bersama teman-teman disabilitas.</p></div></li>
+                <li class="dest"><img src="assets/img/destinasi/43622.webp" width="240" height="160" loading="lazy" decoding="async" alt="Kembang api di Garuda Wisnu Kencana"><div><p class="dest__loc">GWK, Bali</p><h4>Malam Tahun Baru di GWK</h4><p>Merayakan pergantian tahun 2027 bersama.</p></div></li>
               </ol>
             </details>
           </div>
@@ -3516,6 +3529,12 @@
     const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
     const norm = (s) => (s || '').toLocaleLowerCase('id').normalize('NFD').replace(/[̀-ͯ]/g, '');
     // Foto yang gagal dimuat diganti inisial nama agar kartu tetap rapi.
+    function fotoKecil(u) {
+      const m = /^https:\/\/events\.stekom\.ac\.id\/api\/media\/(\d+)\/view/.exec(u || '');
+      if (m) return 'assets/img/finalis/' + m[1] + '.webp';
+      const g = /^(https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+)(?:=[\w-]*)?$/.exec(u || '');
+      return g ? g[1] + '=w400-rw' : u;
+    }
     function isiFoto(box, f, monoClass) {
       box.textContent = '';
       const mono = document.createElement('span');
@@ -3538,8 +3557,10 @@
       img.decoding = 'async';
       img.width = 480; img.height = 600;
       img.referrerPolicy = 'no-referrer';
-      img.onerror = () => img.remove();
-      img.src = f.foto;
+      // Foto asli di events.stekom.ac.id bisa 0,3–5 MB; pakai thumbnail WebP ±25 KB (tools/thumb-finalis.py).
+      const asli = f.foto, kecil = fotoKecil(asli);
+      img.onerror = () => { if (img.src !== asli && kecil !== asli) img.src = asli; else img.remove(); };
+      img.src = kecil;
       box.append(img);
     }
     function renderFinalis() {
@@ -4263,6 +4284,11 @@
     muatFestival();
     setInterval(() => { if (!document.hidden && !fest.classList.contains('is-locked')) muatFestival(); }, 90000);
 
+    /* ---------- Performa: jeda animasi CSS di bagian yang tidak terlihat ---------- */
+    if ('IntersectionObserver' in window) {
+      const ioJeda = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('anim-jeda', !e.isIntersecting)), { rootMargin: '200px 0px' });
+      document.querySelectorAll('main > section, body > section, main > .section').forEach((el) => ioJeda.observe(el));
+    }
     /* ---------- Pemenang undian Lawan Monster (/api/pemenang, nama disingkat) ---------- */
     const HP = /\b(hp|handphone|smartphone|ponsel|iphone|samsung|xiaomi|redmi|oppo|vivo|realme|infinix|poco)\b/i;
     async function muatJuara() {
