@@ -621,14 +621,52 @@
 
     /* ============ Festival Satu Kata: 1 data = 1 warga kecil di plaza Bali ============ */
     /* ============ Pemenang undian (anak muda: tegas, simpel) ============ */
-    .juara { margin-top: var(--space-5); padding: clamp(1.25rem, 4vw, 2rem); border-radius: var(--r-lg); background: var(--navy-950); color: var(--white); box-shadow: var(--e3); }
-    .juara__judul { margin-top: .5rem; font-size: var(--fs-h1); line-height: 1.1; color: var(--white); }
-    .juara__kepala { max-width: 40rem; }
-    .juara__label { display: inline-block; padding: .25rem .75rem; border-radius: var(--r-pill); background: var(--sun-400); color: var(--navy-900); font-size: var(--fs-xs); font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
-    .juara__sub { margin-top: .5rem; color: var(--blue-100); }
-    .juara__daftar { display: grid; gap: .75rem; margin: var(--space-5) 0 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
-    .juara__item { display: flex; align-items: center; gap: .75rem; padding: .875rem 1rem; border-radius: var(--r-lg); background: var(--navy-900); border: 1px solid var(--navy-800); }
-    .juara__item.is-hp { background: linear-gradient(135deg, var(--coral-500), var(--sun-500)); border-color: transparent; box-shadow: 0 16px 34px -18px var(--coral-500); }
+    /* 8 slot HP hadiah (siluet HP), terisi saat ada pemenang */
+    @keyframes juara-kilau { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+    /* Kartu "Yang udah bawa pulang HP" (MRKT-110): banner + ringkasan skor + panduan lipat. */
+    .juara { display: grid; gap: var(--space-3); margin-top: var(--space-5); }
+    .juara__hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: clamp(1.25rem, 4vw, 2rem) clamp(1.25rem, 4vw, 2rem) 3.25rem; border-radius: var(--r-xl); background: radial-gradient(80% 120% at 100% 0%, #1D3B9A 0%, transparent 60%), linear-gradient(160deg, var(--navy-900), var(--navy-950)); color: var(--white); box-shadow: var(--e3); }
+    .juara__kepala { position: relative; z-index: 2; max-width: 34rem; }
+    .juara__label { display: inline-block; padding: .3rem .85rem; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--sun-400), var(--sun-500)); color: var(--navy-950); font-size: var(--fs-sm); font-weight: 800; }
+    .juara__judul { margin-top: .75rem; font-size: clamp(1.75rem, 6.5vw, 2.75rem); line-height: 1.08; font-weight: 900; color: var(--white); letter-spacing: -.01em; }
+    .juara__hp-teks { position: relative; display: block; width: fit-content; margin-top: .1em; font-size: 1.45em; line-height: 1; background: linear-gradient(180deg, #FFE08A, var(--sun-500)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .juara__hp-teks::after { content: ""; position: absolute; left: 0; right: -.35em; bottom: -.12em; height: .14em; border-radius: 99px; background: linear-gradient(90deg, var(--sun-400), #F79009); transform: rotate(-3deg); }
+    .juara__sub { margin-top: .9rem; color: var(--blue-100); font-size: var(--fs-sm); line-height: 1.45; max-width: 22rem; }
+    .juara__hp { position: relative; z-index: 2; display: grid; place-items: center; width: clamp(7rem, 30vw, 11rem); margin: 0; }
+    .juara__hp img { width: 100%; height: auto; transform: rotate(-12deg); filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .55)); }
+    .juara__hp-pita { position: absolute; right: -4%; bottom: 2%; display: grid; place-items: center; align-content: center; width: clamp(3.75rem, 13vw, 4.75rem); aspect-ratio: 1; border-radius: 50%; background: var(--sun-400); color: var(--navy-950); font-size: clamp(1rem, 3.6vw, 1.25rem); font-weight: 900; line-height: 1; box-shadow: 0 8px 18px -6px rgba(0, 0, 0, .55); }
+    .juara__hp-pita small { font-size: .6em; font-weight: 700; margin-bottom: 2px; }
+    .juara__gelombang { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: -1.6rem; height: 3.2rem; border-radius: 50%; background: linear-gradient(90deg, var(--sun-500), #F79009); transform: rotate(-4deg); box-shadow: 0 -10px 0 0 color-mix(in srgb, var(--white) 92%, transparent); }
+    .juara__ringkas { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--e2); }
+    .juara__cincin { position: relative; display: grid; place-items: center; width: 5.5rem; aspect-ratio: 1; }
+    .juara__cincin svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .juara__cincin circle { fill: none; stroke-width: 7; }
+    .juara__cincin-dasar { stroke: color-mix(in srgb, var(--sun-400) 30%, transparent); }
+    .juara__cincin-isi { stroke: var(--sun-500); stroke-linecap: round; stroke-dasharray: calc(var(--p) * 1) 100; transition: stroke-dasharray .6s ease; }
+    .juara__cincin p { display: grid; justify-items: center; margin: 0; line-height: 1; }
+    .juara__cincin b { font-size: 1.9rem; font-weight: 900; color: var(--heading); }
+    .juara__cincin span { font-size: var(--fs-xs); font-weight: 700; color: var(--text-3); }
+    .juara__ringkas-isi { display: grid; gap: var(--space-2); min-width: 0; }
+    .juara__ringkas-isi strong { color: var(--heading); font-size: var(--fs-body); line-height: 1.3; }
+    .juara__panduan { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: var(--tap); padding: 0 1rem; border: 0; border-radius: var(--r-pill); background: var(--primary-soft); color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
+    .juara__panduan svg { width: 1.15rem; height: 1.15rem; flex: none; }
+    .juara__panduan span { flex: 1; text-align: center; }
+    .juara__panah { transition: transform .2s ease; }
+    .juara__panduan[aria-expanded="true"] .juara__panah { transform: rotate(90deg); }
+    .juara__panduan:focus-visible { outline: none; box-shadow: var(--ring); }
+    .juara__langkah-wrap { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--e1); }
+    .juara__langkah-wrap[hidden] { display: none; }
+    .juara__langkah { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+    .juara__langkah li { display: flex; align-items: flex-start; gap: .625rem; padding: .75rem .875rem; border-radius: var(--r-lg); background: var(--surface-soft); }
+    .juara__langkah b { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--sun-400); color: var(--navy-900); font-size: var(--fs-btn-sm); }
+    .juara__langkah span { display: grid; gap: 2px; min-width: 0; line-height: 1.3; }
+    .juara__langkah strong { color: var(--heading); font-size: var(--fs-btn); }
+    .juara__langkah small { color: var(--text-2); font-size: var(--fs-xs); }
+    .juara__cta { justify-self: start; }
+    .juara__daftar { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+    .juara__daftar:empty { display: none; }
+    .juara__item { display: flex; align-items: center; gap: .75rem; padding: .875rem 1rem; border-radius: var(--r-lg); background: var(--navy-900); color: var(--white); }
+    .juara__item.is-hp { background: linear-gradient(135deg, var(--coral-500), var(--sun-500)); box-shadow: 0 16px 34px -18px var(--coral-500); }
     .juara__ava { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none; border-radius: 50%; background: var(--sun-400); color: var(--navy-900); font-weight: 900; font-size: var(--fs-h3); }
     .juara__item.is-hp .juara__ava { background: var(--white); color: var(--coral-500); }
     .juara__isi { min-width: 0; line-height: 1.2; }
@@ -637,56 +675,22 @@
     .juara__item.is-hp .juara__isi small { color: var(--sun-100); }
     .juara__hadiah { margin-left: auto; padding: .25rem .625rem; border-radius: var(--r-pill); background: color-mix(in srgb, var(--white) 12%, transparent); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; }
     .juara__item.is-hp .juara__hadiah { background: var(--navy-950); color: var(--sun-400); }
-    .juara__kosong[hidden], .juara__daftar:empty { display: none; }
-    .juara { position: relative; overflow: hidden; background: radial-gradient(90% 120% at 100% 0%, #24186A 0%, transparent 55%), var(--navy-950); }
-    .juara__atas { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); }
-    .juara__hp { position: relative; display: grid; place-items: center; width: clamp(5rem, 20vw, 7.5rem); margin: 0 .5rem 0 0; padding-top: .5rem; }
-    .juara__hp img { position: relative; z-index: 1; width: 100%; height: auto; transform: rotate(-7deg); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .5)); }
-    .juara__hp-sinar { position: absolute; inset: 5% -10%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 205, 80, .45), rgba(255, 205, 80, 0) 65%); }
-    .juara__hp-pita { position: absolute; z-index: 2; right: -6px; bottom: 6%; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--sun-400); color: var(--navy-950); font-weight: 900; transform: rotate(10deg); box-shadow: 0 6px 14px -4px rgba(0, 0, 0, .5); }
-    .juara__kosong { display: grid; gap: var(--space-4); margin-top: var(--space-5); }
-    /* 8 slot HP hadiah (siluet HP), terisi saat ada pemenang */
-    .juara__kursi-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.25rem; padding: 1.125rem 1.25rem; border-radius: var(--r-lg); background: linear-gradient(135deg, color-mix(in srgb, var(--white) 7%, transparent), color-mix(in srgb, var(--white) 3%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 10%, transparent); }
-    .juara__skor { display: grid; justify-items: center; padding-right: 1.25rem; border-right: 1px solid color-mix(in srgb, var(--white) 10%, transparent); line-height: 1; }
-    .juara__skor p { display: flex; align-items: baseline; gap: 2px; margin: 0; }
-    .juara__skor b { font-size: 2.75rem; font-weight: 900; color: var(--sun-400); }
-    .juara__skor span { font-size: 1.25rem; font-weight: 800; color: var(--blue-100); }
-    .juara__skor small { margin-top: .375rem; color: var(--blue-100); font-size: var(--fs-xs); white-space: nowrap; }
-    .juara__slot { display: grid; gap: .625rem; min-width: 0; }
-    .juara__kursi { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .5rem; max-width: 34rem; margin: 0; padding: 0; list-style: none; }
-    .juara__kursi li { display: grid; justify-items: center; gap: .25rem; min-width: 0; }
-    .juara__kursi small { color: color-mix(in srgb, var(--white) 45%, transparent); font-size: .625rem; font-weight: 800; }
-    .juara__slot-hp { position: relative; display: block; width: min(100%, 2.75rem); aspect-ratio: 9 / 17; border-radius: 7px; background: linear-gradient(160deg, #2A3D7A, #17255A); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sun-400) 35%, transparent), 0 6px 12px -6px rgba(0, 0, 0, .6); overflow: hidden; }
-    .juara__slot-hp::before { content: ""; position: absolute; top: 3px; left: 50%; width: 30%; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--white) 30%, transparent); transform: translateX(-50%); }
-    .juara__slot-hp::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .16) 50%, transparent 70%); transform: translateX(-120%); animation: juara-kilau 3.2s ease-in-out infinite; }
-    .juara__kursi li:nth-child(2) .juara__slot-hp::after { animation-delay: .15s; } .juara__kursi li:nth-child(3) .juara__slot-hp::after { animation-delay: .3s; } .juara__kursi li:nth-child(4) .juara__slot-hp::after { animation-delay: .45s; }
-    .juara__kursi li:nth-child(5) .juara__slot-hp::after { animation-delay: .6s; } .juara__kursi li:nth-child(6) .juara__slot-hp::after { animation-delay: .75s; } .juara__kursi li:nth-child(7) .juara__slot-hp::after { animation-delay: .9s; } .juara__kursi li:nth-child(8) .juara__slot-hp::after { animation-delay: 1.05s; }
-    .juara__slot-hp i { position: absolute; left: 50%; top: 52%; width: 38%; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--sun-400) 55%, transparent); transform: translate(-50%, -50%); }
-    .juara__slot-hp i::after { content: ""; position: absolute; inset: 30%; border-radius: 50%; background: color-mix(in srgb, var(--sun-400) 55%, transparent); }
-    @keyframes juara-kilau { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
-    .juara__bar { max-width: 34rem; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--white) 10%, transparent); overflow: hidden; }
-    .juara__bar i { display: block; width: 3%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sun-400), var(--coral-500)); }
-    .juara__kursi-teks { margin: 0; color: var(--blue-100); font-size: var(--fs-btn-sm); }
-    .juara__kursi-teks strong { color: var(--white); }
-    @media (prefers-reduced-motion: reduce) { .juara__slot-hp::after { animation: none; } }
-    .juara__langkah { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; counter-reset: l; }
-    .juara__langkah li { position: relative; display: flex; align-items: flex-start; gap: .625rem; padding: .875rem 1rem; border-radius: var(--r-lg); background: var(--navy-900); }
-    .juara__langkah li:not(:last-child)::after { content: ""; position: absolute; top: 50%; right: -.6rem; width: .45rem; height: .45rem; border-top: 2px solid var(--sun-400); border-right: 2px solid var(--sun-400); transform: translateY(-50%) rotate(45deg); }
-    .juara__langkah b { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--sun-400); color: var(--navy-900); font-size: var(--fs-btn-sm); }
-    .juara__langkah span { display: grid; gap: 2px; min-width: 0; line-height: 1.3; }
-    .juara__langkah strong { color: var(--white); font-size: var(--fs-btn); }
-    .juara__langkah small { color: var(--blue-100); font-size: var(--fs-xs); }
-    .juara__cta { justify-self: start; }
-    .juara__ilustrasi { margin: 0; color: color-mix(in srgb, var(--white) 50%, transparent); font-size: .6875rem; }
+    .juara__ilustrasi { margin: 0; color: var(--text-3); font-size: .6875rem; }
     @media (max-width: 40rem) {
-      .juara__kursi-wrap { grid-template-columns: 1fr; gap: .875rem; padding: 1rem; }
-      .juara__skor { display: flex; align-items: baseline; justify-content: flex-start; padding: 0 0 .75rem; border-right: 0; border-bottom: 1px solid color-mix(in srgb, var(--white) 10%, transparent); }
-      .juara__skor small { margin: 0 0 0 .5rem; }
-      .juara__kursi { gap: .35rem; }
       .juara__langkah { grid-template-columns: 1fr; }
-      .juara__langkah li:not(:last-child)::after { top: auto; right: auto; bottom: -.55rem; left: 1.55rem; transform: rotate(135deg); }
       .juara__cta { justify-self: stretch; }
+      .juara__ringkas { padding: var(--space-4); gap: var(--space-3); }
+      .juara__cincin { width: 4.75rem; }
     }
+    .juara__cincin.is-kosong .juara__cincin-isi { stroke: transparent; }
+    @media (min-width: 48rem) {
+      .juara__hero { min-height: 17rem; padding: 2.25rem 2.5rem 3rem; }
+      .juara__hp { width: 12rem; margin-right: 1.5rem; }
+      .juara__sub { max-width: 28rem; font-size: var(--fs-body); }
+      .juara__gelombang { height: 4rem; bottom: -2.2rem; transform: rotate(-2deg); }
+      .juara__panduan { max-width: 20rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .juara__cincin-isi, .juara__panah { transition: none; } }
     @media (min-width: 64rem) { .mon-banner { bottom: var(--space-5); } }
     /* ---- Festival: kepala, plaza, sheet alat (m02 · d02) ---- */
     .fest-head { display: grid; gap: var(--space-2); }
@@ -2031,36 +2035,38 @@
         </div>
         <!-- Pemenang undian spin Lawan Monster (dari /api/pemenang) -->
         <div class="juara" id="pemenang" aria-labelledby="juara-title">
-          <div class="juara__atas">
+          <div class="juara__hero">
             <div class="juara__kepala">
-              <span class="juara__label">Spin Lawan Monster</span>
-              <h3 class="juara__judul" id="juara-title">Yang udah bawa pulang <span class="scribble">HP</span></h3>
+              <span class="juara__label">#Yuk Lawan Monster</span>
+              <h3 class="juara__judul" id="juara-title">Yang udah bawa pulang <span class="juara__hp-teks">HP</span></h3>
               <p class="juara__sub" id="juara-sub">Lawan Raja Batu sebelum live, dapat kode undian, lalu diundi saat live.</p>
             </div>
             <figure class="juara__hp" aria-hidden="true">
-              <span class="juara__hp-sinar"></span>
               <img src="assets/img/hadiah/hp.webp" width="364" height="443" alt="" loading="lazy" decoding="async">
-              <span class="juara__hp-pita">×8</span>
+              <span class="juara__hp-pita"><small>hingga</small>8 HP</span>
             </figure>
+            <span class="juara__gelombang" aria-hidden="true"></span>
           </div>
-          <ol class="juara__daftar" id="juara-daftar" aria-live="polite"></ol>
-          <div class="juara__kosong" id="juara-kosong">
-            <div class="juara__kursi-wrap">
-              <div class="juara__skor"><p><b>0</b><span>/8</span></p><small>HP sudah dibawa pulang</small></div>
-              <div class="juara__slot">
-                <ol class="juara__kursi" aria-label="8 HP hadiah, belum ada pemenang"><li><span class="juara__slot-hp"><i></i></span><small>#1</small></li><li><span class="juara__slot-hp"><i></i></span><small>#2</small></li><li><span class="juara__slot-hp"><i></i></span><small>#3</small></li><li><span class="juara__slot-hp"><i></i></span><small>#4</small></li><li><span class="juara__slot-hp"><i></i></span><small>#5</small></li><li><span class="juara__slot-hp"><i></i></span><small>#6</small></li><li><span class="juara__slot-hp"><i></i></span><small>#7</small></li><li><span class="juara__slot-hp"><i></i></span><small>#8</small></li></ol>
-                <div class="juara__bar" aria-hidden="true"><i></i></div>
-                <p class="juara__kursi-teks"><strong>Belum ada pemenang.</strong> 8 HP menunggu pemiliknya. Kamu bisa jadi yang pertama!</p>
-              </div>
+          <div class="juara__ringkas">
+            <div class="juara__cincin is-kosong" role="img" id="juara-cincin" aria-label="0 dari 8 HP sudah dibawa pulang" style="--p: 0">
+              <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" class="juara__cincin-dasar"/><circle cx="32" cy="32" r="28" class="juara__cincin-isi" pathLength="100"/></svg>
+              <p><b id="juara-n">0</b><span>/8</span></p>
             </div>
+            <div class="juara__ringkas-isi">
+              <strong id="juara-status">HP sudah dibawa pulang</strong>
+              <button class="juara__panduan" type="button" aria-expanded="false" aria-controls="juara-langkah" id="juara-panduan"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10.3 5.2 7.9 4.5 4 4.5v13c3.9 0 6.3.7 8 2 1.7-1.3 4.1-2 8-2v-13c-3.9 0-6.3.7-8 2Zm0 0v13"/></svg><span>Panduan</span><svg class="juara__panah" aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+          </div>
+          <div class="juara__langkah-wrap" id="juara-langkah" hidden>
             <ol class="juara__langkah">
               <li><b>1</b><span><strong>Gabung festival</strong><small>Kirim satu kata, dapat karakter</small></span></li>
               <li><b>2</b><span><strong>Lawan Raja Batu</strong><small>Bos tumbang = 1 kode undian</small></span></li>
               <li><b>3</b><span><strong>Diundi saat live</strong><small>Kodemu keluar, HP jadi milikmu</small></span></li>
             </ol>
             <a class="btn btn--cta juara__cta" href="game/"><svg aria-hidden="true"><use href="#i-game"/></svg>Lawan Raja Batu sekarang</a>
-            <p class="juara__ilustrasi">*Gambar HP hanya ilustrasi</p>
           </div>
+          <ol class="juara__daftar" id="juara-daftar" aria-live="polite"></ol>
+          <p class="juara__ilustrasi">*Gambar HP hanya ilustrasi</p>
         </div>
       </div>
     </section>
@@ -4182,12 +4188,21 @@
           return `<li class="juara__item${hp ? ' is-hp' : ''}"><span class="juara__ava" aria-hidden="true">${esc((p.nama || '?')[0].toUpperCase())}</span><span class="juara__isi"><strong>${esc(p.nama)}</strong><small>${esc(p.provinsi || 'Indonesia')}</small></span>${p.hadiah ? `<span class="juara__hadiah">${hp ? '📱 ' : ''}${esc(p.hadiah)}</span>` : ''}</li>`;
         }).join('');
         const nHp = list.filter((p) => HP.test(p.hadiah)).length;
-        $('#juara-kosong').hidden = list.length > 0;
+        const n = Math.min(8, nHp);
+        $('#juara-n').textContent = n;
+        $('#juara-cincin').style.setProperty('--p', String(Math.round(n / 8 * 100)));
+        $('#juara-cincin').classList.toggle('is-kosong', !n);
+        $('#juara-cincin').setAttribute('aria-label', `${n} dari 8 HP sudah dibawa pulang`);
         $('#juara-sub').textContent = list.length ? (nHp ? `${nf.format(nHp)} pejuang udah dapat HP. Giliranmu di live berikutnya!` : `${nf.format(list.length)} pemenang spin. Giliranmu di live berikutnya!`) : 'Lawan Raja Batu sebelum live, dapat kode undian, lalu diundi saat live.';
       } catch (e) { /* biarkan tampilan kosong */ }
     }
     muatJuara();
     setInterval(() => { if (!document.hidden) muatJuara(); }, 60000);
+    $('#juara-panduan').addEventListener('click', (e) => {
+      const buka = e.currentTarget.getAttribute('aria-expanded') !== 'true';
+      e.currentTarget.setAttribute('aria-expanded', String(buka));
+      $('#juara-langkah').hidden = !buka;
+    });
     /* ---------- Raja Batu muncul → ajak ke /game/ (game dipisah dari beranda) ---------- */
     // Status bos langsung dari server YCS (tidak memakai kuota request Vercel); gagal jaringan/CORS → lewat /api Vercel.
     let bosLangsung = (window.YCS_API_LANGSUNG ? window.YCS_API_LANGSUNG('/api/monster') : '');
