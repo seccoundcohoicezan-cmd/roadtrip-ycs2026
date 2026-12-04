@@ -41,7 +41,14 @@ function jadwal(cfg, now) {
   const pemicu = ['sebelum_live', 'jadwal', 'manual'].includes(m.pemicu) ? m.pemicu : 'sebelum_live';
   if (pemicu === 'sebelum_live') {
     const menit = angka(m.menit, 20, 1, 180) * MENIT;
-    for (const l of live) { const j = jendela('l', l.mulai - menit, l.mulai, l); if (j) return j; }
+    // Live bersamaan di beberapa platform (waktunya tumpang tindih) = satu kemunculan monster sebelum live pertama;
+    // live yang mulai saat live lain masih berjalan tidak memicu event baru di tengah siaran.
+    for (const l of live) {
+      if (live.some((k) => k !== l && k.mulai < l.mulai && k.selesai > l.mulai)) continue;
+      const lain = live.filter((k) => k !== l && k.mulai >= l.mulai && k.mulai < l.selesai && k.link && k.link !== l.link);
+      const j = jendela('l', l.mulai - menit, l.mulai, lain.length ? {...l, lain} : l);
+      if (j) return j;
+    }
   } else if (pemicu === 'jadwal') {
     const t = Date.parse(m.waktu);
     if (Number.isFinite(t)) { const j = jendela('j', t, t + durasi, liveSetelah(t + durasi)); if (j) return j; }
@@ -278,6 +285,7 @@ function buatMonster(app, opsi = {}) {
     const jt = juaraTopTerakhir(); if (jt) dasar.juaraTop = jt;
     if (!j.id) return dasar;
     const live = j.live ? {judul: j.live.judul, platform: j.live.platform, link: j.live.link, mulai: new Date(j.live.mulai).toISOString()} : null;
+    if (live && j.live.lain) live.lain = j.live.lain.map((k) => ({judul: k.judul, platform: k.platform, link: k.link, mulai: new Date(k.mulai).toISOString()}));
     const out = {...dasar, id: j.id, mulai: new Date(j.mulai).toISOString(), selesai: new Date(j.selesai).toISOString(), live, levelMaks: a.target.length, target: a.target, poin: a.poin, skala: a.skala};
     if (j.fase === 'tunggu') return out;
     const e = t >= j.mulai ? ev(j.id) : {lvl: 1, tenaga: 0, total: 0, kalah: 0, naik: 0, n: 0, nyawa: 100};

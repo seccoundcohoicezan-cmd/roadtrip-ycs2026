@@ -489,7 +489,7 @@
           </div>
           <div class="live-impor">
             <label for="live-mode" class="small">Saat impor:</label>
-            <select class="select" id="live-mode"><option value="ganti">Ganti semua jadwal di tabel</option><option value="tambah">Tambahkan / perbarui (judul + jam mulai sama = diperbarui)</option></select>
+            <select class="select" id="live-mode"><option value="ganti">Ganti semua jadwal di tabel</option><option value="tambah">Tambahkan / perbarui (judul + platform + jam mulai sama = diperbarui)</option></select>
             <p class="small muted">Unduh format Excel → isi → Impor dari Excel → periksa tabel → klik <b>Simpan jadwal</b>. Belum tersimpan sebelum tombol itu ditekan.</p>
           </div>
           <div class="alert" id="live-impor-status" role="status" hidden></div>
@@ -1188,9 +1188,13 @@
       let item = [];
       if (v.monster_pemicu === 'sebelum_live') {
         const menit = Number(v.monster_menit_sebelum) || 20;
-        item = (data ? data.live : []).filter((r) => r[0] && /^YA$/i.test(r[6] || 'YA')).map((r) => ({judul: r[0], t: Date.parse(String(r[2]).replace(' ', 'T') + ':00+07:00')}))
-          .filter((x) => x.t > sekarang).sort((x, y) => x.t - y.t).slice(0, 4)
-          .map((x) => `Monster muncul ${waktu(new Date(x.t - menit * 60000).toISOString())}, ${menit} menit sebelum <em>${esc(x.judul)}</em>`);
+        const ms = (s) => Date.parse(String(s).replace(' ', 'T') + ':00+07:00');
+        const semua = (data ? data.live : []).filter((r) => r[0] && /^YA$/i.test(r[6] || 'YA')).map((r) => ({judul: r[0], platform: r[1], t: ms(r[2]), s: ms(r[3])})).sort((x, y) => x.t - y.t);
+        // Live bersamaan (jam tumpang tindih) = satu kemunculan, sama seperti di server.
+        const awal = semua.filter((x) => x.t > sekarang && !semua.some((k) => k.t < x.t && k.s > x.t));
+        item = awal.filter((x, i) => awal.findIndex((y) => y.t === x.t) === i).slice(0, 4)
+          .map((x) => ({...x, grup: semua.filter((k) => k.t >= x.t && k.t < x.s)}))
+          .map((x) => `Monster muncul ${waktu(new Date(x.t - menit * 60000).toISOString())}, ${menit} menit sebelum <em>${esc(x.judul)}</em>` + (x.grup.length > 1 ? ` (live bersamaan: ${x.grup.map((k) => esc(k.platform)).join(', ')})` : ''));
       } else if (v.monster_pemicu === 'jadwal' && v.monster_waktu) {
         const t = msWaktu(v.monster_waktu);
         item = [t + (Number(v.monster_durasi) || 20) * 60000 <= sekarang
@@ -1972,7 +1976,7 @@
       const ganti = $('#live-mode').value === 'ganti';
       let hasil = ganti ? [] : barisTabelLive(), baru = 0, diperbarui = 0;
       for (const r of baris) {
-        const i = hasil.findIndex((x) => x[0].toLowerCase() === r[0].toLowerCase() && x[2] === r[2]);
+        const i = hasil.findIndex((x) => x[0].toLowerCase() === r[0].toLowerCase() && x[1] === r[1] && x[2] === r[2]);
         if (i >= 0) { hasil[i] = r; diperbarui++; } else { hasil.push(r); baru++; }
       }
       let potong = 0;
