@@ -1264,19 +1264,49 @@
 
     /* Klaim wildcard (pasca) */
     .section--rapat { padding-top: 0; }
-    .klaim-cta { position: relative; overflow: hidden; isolation: isolate; display: grid; gap: var(--space-6); align-items: center; padding: var(--space-6) var(--space-5); border-radius: var(--r-xl); background: linear-gradient(120deg, var(--navy-900), var(--blue-700)); color: var(--white); box-shadow: var(--e2); }
-    @media (min-width: 48rem) { .klaim-cta { grid-template-columns: 1.3fr 1fr; padding: var(--space-7); } }
-    .klaim-cta .t-over { color: var(--sun-400); }
-    .klaim-cta h2 { margin-top: var(--space-2); font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: var(--ls-h1); font-weight: 800; }
-    .klaim-cta h2 .hl { color: var(--sun-400); }
-    .klaim-cta p { margin-top: var(--space-3); max-width: 34rem; color: var(--blue-100); }
-    .klaim-cta .btn { margin-top: var(--space-5); }
-    .mini-ticket { position: relative; justify-self: center; display: flex; width: min(100%, 20rem); transform: rotate(-6deg); border-radius: var(--r-lg); background: var(--sun-400); color: var(--navy-900); box-shadow: var(--e3); }
-    .mini-ticket__main { flex: 1; padding: var(--space-5); }
-    .mini-ticket__main small { display: block; font-size: var(--fs-tab); font-weight: 800; letter-spacing: var(--ls-over); text-transform: uppercase; }
-    .mini-ticket__main strong { display: block; font-size: var(--fs-h1); line-height: 1.1; font-weight: 800; }
-    .mini-ticket__code { margin-top: var(--space-2); font-family: var(--font-mono); font-weight: 700; letter-spacing: .2em; }
-    .mini-ticket__stub { display: grid; place-items: center; padding: 0 var(--space-4); border-left: 2px dashed color-mix(in srgb, var(--navy-900) 35%, transparent); writing-mode: vertical-rl; font-weight: 800; letter-spacing: .2em; font-size: var(--fs-xs); }
+    /* Tiket Wildcard (MRKT-110): kartu terang + kolom kode langsung, mengikuti referensi panitia. */
+    .wild-card__btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .wild-card__btn svg { width: 1.1rem; height: 1.1rem; }
+    .wild-card .menu-list__txt { flex: 1; min-width: 0; }
+    @media (max-width: 30rem) { .wild-card { gap: 10px; } .wild-card .ico { display: none; } .wild-card__btn { padding-inline: 1rem; } }
+    .wcard { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-5) var(--space-4) var(--space-5) var(--space-5); border-radius: var(--r-xl); background: linear-gradient(160deg, #F4F8FF, #E7F0FF); box-shadow: 0 20px 44px -26px rgb(11 79 192 / .55), inset 0 0 0 1px rgb(28 124 242 / .14); }
+    .wcard__ombak { position: absolute; z-index: -1; right: -18%; bottom: -30%; width: 75%; height: 85%; border-radius: 50%; background: radial-gradient(closest-side, #1C7CF2, #0A4FC0 70%, transparent 71%); opacity: .95; transform: rotate(-18deg); }
+    .wcard__ombak::before { content: ""; position: absolute; inset: -14% -8% 18% -20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(120 180 255 / .55), transparent 72%); }
+    .wcard__isi { min-width: 0; }
+    .wcard__label { display: inline-flex; align-items: center; gap: 6px; padding: .3rem .8rem .3rem .55rem; border-radius: var(--r-pill); background: #0B2A6B; color: var(--sun-400); font-size: var(--fs-xs); font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+    .wcard__label svg { width: 1.1rem; height: 1.1rem; color: var(--sun-400); }
+    .wcard__judul { margin-top: var(--space-3); font-size: clamp(1.6rem, 6.5vw, 2.25rem); line-height: 1.1; font-weight: 900; font-style: italic; color: #0B2A6B; letter-spacing: -.01em; }
+    .wcard__teks { margin-top: var(--space-2); max-width: 26rem; font-size: var(--fs-sm); line-height: 1.45; color: #34466E; }
+    .wcard__form { display: grid; gap: var(--space-2); margin-top: var(--space-4); max-width: 22rem; }
+    .wcard__input { width: 100%; min-height: 3.1rem; padding: 0 1.1rem; border: 1.5px solid rgb(28 124 242 / .3); border-radius: var(--r-pill); background: #fff; color: #0B2A6B; font: inherit; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .wcard__input::placeholder { color: #8A97B4; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .wcard__input:focus-visible { outline: none; border-color: #1C7CF2; box-shadow: var(--ring); }
+    .wcard__btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 3.1rem; padding: 0 1.4rem; border: 0; border-radius: var(--r-pill); background: linear-gradient(180deg, #1C5FD8, #0A3FA8); color: #fff; font: inherit; font-weight: 800; cursor: pointer; box-shadow: 0 12px 22px -12px #0A3FA8; }
+    .wcard__btn { justify-self: start; }
+    .wcard__btn svg { width: 1.1rem; height: 1.1rem; }
+    .wcard__btn:focus-visible { outline: none; box-shadow: var(--ring); }
+    .wcard__tiket { position: relative; align-self: start; width: clamp(7.5rem, 30vw, 12rem); margin-top: var(--space-6); transform: rotate(-8deg); }
+    .wcard__tiket-badan { position: relative; z-index: 1; display: grid; place-items: center; gap: 2px; aspect-ratio: 1.45; padding: 10% 8%; border-radius: 14px; background: linear-gradient(160deg, #FFE27A, #FFC21A 55%, #F5A300); color: #0B2A6B; box-shadow: inset 0 0 0 3px rgb(255 255 255 / .45), 0 14px 24px -12px rgb(120 70 0 / .6);
+      -webkit-mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+              mask: radial-gradient(circle 9px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat; }
+    .wcard__tiket-badan strong { font-size: clamp(1.15rem, 4.6vw, 1.7rem); font-weight: 900; line-height: 1; }
+    .wcard__tiket-badan span { font-family: var(--font-mono); font-size: clamp(.6rem, 2.4vw, .8rem); font-weight: 800; letter-spacing: .12em; color: #fff; text-shadow: 0 1px 0 rgb(0 0 0 / .18); }
+    .wcard__pita { position: absolute; z-index: 0; right: -14%; bottom: -26%; width: 70%; height: 38%; border-radius: 0 0 40px 10px; background: linear-gradient(120deg, #FFD54A, #F5A300); transform: rotate(18deg); opacity: .9; }
+    .wcard__kilau { position: absolute; z-index: 2; left: -18%; top: -26%; width: 34%; }
+    @media (max-width: 30rem) {
+      .wcard { grid-template-columns: 1fr; padding: var(--space-5) var(--space-4); }
+      .wcard__tiket { position: absolute; right: .75rem; top: 1.1rem; width: 6.75rem; margin: 0; }
+      .wcard__judul { padding-right: 6.75rem; }
+      .wcard__teks { padding-right: 0; }
+      .wcard__form { max-width: none; }
+      .wcard__btn { width: 100%; justify-self: stretch; }
+    }
+    @media (min-width: 48rem) { .wcard { padding: var(--space-7); } .wcard__form { grid-template-columns: 1fr; } }
+    :root[data-theme="dark"] .wcard { background: linear-gradient(160deg, #13284F, #0F2142); box-shadow: inset 0 0 0 1px rgb(127 174 255 / .18); }
+    :root[data-theme="dark"] .wcard__judul { color: #fff; }
+    :root[data-theme="dark"] .wcard__teks { color: #B9C7E6; }
+    :root[data-theme="dark"] .wcard__label { background: #FFC93C; color: #0B2A6B; }
+    :root[data-theme="dark"] .wcard__label svg { color: #0B2A6B; }
 
     /* Banner survei & Dana Kaget */
     .promo-grid { display: grid; gap: var(--space-4); }
@@ -2432,7 +2462,7 @@
           <a class="wild-card" href="klaim/">
             <span class="ico ico--wildcard" aria-hidden="true"><svg><use href="#i-ticket"/></svg></span>
             <span class="menu-list__txt"><strong>Belum lolos?</strong><small>Klaim tiket wildcard dari email</small></span>
-            <span class="btn btn--dark" aria-hidden="true">Klaim</span>
+            <span class="btn btn--dark wild-card__btn" aria-hidden="true"><svg><use href="#i-ticket"/></svg>Klaim wildcard</span>
           </a>
         </div>
       </div>
@@ -2572,16 +2602,22 @@
     <!-- ========== KLAIM WILDCARD (pasca) ========== -->
     <section class="section section--rapat" id="klaim-cta" data-fase="pasca" aria-labelledby="kc-title">
       <div class="container">
-        <div class="klaim-cta reveal">
-          <div>
-            <p class="t-over">Tiket wildcard</p>
-            <h2 id="kc-title">Belum lolos? <span class="hl">Klaim tiketmu.</span></h2>
-            <p>Peserta yang belum masuk finalis mendapat kode wildcard lewat email. Aktifkan sekarang untuk mendapat prioritas di event YCS berikutnya.</p>
-            <a class="btn btn--light" href="klaim/"><svg aria-hidden="true"><use href="#i-ticket"/></svg>Klaim tiket wildcard</a>
+        <div class="wcard reveal">
+          <span class="wcard__ombak" aria-hidden="true"></span>
+          <div class="wcard__isi">
+            <span class="wcard__label"><svg aria-hidden="true"><use href="#i-ticket"/></svg>Tiket wildcard</span>
+            <h2 class="wcard__judul" id="kc-title">Cek Email Kamu</h2>
+            <p class="wcard__teks">Belum lolos finalis? Kode wildcard dikirim lewat email yang terdaftar saat pendaftaran. Aktifkan untuk prioritas di event YCS berikutnya.</p>
+            <form class="wcard__form" action="klaim/" method="get" id="wcard-form">
+              <label class="visually-hidden" for="wcard-kode">Kode wildcard</label>
+              <input class="wcard__input" id="wcard-kode" name="kode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Masukkan kode wildcard">
+              <button class="wcard__btn" type="submit">Aktifkan Sekarang<svg aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+            </form>
           </div>
-          <div class="mini-ticket" aria-hidden="true">
-            <div class="mini-ticket__main"><small>Youth Character Summit</small><strong>Wildcard</strong><p class="mini-ticket__code">XXXX-XXXX</p></div>
-            <div class="mini-ticket__stub">NEXT EVENT</div>
+          <div class="wcard__tiket" aria-hidden="true">
+            <svg class="wcard__kilau" viewBox="0 0 40 40"><g stroke="#FFC21A" stroke-width="4" stroke-linecap="round"><path d="M8 26 2 30"/><path d="M14 14 9 5"/><path d="M27 10 29 1"/></g></svg>
+            <div class="wcard__tiket-badan"><strong>Wildcard</strong><span>XXXX - XXXX</span></div>
+            <span class="wcard__pita"></span>
           </div>
         </div>
       </div>
