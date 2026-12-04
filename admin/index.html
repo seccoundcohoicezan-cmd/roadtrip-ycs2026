@@ -1913,7 +1913,7 @@
     /* ---------- Jadwal live ---------- */
     // 1 baris tabel = 1 live (1 kartu di situs) dengan link YouTube + TikTok. Di Sheet disimpan 1 baris per platform.
     const JX = window.YCS_JADWAL_EXCEL;
-    const MAKS_BARIS_SHEET = 50;
+    const MAKS_BARIS_SHEET = 200;
     const PLAT_LAIN = ['Instagram', 'Zoom', 'Lainnya'];
     function barisLive(g = {judul: '', mulai: '', selesai: '', yt: '', tt: '', lainPlat: '', lain: '', cadangan: '', tampil: 'YA'}) {
       const tr = document.createElement('tr');
@@ -1956,7 +1956,7 @@
       const tanpaPlat = grup.find((g) => g.lain && !g.lainPlat);
       if (tanpaPlat) { $('#live-status').textContent = `Pilih nama platform lain untuk "${tanpaPlat.judul}".`; return; }
       const baris = JX.pecah(grup);
-      if (baris.length > MAKS_BARIS_SHEET) { $('#live-status').textContent = `Terlalu banyak: ${baris.length} link live (maks. ${MAKS_BARIS_SHEET}, ±25 live YouTube + TikTok). Hapus jadwal lama yang tidak perlu.`; return; }
+      if (baris.length > MAKS_BARIS_SHEET) { $('#live-status').textContent = `Terlalu banyak: ${baris.length} link live (maks. ${MAKS_BARIS_SHEET}, ±100 live YouTube + TikTok). Hapus jadwal lama yang tidak perlu.`; return; }
       const btn = $('#btn-simpan-live');
       sibuk(btn, true);
       const d = await api('admin-simpan-live', {baris});
