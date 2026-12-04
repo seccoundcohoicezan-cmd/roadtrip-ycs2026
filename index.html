@@ -675,7 +675,9 @@
     .juara__item.is-hp .juara__isi small { color: var(--sun-100); }
     .juara__hadiah { margin-left: auto; padding: .25rem .625rem; border-radius: var(--r-pill); background: color-mix(in srgb, var(--white) 12%, transparent); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; }
     .juara__item.is-hp .juara__hadiah { background: var(--navy-950); color: var(--sun-400); }
-    .juara__ilustrasi { margin: 0; color: var(--text-3); font-size: .6875rem; }
+    /* Jarak Festival (kartu HP) → Live dirapatkan. */
+    #satu-kata { padding-bottom: var(--space-4); }
+    #live { padding-top: var(--space-4); }
     @media (max-width: 40rem) {
       .juara__langkah { grid-template-columns: 1fr; }
       .juara__cta { justify-self: stretch; }
@@ -2066,7 +2068,6 @@
             <a class="btn btn--cta juara__cta" href="game/"><svg aria-hidden="true"><use href="#i-game"/></svg>Lawan Raja Batu sekarang</a>
           </div>
           <ol class="juara__daftar" id="juara-daftar" aria-live="polite"></ol>
-          <p class="juara__ilustrasi">*Gambar HP hanya ilustrasi</p>
         </div>
       </div>
     </section>
