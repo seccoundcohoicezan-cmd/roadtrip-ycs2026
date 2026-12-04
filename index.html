@@ -1504,13 +1504,14 @@
     .dk-gabung { position: relative; overflow: hidden; border-radius: var(--r-xl); background: linear-gradient(180deg, #EAF3FF, #F5F9FF 60%); box-shadow: 0 18px 40px -22px rgb(0 112 220 / .55), inset 0 0 0 1px rgb(0 140 235 / .14); }
     .dk-gabung__atas { padding: var(--space-4) var(--space-4) var(--space-5); }
     .dk-gabung__kepala { display: flex; align-items: center; gap: var(--space-3); }
-    .dk-gabung__ikon { display: grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: #fff; box-shadow: 0 8px 18px -8px rgb(0 140 235 / .7); }
-    .dk-gabung__ikon img { width: 2.6rem; height: 2.6rem; }
+    .dk-gabung__kepala { position: relative; padding-right: 7.5rem; min-height: 4.25rem; }
+    .dk-gabung__ikon { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: linear-gradient(160deg, #2E8BFF, #0B5BD3); color: #fff; box-shadow: 0 10px 20px -10px #0B5BD3; }
+    .dk-gabung__ikon svg { width: 1.7rem; height: 1.7rem; }
+    .dk-gabung__ilus { position: absolute; right: -.25rem; top: -.5rem; width: 8rem; height: auto; filter: drop-shadow(0 12px 14px rgb(11 79 192 / .35)); pointer-events: none; }
     .dk-gabung__teks { min-width: 0; flex: 1; }
-    .dk-gabung__judul { font-size: var(--fs-h3); font-weight: 900; line-height: 1.15; color: #0B2A6B; }
+    .dk-gabung__judul { font-size: clamp(1.35rem, 5.5vw, 1.75rem); font-weight: 900; line-height: 1.15; color: #0B2A6B; }
     .dk-gabung__sub { font-size: var(--fs-sm); line-height: 1.35; color: #44557A; }
-    .dk-gabung__logo { flex: none; width: 4.75rem; height: auto; align-self: flex-start; padding: 6px 8px; border-radius: 10px; background: #fff; box-shadow: 0 4px 12px -6px rgb(0 0 0 / .25); }
-    .dk-cepat { display: grid; gap: 10px; margin-top: var(--space-4); padding: var(--space-3); border-radius: var(--r-lg); background: #fff; box-shadow: 0 10px 24px -16px rgb(0 60 140 / .45); }
+    .dk-cepat { position: relative; z-index: 1; display: grid; gap: 10px; margin-top: var(--space-4); padding: var(--space-3); border-radius: var(--r-lg); background: #fff; box-shadow: 0 10px 24px -16px rgb(0 60 140 / .45); }
     .dk-cepat__row { display: flex; gap: 8px; }
     .dk-cepat__field { position: relative; flex: 1; min-width: 0; }
     .dk-cepat__tiket { position: absolute; left: 12px; top: 50%; width: 1.5rem; height: 1.5rem; color: #008CEB; transform: translateY(-50%) rotate(-12deg); pointer-events: none; }
@@ -1528,8 +1529,8 @@
     .dk-dompet__isi { min-width: 0; }
     .dk-dompet__judul { font-size: var(--fs-sm); font-weight: 700; opacity: .92; }
     .dk-dompet__total { font-size: clamp(2rem, 9vw, 2.75rem); line-height: 1.05; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-    .dk-dompet__who { margin-top: 2px; font-size: var(--fs-xs); opacity: .85; overflow-wrap: anywhere; }
-    .dk-dompet__who button { border: 0; background: none; color: #fff; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; min-height: 0; }
+    .dk-dompet__who { margin-top: -.25rem; text-align: center; font-size: var(--fs-xs); color: var(--text-2); overflow-wrap: anywhere; }
+    .dk-dompet__who button { border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; min-height: 0; }
     .dk-dompet__bawah { display: flex; align-items: center; gap: 8px; margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid rgb(255 255 255 / .18); }
     .dk-dompet__bawah > svg { flex: none; width: 1.15rem; height: 1.15rem; opacity: .9; }
     .dk-dompet__sub { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 1.35; }
@@ -1546,7 +1547,7 @@
     :root[data-theme="dark"] .dk-gabung__sub, :root[data-theme="dark"] .dk-cepat__hint { color: #B9C7E6; }
     :root[data-theme="dark"] .dk-cepat { background: #0B1A36; }
     :root[data-theme="dark"] .dk-cepat__input { background: #13284F; color: #fff; }
-    @media (min-width: 48rem) { .dk-gabung__atas { padding: var(--space-5) var(--space-5) calc(var(--space-5) + .5rem); } .dk-dompet { padding: var(--space-5); } }
+    @media (min-width: 48rem) { .dk-gabung__kepala { padding-right: 10rem; } .dk-gabung__ilus { width: 9.5rem; top: -.75rem; } .dk-gabung__atas { padding: var(--space-5) var(--space-5) calc(var(--space-5) + .5rem); } .dk-dompet { padding: var(--space-5); } }
     @media (prefers-reduced-motion: reduce) { .dk-dompet__detail svg { transition: none; } }
     .dk-cepat__field .dk-cepat__input { min-height: 3.25rem; padding-left: 2.9rem; padding-right: .75rem; font-size: var(--fs-body); letter-spacing: .18em; }
     .dk-card:has(> #dk-siap:not([hidden])) { padding: 0; background: none; box-shadow: none; }
@@ -2217,9 +2218,27 @@
             <div class="dk-gabung">
               <div class="dk-gabung__atas">
                 <div class="dk-gabung__kepala">
-                  <span class="dk-gabung__ikon"><img src="assets/img/dana/dana-ikon.svg" alt="" width="44" height="44"></span>
+                  <span class="dk-gabung__ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6.5A2.5 2.5 0 0 1 6.5 4H17a1 1 0 0 1 0 2H6.5a.5.5 0 0 0 0 1H19a2 2 0 0 1 2 2v8.5a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 4 17.5v-11Zm12.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></svg></span>
                   <div class="dk-gabung__teks"><p class="dk-gabung__judul">Dana Kaget</p><p class="dk-gabung__sub">Punya kode? Klaim sekarang!</p></div>
-                  <img class="dk-gabung__logo" src="assets/img/dana/dana-logo.svg" alt="DANA" width="84" height="24">
+                  <svg class="dk-gabung__ilus" viewBox="0 0 170 130" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="dkKoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset=".55" stop-color="#FFC21A"/><stop offset="1" stop-color="#E89A00"/></linearGradient>
+                      <linearGradient id="dkBadan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FB0FF"/><stop offset=".5" stop-color="#1C7CF2"/><stop offset="1" stop-color="#0A4FC0"/></linearGradient>
+                      <linearGradient id="dkBelakang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B6FE0"/><stop offset="1" stop-color="#0B3FA8"/></linearGradient>
+                    </defs>
+                    <g stroke="#FFC21A" stroke-width="4" stroke-linecap="round"><path d="M22 20 30 30"/><path d="M14 36 25 38"/><path d="M158 46 150 52"/></g>
+                    <g transform="rotate(-8 85 80)">
+                      <rect x="24" y="40" width="122" height="78" rx="14" fill="url(#dkBelakang)"/>
+                      <circle cx="100" cy="30" r="17" fill="url(#dkKoin)"/><circle cx="100" cy="30" r="11" fill="none" stroke="#FFF3C2" stroke-width="2.5"/>
+                      <circle cx="70" cy="36" r="11" fill="url(#dkKoin)"/><circle cx="70" cy="36" r="6.5" fill="none" stroke="#FFF3C2" stroke-width="2"/>
+                      <circle cx="132" cy="44" r="9" fill="url(#dkKoin)"/>
+                      <rect x="18" y="50" width="130" height="76" rx="16" fill="url(#dkBadan)"/>
+                      <path d="M30 56h100" stroke="#fff" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/>
+                      <g transform="translate(46 64) scale(.62) translate(-23 -33)"><path fill="#fff" d="M86.43,54.84V70.21c0,1-.43,1.21-1.27.72a28.08,28.08,0,0,0-3.5-1.78,23.73,23.73,0,0,0-11.49-1.53,55.06,55.06,0,0,0-12.44,3.12c-4,1.35-7.92,2.81-12,3.94a33.41,33.41,0,0,1-10.42,1.37,22.12,22.12,0,0,1-11-3.43A2.71,2.71,0,0,1,23,70.2Q23,55.1,23,40c0-.49,0-1.07.44-1.32s.89.16,1.27.41a21,21,0,0,0,12.15,3.6A32.4,32.4,0,0,0,45.94,41c4.16-1.29,8.18-3,12.27-4.45a74.14,74.14,0,0,1,9.77-3,21.21,21.21,0,0,1,16.73,3.09,3.67,3.67,0,0,1,1.75,3.27c0,5,0,10,0,15Z"/></g>
+                      <rect x="124" y="76" width="34" height="30" rx="10" fill="#0A4FC0"/>
+                      <circle cx="140" cy="91" r="6" fill="#EAF3FF"/>
+                    </g>
+                  </svg>
                 </div>
                 <form class="dk-cepat" id="dk-cepat" novalidate>
                   <label class="visually-hidden" for="dk-cepat-kode">Kode Dana Kaget</label>
@@ -2239,7 +2258,6 @@
                   <div class="dk-dompet__isi">
                     <p class="dk-dompet__judul">Dompet Dana Kagetmu</p>
                     <p class="dk-dompet__total" id="dk-total">Rp0</p>
-                    <p class="dk-dompet__who"><span id="dk-who"></span> · <button type="button" id="dk-ubah">Bukan kamu?</button></p>
                   </div>
                 </div>
                 <div class="dk-dompet__bawah">
@@ -2250,6 +2268,7 @@
                 <ul class="dk-koleksi" id="dk-koleksi" aria-label="Kode yang sudah kamu klaim" hidden></ul>
               </div>
             </div>
+            <p class="dk-dompet__who">Atas nama <span id="dk-who"></span> · <button type="button" id="dk-ubah">Bukan kamu?</button></p>
             <p class="dk-ticker" id="dk-ticker" hidden><span class="dk-ticker__dot" aria-hidden="true"></span><span id="dk-ticker-teks"></span></p>
           </div>
         </div>
@@ -3770,7 +3789,8 @@
       $('#dk-dlg-who').textContent = 'Atas nama ' + dkWarga.nama;
       $('#dk-total').textContent = rp(total);
       const akhir = r[r.length - 1];
-      $('#dk-total-sub').textContent = akhir ? `${akhir.label} – ${rp(akhir.rp)}` + (r.length > 1 ? ` · ${nf.format(r.length)} kode` : '') : 'Belum ada kode yang kamu klaim. Kode pertamamu menunggu!';
+      const jam = (t) => t ? ' ' + new Date(t).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).replace(',', '') : '';
+      $('#dk-total-sub').textContent = akhir ? `${akhir.label}${jam(akhir.t)} – ${rp(akhir.rp)}` : 'Belum ada kode yang kamu klaim. Kode pertamamu menunggu!';
       const ul = $('#dk-koleksi');
       ul.textContent = '';
       r.slice(-10).reverse().forEach((x) => {
