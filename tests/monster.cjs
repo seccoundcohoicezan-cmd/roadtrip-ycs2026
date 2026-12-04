@@ -671,3 +671,8 @@ test('live bersamaan di beberapa platform (MRKT-110): satu event monster, tanpa 
   assert.equal(j2.fase, 'aktif'); assert.equal(j2.live.link, 'https://yt2'); assert.equal(j2.live.lain, undefined);
   assert.notEqual(j2.id, j.id);
 });
+
+test('keramaian besar (MRKT-110): interval kirim tap memanjang & burst menampung satu batch penuh', () => {
+  const {intervalUntuk} = require('../assets/js/monster-aturan.js');
+  assert.deepEqual([100, 500, 2000, 5000, 15000, 40000].map((n) => intervalUntuk(1000, n)), [1000, 2000, 3000, 5000, 8000, 10000]);
+});

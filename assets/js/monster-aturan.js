@@ -39,7 +39,8 @@
   }
   // Interval kirim tap menyesuaikan jumlah pemain aktif agar kuota fungsi Vercel & Redis tetap aman.
   function intervalUntuk(dasar, aktif) {
-    const f = aktif < 300 ? 1 : aktif < 1000 ? 2 : aktif < 3000 ? 3 : 5;
+    // ≥10.000 pemain: kirim tiap 8 dtk, ≥20.000: 10 dtk → 40.000 pemain ≈ 4.000 permintaan/dtk (bukan 8.000).
+    const f = aktif < 300 ? 1 : aktif < 1000 ? 2 : aktif < 3000 ? 3 : aktif < 10000 ? 5 : aktif < 20000 ? 8 : 10;
     return Math.min(10000, dasar * f);
   }
   return { aturan, intervalUntuk };
