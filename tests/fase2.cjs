@@ -205,6 +205,12 @@ test('admin: login, sesi, simpan pengaturan tervalidasi, impor kode dengan kode 
   assert.equal(eks.header[0], 'Kode');
   const live = app.post({aksi: 'admin-simpan-live', token, baris: [['Live A', 'YouTube', '2026-11-16 19:00', '2026-11-16 18:00', 'https://y.tb', '', 'YA']]});
   assert.equal(live.error, 'baris_tidak_valid');
+  // MRKT-110: jadwal roadtrip (YouTube + TikTok per live) > 8 KB tetap bisa disimpan.
+  const banyak = [];
+  for (let i = 0; i < 60; i++) for (const [pl, l] of [['YouTube', 'https://www.youtube.com/@universitasstekom/live'], ['TikTok', 'https://www.tiktok.com/@universitasstekom/live']]) banyak.push([`Live roadtrip hari ke-${i + 1} di lokasi wisata`, pl, `2026-12-${String(1 + (i % 28)).padStart(2, '0')} ${String(8 + (i % 12)).padStart(2, '0')}:00`, `2026-12-${String(1 + (i % 28)).padStart(2, '0')} ${String(9 + (i % 12)).padStart(2, '0')}:30`, l, l, 'YA']);
+  assert.ok(JSON.stringify({aksi: 'admin-simpan-live', token, baris: banyak}).length > 8192);
+  assert.equal(app.post({aksi: 'admin-simpan-live', token, baris: banyak}).ok, true);
+  assert.equal(app.sheets['Jadwal Live'].rows.length - 1, 120);
   assert.equal(app.post({aksi: 'admin-ganti-sandi', token, sandi, sandiBaru: 'sandi-baru-panjang'}).ok, true);
   assert.ok(app.post({aksi: 'admin-login', sandi: 'sandi-baru-panjang'}).token);
 });

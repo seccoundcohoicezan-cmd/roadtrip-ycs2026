@@ -980,7 +980,7 @@ function admin_(p) {
       return {ok: true};
     }
     case 'admin-simpan-live': {
-      const rows = (Array.isArray(p.baris) ? p.baris : []).slice(0, 50).map(r => [
+      const rows = (Array.isArray(p.baris) ? p.baris : []).slice(0, 200).map(r => [
         teks_(String(r[0] || ''), 120), teks_(String(r[1] || ''), 30), r[2], r[3], teks_(String(r[4] || ''), 300), teks_(String(r[5] || ''), 300), ya_(r[6]) ? 'YA' : 'TIDAK'
       ]).filter(r => r[0]);
       for (const r of rows) {
@@ -1109,7 +1109,7 @@ function doPost(e) {
     const aksi = typeof p.aksi === 'string' ? p.aksi : 'twibbon';
     if (aksi === 'primer-ekspor' || aksi === 'primer-terapkan') return json_(primer_(p));
     if (aksi !== 'twibbon') pastikanSkema_();
-    if (e.postData.contents.length > (aksi === 'admin-impor' ? 4000000 : 8192)) return json_({ok: false, error: 'invalid_request'});
+    if (e.postData.contents.length > (aksi === 'admin-impor' ? 4000000 : aksi === 'admin-simpan-live' ? 200000 : 8192)) return json_({ok: false, error: 'invalid_request'});
     if (aksi === 'twibbon') return json_(twibbon_(p));
     if (aksi === 'klaim-cek') return json_(klaim_(p, false));
     if (aksi === 'klaim-verifikasi') return json_(klaim_(p, true));
