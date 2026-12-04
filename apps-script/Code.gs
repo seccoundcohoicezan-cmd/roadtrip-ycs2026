@@ -106,7 +106,7 @@ const KUNCI_WAKTU = ['waktu_pengumuman', 'klaim_berlaku_hingga', 'survei_buka', 
 const KUNCI_ANGKA = ['road_target', 'road_tambahan'];
 const LIVE_AWAL = [
   ['Kenalan dengan YCS & YCS Squad', 'Instagram', '2026-10-22 19:00', '2026-10-22 20:00', 'https://www.instagram.com/universitasstekom', '', 'YA'],
-  ['Tips Lolos Penjurian & Persiapan ke Bali', 'TikTok', '2026-11-12 19:00', '2026-11-12 20:00', 'https://www.tiktok.com/@universitasstekom', '', 'YA'],
+  ['Tips Lolos Penjurian & Persiapan ke Bali', 'TikTok', '2026-11-12 19:00', '2026-11-12 20:00', 'https://www.tiktok.com/@stekomuniversity', '', 'YA'],
   ['Pengumuman 100 Finalis YCS 2026', 'YouTube', '2026-11-16 19:00', '2026-11-16 20:30', 'https://www.youtube.com/@universitasstekom/streams', 'https://www.instagram.com/universitasstekom', 'YA']
 ];
 const SURVEI_DESTINASI = ['Bali', 'Lombok', 'Labuan Bajo', 'Yogyakarta', 'Raja Ampat', 'Danau Toba', 'Bromo', 'Belitung', 'Toraja', 'Bandung', 'Wakatobi'];

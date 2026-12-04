@@ -1461,18 +1461,6 @@
     .ico--dana { background: #e6f4ff !important; }
     .dk-siap { display: grid; gap: var(--space-4); }
     .dk-siap[hidden] { display: none; }
-    .dk-dompet { position: relative; overflow: hidden; padding: var(--space-5); border-radius: var(--r-lg); background: linear-gradient(140deg, #008ceb 0%, #0a6fd6 55%, #0b4fb3 100%); color: #fff; box-shadow: 0 14px 30px -12px rgb(0 115 230 / .6); }
-    .dk-dompet::after { content: ""; position: absolute; right: -3rem; top: -3rem; width: 10rem; height: 10rem; border-radius: 50%; background: rgb(255 255 255 / .1); }
-    .dk-dompet__top { display: flex; align-items: center; gap: var(--space-3); }
-    .dk-dompet__top img { flex: none; border-radius: 50%; background: #fff; padding: 2px; }
-    .dk-dompet__judul { font-weight: 800; }
-    .dk-dompet__who { font-size: var(--fs-xs); opacity: .9; }
-    .dk-dompet__who button { border: 0; background: none; color: #fff; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; min-height: 0; }
-    .dk-dompet__total { margin-top: var(--space-4); font-size: clamp(2rem, 8vw, 2.75rem); line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-    .dk-dompet__sub { font-size: var(--fs-sm); opacity: .92; }
-    .dk-koleksi { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-3); }
-    .dk-koleksi:empty { display: none; }
-    .dk-koleksi li { padding: 4px 10px; border-radius: var(--r-pill); background: rgb(255 255 255 / .18); font-size: var(--fs-xs); font-weight: 700; }
     .dk-siap, .dk-dompet, .dk-ticker { min-width: 0; }
     .dk-buka { gap: .625rem; white-space: normal; min-height: 3.75rem; height: auto; padding-block: .5rem; }
     .dk-siap > * { min-width: 0; max-width: 100%; }
@@ -1483,15 +1471,6 @@
     .dk-buka img, .dk-submit img { border-radius: 50%; background: #fff; padding: 1px; }
     .dk-buka.is-baru { animation: dk-denyut 1.6s ease-in-out infinite; }
     /* Kotak kode langsung terlihat di atas dompet: orang awam langsung tahu kode diketik di mana (MRKT-103). */
-    .dk-cepat { display: grid; gap: 8px; padding: var(--space-4); border-radius: var(--r-lg); background: color-mix(in srgb, #008CEB 9%, var(--surface)); box-shadow: inset 0 0 0 2px color-mix(in srgb, #008CEB 45%, transparent); }
-    .dk-cepat__judul { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--heading); }
-    .dk-cepat__judul img { flex: none; border-radius: 50%; }
-    .dk-cepat__row { display: flex; gap: 8px; }
-    .dk-cepat__input { flex: 1; min-width: 0; background: var(--surface); }
-    .dk-cepat__input::placeholder { color: color-mix(in srgb, var(--text-2) 55%, transparent); letter-spacing: .3em; }
-    .dk-cepat .dk-buka { flex: none; min-height: 3.5rem; padding-inline: 1.25rem; }
-    .dk-cepat__hint { font-size: var(--fs-xs); color: var(--text-2); }
-    .dk-cepat__hint small { display: block; margin-top: 2px; font-size: inherit; font-weight: 700; color: #0070C0; }
     /* Pintasan mengambang di kanan (ala Shopee): kado lucu bergoyang + label, bisa ditutup. */
     .dk-fab { position: fixed; z-index: 84; right: 8px; bottom: calc(var(--tabbar-h, 64px) + 96px + env(safe-area-inset-bottom)); width: 100px; animation: dk-fab-masuk .5s cubic-bezier(.2, 1.3, .4, 1) both; }
     .dk-fab[hidden], .dk-fab.is-sembunyi { display: none; }
@@ -1521,6 +1500,56 @@
     @media (min-width: 64rem) { .dk-fab { right: 20px; bottom: 120px; } }
     @media (prefers-reduced-motion: reduce) { .dk-fab, .dk-fab__kado, .dk-fab__koin, .dk-fab__live i { animation: none; } }
     @keyframes dk-denyut { 0%, 100% { box-shadow: 0 0 0 0 rgb(0 140 235 / .45); } 50% { box-shadow: 0 0 0 10px rgb(0 140 235 / 0); } }
+    /* Dana Kaget (MRKT-110): klaim kode + dompet dalam 1 kartu, mengikuti mockup panitia. */
+    .dk-gabung { position: relative; overflow: hidden; border-radius: var(--r-xl); background: linear-gradient(180deg, #EAF3FF, #F5F9FF 60%); box-shadow: 0 18px 40px -22px rgb(0 112 220 / .55), inset 0 0 0 1px rgb(0 140 235 / .14); }
+    .dk-gabung__atas { padding: var(--space-4) var(--space-4) var(--space-5); }
+    .dk-gabung__kepala { display: flex; align-items: center; gap: var(--space-3); }
+    .dk-gabung__ikon { display: grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: #fff; box-shadow: 0 8px 18px -8px rgb(0 140 235 / .7); }
+    .dk-gabung__ikon img { width: 2.6rem; height: 2.6rem; }
+    .dk-gabung__teks { min-width: 0; flex: 1; }
+    .dk-gabung__judul { font-size: var(--fs-h3); font-weight: 900; line-height: 1.15; color: #0B2A6B; }
+    .dk-gabung__sub { font-size: var(--fs-sm); line-height: 1.35; color: #44557A; }
+    .dk-gabung__logo { flex: none; width: 4.75rem; height: auto; align-self: flex-start; padding: 6px 8px; border-radius: 10px; background: #fff; box-shadow: 0 4px 12px -6px rgb(0 0 0 / .25); }
+    .dk-cepat { display: grid; gap: 10px; margin-top: var(--space-4); padding: var(--space-3); border-radius: var(--r-lg); background: #fff; box-shadow: 0 10px 24px -16px rgb(0 60 140 / .45); }
+    .dk-cepat__row { display: flex; gap: 8px; }
+    .dk-cepat__field { position: relative; flex: 1; min-width: 0; }
+    .dk-cepat__tiket { position: absolute; left: 12px; top: 50%; width: 1.5rem; height: 1.5rem; color: #008CEB; transform: translateY(-50%) rotate(-12deg); pointer-events: none; }
+    .dk-cepat__input { width: 100%; min-height: 3.25rem; padding-left: 2.85rem; border-radius: var(--r-pill); background: #F7FAFF; font-weight: 800; letter-spacing: .12em; }
+    .dk-cepat__input::placeholder { color: #A3AEC4; letter-spacing: .35em; font-weight: 700; }
+    .dk-cepat .dk-buka { flex: none; min-height: 3.25rem; padding-inline: 1.25rem 1rem; border-radius: var(--r-pill); background: linear-gradient(180deg, #1C7CF2, #0B5BD3); box-shadow: 0 10px 20px -10px #0B5BD3; }
+    .dk-cepat .dk-buka svg { width: 1.1rem; height: 1.1rem; }
+    .dk-cepat__hint { display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-xs); color: #44557A; line-height: 1.4; }
+    .dk-cepat__hint > svg { flex: none; width: 1.1rem; height: 1.1rem; color: #1C7CF2; margin-top: 1px; }
+    .dk-cepat__hint small { display: block; margin-top: 2px; font-size: inherit; font-weight: 700; color: #0070C0; }
+    .dk-dompet { position: relative; overflow: hidden; margin-top: -1rem; padding: var(--space-5) var(--space-4) var(--space-4); border-radius: var(--r-xl) var(--r-xl) 0 0; background: radial-gradient(120% 80% at 100% 0%, #2E8BFF 0%, transparent 55%), linear-gradient(160deg, #1673EA, #0A4FC0); color: #fff; }
+    .dk-dompet__top { display: flex; align-items: center; gap: var(--space-3); }
+    .dk-dompet__ikon { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem; border-radius: 1rem; background: linear-gradient(160deg, #47A3FF, #1C7CF2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25), 0 8px 16px -8px rgb(0 0 0 / .4); }
+    .dk-dompet__ikon svg { width: 1.9rem; height: 1.9rem; color: #fff; }
+    .dk-dompet__isi { min-width: 0; }
+    .dk-dompet__judul { font-size: var(--fs-sm); font-weight: 700; opacity: .92; }
+    .dk-dompet__total { font-size: clamp(2rem, 9vw, 2.75rem); line-height: 1.05; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+    .dk-dompet__who { margin-top: 2px; font-size: var(--fs-xs); opacity: .85; overflow-wrap: anywhere; }
+    .dk-dompet__who button { border: 0; background: none; color: #fff; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; min-height: 0; }
+    .dk-dompet__bawah { display: flex; align-items: center; gap: 8px; margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid rgb(255 255 255 / .18); }
+    .dk-dompet__bawah > svg { flex: none; width: 1.15rem; height: 1.15rem; opacity: .9; }
+    .dk-dompet__sub { flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 1.35; }
+    .dk-dompet__detail { display: inline-flex; align-items: center; gap: 2px; flex: none; min-height: 2.5rem; padding: 0 .75rem 0 1rem; border: 0; border-radius: var(--r-pill); background: rgb(255 255 255 / .16); color: #fff; font: inherit; font-size: var(--fs-xs); font-weight: 800; cursor: pointer; }
+    .dk-dompet__detail[hidden] { display: none; }
+    .dk-dompet__detail svg { width: 1rem; height: 1rem; transition: transform .2s ease; }
+    .dk-dompet__detail[aria-expanded="true"] svg { transform: rotate(90deg); }
+    .dk-koleksi { list-style: none; display: grid; gap: 6px; margin: var(--space-3) 0 0; padding: 0; }
+    .dk-koleksi[hidden], .dk-koleksi:empty { display: none; }
+    .dk-koleksi li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: var(--r-md); background: rgb(255 255 255 / .12); font-size: var(--fs-xs); font-weight: 700; }
+    .dk-koleksi li b { white-space: nowrap; }
+    :root[data-theme="dark"] .dk-gabung { background: linear-gradient(180deg, #13284F, #0F2142); box-shadow: inset 0 0 0 1px rgb(127 174 255 / .18); }
+    :root[data-theme="dark"] .dk-gabung__judul { color: #fff; }
+    :root[data-theme="dark"] .dk-gabung__sub, :root[data-theme="dark"] .dk-cepat__hint { color: #B9C7E6; }
+    :root[data-theme="dark"] .dk-cepat { background: #0B1A36; }
+    :root[data-theme="dark"] .dk-cepat__input { background: #13284F; color: #fff; }
+    @media (min-width: 48rem) { .dk-gabung__atas { padding: var(--space-5) var(--space-5) calc(var(--space-5) + .5rem); } .dk-dompet { padding: var(--space-5); } }
+    @media (prefers-reduced-motion: reduce) { .dk-dompet__detail svg { transition: none; } }
+    .dk-cepat__field .dk-cepat__input { min-height: 3.25rem; padding-left: 2.9rem; padding-right: .75rem; font-size: var(--fs-body); letter-spacing: .18em; }
+    .dk-card:has(> #dk-siap:not([hidden])) { padding: 0; background: none; box-shadow: none; }
     .dk-ticker { display: flex; align-items: center; gap: 8px; min-height: 2.5rem; padding: 8px 12px; border-radius: var(--r-md); background: var(--surface-soft); font-size: var(--fs-sm); color: var(--text-2); }
     .dk-ticker[hidden] { display: none; }
     .dk-ticker b { color: var(--heading); }
@@ -2113,7 +2142,7 @@
               </div>
               <div class="live-action"></div>
             </li>
-            <li class="live-item" data-start="2026-11-12T19:00:00+07:00" data-end="2026-11-12T20:00:00+07:00" data-url="https://www.tiktok.com/@universitasstekom" data-title="Tips Lolos Penjurian &amp; Persiapan ke Bali" data-platform="TikTok Live">
+            <li class="live-item" data-start="2026-11-12T19:00:00+07:00" data-end="2026-11-12T20:00:00+07:00" data-url="https://www.tiktok.com/@stekomuniversity" data-title="Tips Lolos Penjurian &amp; Persiapan ke Bali" data-platform="TikTok Live">
               <div class="live-date" aria-hidden="true"><strong>12</strong><span>Nov</span></div>
               <div class="live-info">
                 <span class="badge badge--soon" data-status>Akan datang</span>
@@ -2185,19 +2214,41 @@
           </div>
 
           <div class="dk-siap" id="dk-siap" hidden>
-            <form class="dk-cepat" id="dk-cepat" novalidate>
-              <label class="dk-cepat__judul" for="dk-cepat-kode"><img src="assets/img/dana/dana-ikon.svg" alt="" width="28" height="28">Punya kode Dana Kaget? Ketik di sini</label>
-              <div class="dk-cepat__row">
-                <input class="input dk-kode dk-cepat__input" id="dk-cepat-kode" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE" aria-describedby="dk-cepat-hint">
-                <button class="btn btn--primary btn--lg dk-buka" type="submit" id="dk-buka">Klaim</button>
+            <div class="dk-gabung">
+              <div class="dk-gabung__atas">
+                <div class="dk-gabung__kepala">
+                  <span class="dk-gabung__ikon"><img src="assets/img/dana/dana-ikon.svg" alt="" width="44" height="44"></span>
+                  <div class="dk-gabung__teks"><p class="dk-gabung__judul">Dana Kaget</p><p class="dk-gabung__sub">Punya kode? Klaim sekarang!</p></div>
+                  <img class="dk-gabung__logo" src="assets/img/dana/dana-logo.svg" alt="DANA" width="84" height="24">
+                </div>
+                <form class="dk-cepat" id="dk-cepat" novalidate>
+                  <label class="visually-hidden" for="dk-cepat-kode">Kode Dana Kaget</label>
+                  <div class="dk-cepat__row">
+                    <div class="dk-cepat__field">
+                      <svg class="dk-cepat__tiket" aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6V7Zm6.3 1.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm5.4 5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm.6-4.6-6.6 6.6 1 1 6.6-6.6-1-1Z"/></svg>
+                      <input class="input dk-kode dk-cepat__input" id="dk-cepat-kode" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE" aria-describedby="dk-cepat-hint">
+                    </div>
+                    <button class="btn btn--primary dk-buka" type="submit" id="dk-buka">Klaim<svg aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+                  </div>
+                  <p class="dk-cepat__hint" id="dk-cepat-hint"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Kodenya dibagikan saat live, di saluran WhatsApp &amp; konten YCS. <small id="dk-buka-sub" hidden></small></span></p>
+                </form>
               </div>
-              <p class="dk-cepat__hint" id="dk-cepat-hint">Kodenya dibagikan saat live, di saluran WhatsApp &amp; konten YCS. <small id="dk-buka-sub" hidden></small></p>
-            </form>
-            <div class="dk-dompet">
-              <div class="dk-dompet__top"><img src="assets/img/dana/dana-ikon.svg" alt="" width="40" height="40"><div><p class="dk-dompet__judul">Dompet Dana Kagetmu</p><p class="dk-dompet__who"><span id="dk-who"></span> · <button type="button" id="dk-ubah">Bukan kamu?</button></p></div></div>
-              <p class="dk-dompet__total" id="dk-total">Rp0</p>
-              <p class="dk-dompet__sub" id="dk-total-sub">Belum ada kode yang kamu klaim. Kode pertamamu menunggu!</p>
-              <ul class="dk-koleksi" id="dk-koleksi" aria-label="Kode yang sudah kamu klaim"></ul>
+              <div class="dk-dompet">
+                <div class="dk-dompet__top">
+                  <span class="dk-dompet__ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 6.5A2.5 2.5 0 0 1 6.5 4H17a1 1 0 0 1 0 2H6.5a.5.5 0 0 0 0 1H19a2 2 0 0 1 2 2v8.5a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 4 17.5v-11Zm12.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z"/></svg></span>
+                  <div class="dk-dompet__isi">
+                    <p class="dk-dompet__judul">Dompet Dana Kagetmu</p>
+                    <p class="dk-dompet__total" id="dk-total">Rp0</p>
+                    <p class="dk-dompet__who"><span id="dk-who"></span> · <button type="button" id="dk-ubah">Bukan kamu?</button></p>
+                  </div>
+                </div>
+                <div class="dk-dompet__bawah">
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <p class="dk-dompet__sub" id="dk-total-sub">Belum ada kode yang kamu klaim. Kode pertamamu menunggu!</p>
+                  <button class="dk-dompet__detail" type="button" id="dk-detail" aria-expanded="false" aria-controls="dk-koleksi" hidden>Lihat Detail<svg aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+                </div>
+                <ul class="dk-koleksi" id="dk-koleksi" aria-label="Kode yang sudah kamu klaim" hidden></ul>
+              </div>
             </div>
             <p class="dk-ticker" id="dk-ticker" hidden><span class="dk-ticker__dot" aria-hidden="true"></span><span id="dk-ticker-teks"></span></p>
           </div>
@@ -2434,7 +2485,7 @@
           <p class="follow-card__script" aria-hidden="true">Follow sekarang!</p>
           <div class="social-row">
             <a class="btn btn--social btn--sm" href="https://www.instagram.com/universitasstekom" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-instagram"/></svg>Instagram</a>
-            <a class="btn btn--social btn--sm" href="https://www.tiktok.com/@universitasstekom" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tiktok"/></svg>TikTok</a>
+            <a class="btn btn--social btn--sm" href="https://www.tiktok.com/@stekomuniversity" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tiktok"/></svg>TikTok</a>
             <a class="btn btn--social btn--sm" href="https://www.youtube.com/@universitasstekom" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-youtube"/></svg>YouTube</a>
           </div>
         </aside>
@@ -2522,7 +2573,7 @@
         </ul>
         <div class="footer-social">
           <a class="icon-btn" href="https://www.instagram.com/universitasstekom" target="_blank" rel="noopener" aria-label="Instagram (tab baru)"><svg aria-hidden="true"><use href="#i-instagram"/></svg></a>
-          <a class="icon-btn" href="https://www.tiktok.com/@universitasstekom" target="_blank" rel="noopener" aria-label="TikTok (tab baru)"><svg aria-hidden="true"><use href="#i-tiktok"/></svg></a>
+          <a class="icon-btn" href="https://www.tiktok.com/@stekomuniversity" target="_blank" rel="noopener" aria-label="TikTok (tab baru)"><svg aria-hidden="true"><use href="#i-tiktok"/></svg></a>
           <a class="icon-btn" href="https://www.youtube.com/@universitasstekom" target="_blank" rel="noopener" aria-label="YouTube (tab baru)"><svg aria-hidden="true"><use href="#i-youtube"/></svg></a>
         </div>
       </div>
@@ -2612,7 +2663,7 @@
     </a>
     <div class="lainnya__sosmed">
       <a class="icon-btn" href="https://www.instagram.com/universitasstekom" target="_blank" rel="noopener" aria-label="Instagram (tab baru)"><svg aria-hidden="true"><use href="#i-instagram"/></svg></a>
-      <a class="icon-btn" href="https://www.tiktok.com/@universitasstekom" target="_blank" rel="noopener" aria-label="TikTok (tab baru)"><svg aria-hidden="true"><use href="#i-tiktok"/></svg></a>
+      <a class="icon-btn" href="https://www.tiktok.com/@stekomuniversity" target="_blank" rel="noopener" aria-label="TikTok (tab baru)"><svg aria-hidden="true"><use href="#i-tiktok"/></svg></a>
       <a class="icon-btn" href="https://www.youtube.com/@universitasstekom" target="_blank" rel="noopener" aria-label="YouTube (tab baru)"><svg aria-hidden="true"><use href="#i-youtube"/></svg></a>
     </div>
   </dialog>
@@ -3718,10 +3769,18 @@
       $('#dk-who').textContent = dkWarga.nama + (dkWarga.provinsi ? ' · ' + dkWarga.provinsi : '');
       $('#dk-dlg-who').textContent = 'Atas nama ' + dkWarga.nama;
       $('#dk-total').textContent = rp(total);
-      $('#dk-total-sub').textContent = r.length ? `dari ${nf.format(r.length)} kode yang sudah kamu klaim` : 'Belum ada kode yang kamu klaim. Kode pertamamu menunggu!';
+      const akhir = r[r.length - 1];
+      $('#dk-total-sub').textContent = akhir ? `${akhir.label} – ${rp(akhir.rp)}` + (r.length > 1 ? ` · ${nf.format(r.length)} kode` : '') : 'Belum ada kode yang kamu klaim. Kode pertamamu menunggu!';
       const ul = $('#dk-koleksi');
       ul.textContent = '';
-      r.slice(-6).reverse().forEach((x) => ul.append(Object.assign(document.createElement('li'), { textContent: `${x.label} · ${rp(x.rp)}` })));
+      r.slice(-10).reverse().forEach((x) => {
+        const li = document.createElement('li');
+        const t = x.t ? new Date(x.t).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '';
+        li.append(Object.assign(document.createElement('span'), { textContent: x.label + (t ? ' · ' + t : '') }), Object.assign(document.createElement('b'), { textContent: rp(x.rp) }));
+        ul.append(li);
+      });
+      $('#dk-detail').hidden = !r.length;
+      if (!r.length) { ul.hidden = true; $('#dk-detail').setAttribute('aria-expanded', 'false'); }
       syncAjakan();
     }
     // Ajakan jujur: tombol berdenyut hanya bila ada kode dengan dana tersisa yang belum kamu klaim.
@@ -3876,6 +3935,11 @@
       try { localStorage.setItem('ycs_dana_kontak', dkWarga.kontak); } catch (er) {}
       tampilSiap();
       bukaKartu();
+    });
+    $('#dk-detail').addEventListener('click', (e) => {
+      const buka = e.currentTarget.getAttribute('aria-expanded') !== 'true';
+      e.currentTarget.setAttribute('aria-expanded', String(buka));
+      $('#dk-koleksi').hidden = !buka;
     });
     $('#dk-ubah').addEventListener('click', () => {
       dkWarga = null;
