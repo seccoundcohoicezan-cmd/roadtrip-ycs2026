@@ -1619,9 +1619,11 @@
     .dk-board__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
     .dk-board__head h3 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-h3); color: var(--heading); }
     .dk-board__head h3 svg { width: 1.5rem; height: 1.5rem; color: var(--sun-500, var(--sun-400)); }
-    .dk-board__tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-    .dk-board__tabs button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
-    .dk-board__tabs button[aria-pressed="true"] { background: var(--blue-600); border-color: var(--blue-600); color: var(--white); }
+    .dk-board__pilih { position: relative; flex: 1 1 12rem; max-width: 20rem; }
+    .dk-board__pilih[hidden] { display: none; }
+    .dk-board__sel { appearance: none; -webkit-appearance: none; width: 100%; min-height: var(--tap); padding: 0 2.5rem 0 1rem; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--heading); font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; }
+    .dk-board__sel:focus-visible { outline: none; box-shadow: var(--ring); }
+    .dk-board__pilih svg { position: absolute; right: .9rem; top: 50%; width: 1rem; height: 1rem; color: var(--primary); transform: translateY(-50%) rotate(90deg); pointer-events: none; }
     .dk-board__meta { display: grid; gap: var(--space-2); margin: var(--space-4) 0; font-size: var(--fs-sm); color: var(--text-2); }
     .dk-board__meta strong { color: var(--heading); font-variant-numeric: tabular-nums; }
     .dk-board__meta .meter__fill { background: linear-gradient(90deg, var(--green-600), var(--sun-400)); }
@@ -2277,7 +2279,7 @@
         <div class="dk-board reveal" id="dk-board" hidden aria-labelledby="dk-board-judul">
           <div class="dk-board__head">
             <h3 id="dk-board-judul"><svg aria-hidden="true"><use href="#i-trophy"/></svg>Papan Dana Kaget</h3>
-            <div class="dk-board__tabs" id="dk-board-tabs" role="group" aria-label="Pilih putaran"></div>
+            <div class="dk-board__pilih" id="dk-board-pilih" hidden><label class="visually-hidden" for="dk-board-sel">Pilih klaim harian</label><select class="dk-board__sel" id="dk-board-sel"></select><svg aria-hidden="true"><use href="#i-chevron-right"/></svg></div>
           </div>
           <div class="dk-board__meta" aria-live="polite">
             <span id="dk-board-info"></span>
@@ -3956,6 +3958,7 @@
       tampilSiap();
       bukaKartu();
     });
+    $('#dk-board-sel').addEventListener('change', (e) => { papanPilih = Number(e.target.value) || 0; renderPapan(); });
     $('#dk-detail').addEventListener('click', (e) => {
       const buka = e.currentTarget.getAttribute('aria-expanded') !== 'true';
       e.currentTarget.setAttribute('aria-expanded', String(buka));
@@ -4106,14 +4109,15 @@
       if (!d.putaran || !d.putaran.length) { $('#dk-board').hidden = true; return; }
       papanData = d.putaran;
       if (papanPilih >= papanData.length) papanPilih = 0;
-      const tabs = $('#dk-board-tabs');
-      tabs.textContent = '';
-      if (papanData.length > 1) papanData.forEach((p, i) => {
-        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: p.label });
-        b.setAttribute('aria-pressed', String(i === papanPilih));
-        b.addEventListener('click', () => { papanPilih = i; $$('button', tabs).forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); renderPapan(); });
-        tabs.append(b);
-      });
+      // Pilihan klaim harian sebagai dropdown (dibangun ulang hanya bila daftar berubah, agar tidak menutup saat dibuka).
+      const sel = $('#dk-board-sel'), labels = papanData.map((p) => p.label).join('|');
+      if (sel.dataset.labels !== labels) {
+        sel.dataset.labels = labels;
+        sel.textContent = '';
+        papanData.forEach((p, i) => sel.append(new Option(p.label, String(i))));
+      }
+      sel.value = String(papanPilih);
+      $('#dk-board-pilih').hidden = papanData.length < 2;
       $('#dk-board').hidden = false;
       $('#dk-board').classList.add('is-in');
       renderPapan();
