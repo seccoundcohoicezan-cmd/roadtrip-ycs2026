@@ -14,49 +14,55 @@ test('normalWaktu: format umum Excel/Indonesia', () => {
   assert.equal(JX.normalWaktu({seri: 46317.791666666664}), '2026-10-22 19:00');
 });
 
-test('jadwalDariTabel: header fleksibel, validasi, default', () => {
-  const {baris, salah} = JX.jadwalDariTabel([
-    ['Judul', 'Platform', 'Mulai (WIB)', 'Selesai (WIB)', 'Link', 'Link cadangan', 'Tampil'],
-    ['Live A', 'instagram', '22/10/2026 19:00', '22/10/2026 20:00', 'https://instagram.com/x', '', ''],
-    ['Live B', 'Facebook', '2026-11-12 19:00', '2026-11-12 18:00', '', '', 'YA'],
-    ['Live C', '', '2026-11-16 19:00', '2026-11-16 20:30', 'http://x', '', ''],
+const G = (judul, mulai, selesai, yt, tt, extra = {}) => ({judul, mulai, selesai, yt, tt, lainPlat: '', lain: '', cadangan: '', tampil: 'YA', ...extra});
+
+test('format baru: 1 baris = 1 live dengan link YouTube + TikTok; validasi per baris', () => {
+  const {grup, salah} = JX.jadwalDariTabel([
+    JX.KOLOM,
+    ['Live A', '22/10/2026 19:00', '22/10/2026 20:00', 'https://youtube.com/a', 'https://tiktok.com/a', '', ''],
+    ['Live B', '2026-11-12 19:00', '2026-11-12 18:00', '', '', '', 'YA'],
+    ['Live C', '2026-11-16 19:00', '2026-11-16 20:30', 'http://x', '', '', ''],
     ['', '', '', '', '', '', ''],
-    ['Live D', 'Zoom', {seri: 46317.75}, {seri: 46317.8125}, '', 'https://b.id', 'tidak'],
+    ['Live D', {seri: 46317.75}, {seri: 46317.8125}, '', 'https://tiktok.com/d', 'https://b.id', 'tidak', 'Instagram', 'https://ig.com/d'],
   ]);
-  assert.deepEqual(baris, [
-    ['Live A', 'Instagram', '2026-10-22 19:00', '2026-10-22 20:00', 'https://instagram.com/x', '', 'YA'],
-    ['Live D', 'Zoom', '2026-10-22 18:00', '2026-10-22 19:30', '', 'https://b.id', 'TIDAK'],
+  assert.deepEqual(grup, [
+    G('Live A', '2026-10-22 19:00', '2026-10-22 20:00', 'https://youtube.com/a', 'https://tiktok.com/a'),
+    G('Live D', '2026-10-22 18:00', '2026-10-22 19:30', '', 'https://tiktok.com/d', {lainPlat: 'Instagram', lain: 'https://ig.com/d', cadangan: 'https://b.id', tampil: 'TIDAK'}),
   ]);
-  assert.deepEqual(salah.map((x) => [x.no, x.alasan]), [[3, 'selesai harus setelah mulai'], [4, 'link harus diawali https://']]);
-  // Urutan kolom diacak + tanpa header dikenali → posisi default.
-  const acak = JX.jadwalDariTabel([['Tampil', 'Link cadangan', 'Link', 'Selesai', 'Mulai', 'Judul'], ['YA', '', 'https://a.id', '2026-01-01 11:00', '2026-01-01 10:00', 'X']]);
-  assert.deepEqual(acak.baris, [['X', 'YouTube', '2026-01-01 10:00', '2026-01-01 11:00', 'https://a.id', '', 'YA']]);
-  const tanpaHeader = JX.jadwalDariTabel([['X', 'TikTok', '2026-01-01 10:00', '2026-01-01 11:00']]);
-  assert.equal(tanpaHeader.baris.length, 1);
+  assert.deepEqual(salah.map((x) => [x.no, x.alasan]), [[3, 'selesai harus setelah mulai'], [4, 'link YouTube harus diawali https://']]);
+});
+
+test('pecah ↔ gabung: 1 live = 1 baris per platform di Sheet, digabung lagi tanpa dobel', () => {
+  const g = [G('Pengumuman', '2026-11-16 19:00', '2026-11-16 20:30', 'https://yt', 'https://tt'), G('Tanpa link', '2026-11-17 19:00', '2026-11-17 20:00', '', '')];
+  const rows = JX.pecah(g);
+  assert.deepEqual(rows.map((r) => [r[0], r[1], r[4]]), [['Pengumuman', 'YouTube', 'https://yt'], ['Pengumuman', 'TikTok', 'https://tt'], ['Tanpa link', 'YouTube', '']]);
+  assert.deepEqual(JX.gabung(rows), g);
+  // Format lama (1 baris per platform) di Excel → tetap jadi 1 live.
+  const lama = JX.jadwalDariTabel([['Judul', 'Platform', 'Mulai (WIB)', 'Selesai (WIB)', 'Link', 'Link cadangan', 'Tampil'], ...rows]);
+  assert.deepEqual(lama.grup, g);
+  // Judul sama di jam berbeda tetap 2 live.
+  assert.equal(JX.gabung([['A', 'YouTube', '2026-01-01 10:00', '2026-01-01 11:00', 'https://1'], ['A', 'YouTube', '2026-01-02 10:00', '2026-01-02 11:00', 'https://2']]).length, 2);
 });
 
 test('templateXlsx → bacaXlsx bolak-balik (stored)', async () => {
-  const jadwal = [['Kenalan & <YCS> "Squad"', 'Instagram', '2026-10-22 19:00', '2026-10-22 20:00', 'https://a.id/?x=1&y=2', '', 'YA']];
-  const rows = await JX.bacaXlsx(JX.templateXlsx(jadwal));
+  const grup = [G('Kenalan & <YCS> "Squad"', '2026-10-22 19:00', '2026-10-22 20:00', 'https://a.id/?x=1&y=2', 'https://t.id')];
+  const rows = await JX.bacaXlsx(JX.templateXlsx(grup));
   assert.deepEqual(rows[0], JX.KOLOM);
-  assert.deepEqual(JX.jadwalDariTabel(rows).baris, jadwal);
+  assert.deepEqual(JX.jadwalDariTabel(rows).grup, grup);
   const contoh = JX.jadwalDariTabel(await JX.bacaXlsx(JX.templateXlsx([])));
-  assert.equal(contoh.baris.length, 2); assert.equal(contoh.salah.length, 0);
+  assert.equal(contoh.grup.length, 2); assert.equal(contoh.salah.length, 0);
+  assert.ok(contoh.grup.every((g) => g.yt && g.tt));
 });
 
 test('bacaXlsx: file Excel asli (deflate, sharedStrings, sel angka tanggal)', async () => {
-  // Rakit xlsx ala Excel: entri terkompresi deflate + sharedStrings + tanggal sebagai angka seri.
   const ss = '<sst><si><t>Judul</t></si><si><t>Mulai (WIB)</t></si><si><t>Selesai (WIB)</t></si><si><r><t>Live </t></r><r><t>Excel</t></r></si></sst>';
   const sheet = '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="s"><v>1</v></c><c r="D1" t="s"><v>2</v></c></row>'
     + '<row r="3"><c r="A3" t="s"><v>3</v></c><c r="C3" s="2"><v>46317.791666666664</v></c><c r="D3"><v>46317.833333333336</v></c></row></sheetData></worksheet>';
   const wb = '<workbook xmlns:r="x"><sheets><sheet name="Data" sheetId="1" r:id="rId7"/></sheets></workbook>';
   const rels = '<Relationships><Relationship Id="rId7" Type="t" Target="worksheets/data.xml"/></Relationships>';
   const stored = JX.zip([['xl/workbook.xml', wb], ['xl/_rels/workbook.xml.rels', rels], ['xl/sharedStrings.xml', ss], ['xl/worksheets/data.xml', sheet]]);
-  // Ubah entri jadi deflate: tulis ulang zip manual dengan metode 8.
-  const deflated = rezipDeflate(stored);
-  const rows = await JX.bacaXlsx(deflated);
-  const {baris} = JX.jadwalDariTabel(rows);
-  assert.deepEqual(baris, [['Live Excel', 'YouTube', '2026-10-22 19:00', '2026-10-22 20:00', '', '', 'YA']]);
+  const rows = await JX.bacaXlsx(rezipDeflate(stored));
+  assert.deepEqual(JX.jadwalDariTabel(rows).grup, [G('Live Excel', '2026-10-22 19:00', '2026-10-22 20:00', '', '')]);
 });
 
 test('bacaXlsx menolak file bukan xlsx', async () => {
