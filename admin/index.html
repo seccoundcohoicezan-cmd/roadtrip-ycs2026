@@ -252,6 +252,13 @@
     #spin-card:fullscreen .spin-detail, #spin-card:fullscreen .spin-hadiah { margin: .25rem 0; }
     #spin-card:fullscreen .spin-atur { max-height: calc(100vh - 3rem); overflow: auto; }
     .live-table { min-width: 64rem; }
+    .live-aksi { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .live-aksi label.btn { cursor: pointer; }
+    .live-aksi label.btn:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+    .live-impor { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin: 0 0 .75rem; }
+    .live-impor .select { width: auto; max-width: 100%; }
+    .live-impor p { margin: 0; flex-basis: 100%; }
+    #live-impor-status { margin: 0 0 .75rem; white-space: pre-line; }
     .preview { min-width: 32rem; }
     .preview td { white-space: nowrap; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
     .drop { display: grid; gap: var(--space-2); justify-items: center; text-align: center; padding: var(--space-5); border: 2px dashed var(--line); border-radius: var(--r-md); background: var(--surface-soft); transition: border-color var(--dur) var(--ease); }
@@ -474,8 +481,18 @@
         <section role="tabpanel" id="p-live" aria-labelledby="t-live" tabindex="0" hidden>
           <div class="content__head">
             <div><h1>Jadwal Live</h1><p class="muted small">Status Segera/Live/Selesai dihitung otomatis dari jam server.</p></div>
-            <button class="btn btn--soft btn--sm" type="button" id="btn-tambah-live"><svg aria-hidden="true"><use href="#i-plus"/></svg>Tambah jadwal</button>
+            <div class="live-aksi">
+              <button class="btn btn--soft btn--sm" type="button" id="btn-template-live" title="Unduh file Excel berisi jadwal saat ini (atau contoh) untuk diisi">Unduh format Excel</button>
+              <label class="btn btn--soft btn--sm" for="live-file" title="Impor jadwal dari file Excel (.xlsx) atau CSV">Impor dari Excel<input type="file" id="live-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden"></label>
+              <button class="btn btn--soft btn--sm" type="button" id="btn-tambah-live"><svg aria-hidden="true"><use href="#i-plus"/></svg>Tambah jadwal</button>
+            </div>
           </div>
+          <div class="live-impor">
+            <label for="live-mode" class="small">Saat impor:</label>
+            <select class="select" id="live-mode"><option value="ganti">Ganti semua jadwal di tabel</option><option value="tambah">Tambahkan / perbarui (judul + jam mulai sama = diperbarui)</option></select>
+            <p class="small muted">Unduh format Excel → isi → Impor dari Excel → periksa tabel → klik <b>Simpan jadwal</b>. Belum tersimpan sebelum tombol itu ditekan.</p>
+          </div>
+          <div class="alert" id="live-impor-status" role="status" hidden></div>
           <div class="table-wrap" role="region" aria-label="Tabel jadwal live" tabindex="0">
             <table class="live-table">
               <thead><tr><th scope="col">Judul</th><th scope="col">Platform</th><th scope="col">Mulai (WIB)</th><th scope="col">Selesai (WIB)</th><th scope="col">Link</th><th scope="col">Link cadangan</th><th scope="col">Tampil</th><th scope="col"><span class="visually-hidden">Hapus</span></th></tr></thead>
@@ -862,6 +879,7 @@
   <script src="/assets/js/ycs-config.js"></script>
   <script src="/assets/js/halaman.js"></script>
   <script src="/assets/js/monster-aturan.js"></script>
+  <script src="/assets/js/jadwal-excel.js?v=110"></script>
   <script>
   (() => {
     'use strict';
@@ -1912,10 +1930,7 @@
     $('#live-body').addEventListener('click', (e) => { const b = e.target.closest('[data-hapus]'); if (b) { b.closest('tr').remove(); $('#live-status').textContent = 'Ada perubahan yang belum disimpan.'; } });
     $('#live-body').addEventListener('input', () => { $('#live-status').textContent = 'Ada perubahan yang belum disimpan.'; });
     $('#btn-simpan-live').addEventListener('click', async () => {
-      const baris = $$('#live-body tr').map((tr) => {
-        const f = $$('input, select', tr);
-        return [f[0].value.trim(), f[1].value, dariInput(f[2].value), dariInput(f[3].value), f[4].value.trim(), f[5].value.trim(), f[6].checked ? 'YA' : 'TIDAK'];
-      }).filter((r) => r[0]);
+      const baris = barisTabelLive();
       const salah = baris.find((r) => !r[2] || !r[3] || r[3] <= r[2]);
       if (salah) { $('#live-status').textContent = `Periksa waktu "${salah[0]}": selesai harus setelah mulai.`; return; }
       const btn = $('#btn-simpan-live');
@@ -1924,8 +1939,52 @@
       sibuk(btn, false);
       if (!d.ok) { $('#live-status').textContent = pesan(d) + (d.judul ? ` ("${d.judul}")` : ''); return; }
       toast('Jadwal live tersimpan.');
+      statusImporLive('');
       await muat();
       $('#live-status').textContent = 'Tersimpan.';
+    });
+
+    /* ---------- Jadwal live: Excel ---------- */
+    const JX = window.YCS_JADWAL_EXCEL;
+    const barisTabelLive = () => $$('#live-body tr').map((tr) => {
+      const f = $$('input, select', tr);
+      return [f[0].value.trim(), f[1].value, dariInput(f[2].value), dariInput(f[3].value), f[4].value.trim(), f[5].value.trim(), f[6].checked ? 'YA' : 'TIDAK'];
+    }).filter((r) => r[0]);
+    function statusImporLive(teks, err) { const el = $('#live-impor-status'); el.hidden = !teks; el.className = 'alert ' + (err ? 'alert--warn' : 'alert--ok'); el.textContent = teks || ''; }
+    const daftarSalah = (salah) => salah.slice(0, 8).map((x) => `Baris ${x.no}${x.judul ? ` ("${x.judul}")` : ''}: ${x.alasan}`).join('\n') + (salah.length > 8 ? `\n…dan ${salah.length - 8} lainnya.` : '');
+    $('#btn-template-live').addEventListener('click', () => {
+      const xlsx = JX.templateXlsx(barisTabelLive());
+      const url = URL.createObjectURL(new Blob([xlsx], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      const a = Object.assign(document.createElement('a'), {href: url, download: 'format-jadwal-live-ycs2026.xlsx'});
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    $('#live-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      statusImporLive('');
+      if (file.size > 3.5e6) { statusImporLive('File terlalu besar (maks. 3,5 MB).', true); return; }
+      let rows;
+      try { rows = /\.csv$/i.test(file.name) ? parseCsv(await file.text()) : await JX.bacaXlsx(await file.arrayBuffer()); }
+      catch (err) { statusImporLive('File tidak terbaca. Simpan sebagai Excel Workbook (.xlsx) atau CSV, lalu coba lagi. File .xls lama tidak didukung.', true); return; }
+      const {baris, salah} = JX.jadwalDariTabel(rows);
+      if (!baris.length) { statusImporLive('Tidak ada jadwal yang bisa diimpor. ' + (salah.length ? '\n' + daftarSalah(salah) : 'Pastikan kolom Judul, Mulai (WIB), dan Selesai (WIB) terisi.'), true); return; }
+      const ganti = $('#live-mode').value === 'ganti';
+      let hasil = ganti ? [] : barisTabelLive(), baru = 0, diperbarui = 0;
+      for (const r of baris) {
+        const i = hasil.findIndex((x) => x[0].toLowerCase() === r[0].toLowerCase() && x[2] === r[2]);
+        if (i >= 0) { hasil[i] = r; diperbarui++; } else { hasil.push(r); baru++; }
+      }
+      let potong = 0;
+      if (hasil.length > 50) { potong = hasil.length - 50; hasil = hasil.slice(0, 50); }
+      const body = $('#live-body');
+      body.textContent = '';
+      hasil.forEach((r) => body.append(barisLive(r)));
+      $('#live-status').textContent = 'Ada perubahan yang belum disimpan.';
+      const info = [`${baris.length} jadwal dibaca dari ${file.name}` + (ganti ? ' (tabel diganti).' : ` — ${baru} baru, ${diperbarui} diperbarui.`) + ' Periksa lalu klik "Simpan jadwal".'];
+      if (potong) info.push(`${potong} baris terakhir dilewati: maksimal 50 jadwal.`);
+      if (salah.length) info.push(`${salah.length} baris dilewati:\n` + daftarSalah(salah));
+      statusImporLive(info.join('\n'), !!(salah.length || potong));
     });
 
     /* ---------- Impor CSV ---------- */
