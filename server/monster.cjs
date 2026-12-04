@@ -544,7 +544,8 @@ function buatMonster(app, opsi = {}) {
     let terima = 0;
     const dup = seq <= u.q;
     if (!e.kalah && !e.monsterMenang && t < j.selesai && n > 0 && !dup) {
-      const burst = Math.round(a.batasTap * 3);
+      // Burst ≥ satu batch penuh: saat ramai interval kirim bisa 5–10 dtk; burst 3 dtk saja akan membuang tap sah.
+      const burst = Math.round(a.batasTap * Math.max(3, intervalUntuk(a.interval, jumlahAktif(j.id)) / 1000 * 1.2));
       const b = ember.get(pid) || {t, s: burst};
       b.s = Math.min(burst, b.s + Math.max(0, t - b.t) * a.batasTap / 1000);
       b.t = t;

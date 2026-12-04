@@ -217,6 +217,22 @@
     cacheSprite.set(k, s);
     return s;
   }
+  const cacheKecil = new Map();
+  function spriteKecil(c, langkah, pxH) {
+    const b = Math.max(8, Math.round(pxH / 2) * 2);
+    const k = kunciCiri(c) + '|' + langkah + '|' + b;
+    let s = cacheKecil.get(k);
+    if (s) return s;
+    if (cacheKecil.size > 4000) cacheKecil.clear(); // batas memori: dibangun ulang seperlunya
+    const asal = sprite(c, langkah), f = b / SPR_H;
+    s = document.createElement('canvas');
+    s.width = Math.max(1, Math.round(SPR_W * f)); s.height = Math.max(1, Math.round((SPR_H + SPR_ATAS + SPR_BAWAH) * f));
+    const x = s.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(asal, 0, 0, s.width, s.height);
+    cacheKecil.set(k, s);
+    return s;
+  }
   const acak = (seed) => { let t = seed >>> 0; return () => { t = (t + 0x6D2B79F5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -228,6 +244,53 @@
     const wadah = opsi.wadahBalon || canvas.parentElement;
     const latar = new Image();
     let siapLatar = false, W = 0, H = 0, dpr = 1, warga = [], raf = 0, terlihat = true, tAkhir = 0, tLalu = 0;
+    // Anggaran gambar (MRKT-110): mulai sesuai kelas perangkat, lalu disetel otomatis tiap ±1 dtk dari lama menggambar
+    // kerumunan (target ≤ 10 ms/frame). Warga di luar anggaran tetap dihitung & bergerak, hanya tidak digambar.
+    const hematPerangkat = document.documentElement.classList.contains('hemat');
+    let anggaran = hematPerangkat ? 350 : 700, ukurMs = 0, ukurN = 0, ukurT = 0, urutPrio = null, urutKunci = '';
+    const ANGGARAN_MIN = 150, ANGGARAN_MAKS = 2500;
+    const pentingW = (w) => w === wargaSaya || w.tetap || w.sasaran || w.kenaT || w.hp != null || w.mati || balon.some((b) => b.w === w);
+    function pilihTampil() {
+      if (warga.length <= anggaran) { warga.forEach((w) => { w.tampil = true; }); return warga; }
+      const kunci = warga.length + '|' + (warga[0] && warga[0].n) + '|' + (warga[warga.length - 1] && warga[warga.length - 1].n);
+      if (kunci !== urutKunci) { // urutan acak stabil: warga yang tampil tidak berganti-ganti tiap frame
+        urutKunci = kunci;
+        urutPrio = warga.slice().sort((a, b) => (a.prio ??= hash((a.n || '') + '|' + a.k)) - (b.prio ??= hash((b.n || '') + '|' + b.k)));
+      }
+      const out = [];
+      for (const w of warga) if (pentingW(w)) out.push(w);
+      for (const w of urutPrio) { if (out.length >= anggaran) break; if (!pentingW(w)) out.push(w); }
+      warga.forEach((w) => { w.tampil = false; });
+      out.forEach((w) => { w.tampil = true; });
+      return out;
+    }
+    const lapis = { cv: null, kunci: '', t: 0 };
+    function gambarLapisDiam(b) {
+      const kunci = urutKunci + '|' + anggaran + '|' + W + '|' + H + '|' + dpr;
+      const kini = performance.now();
+      if (lapis.kunci !== kunci && kini - lapis.t > 1500) {
+        lapis.kunci = kunci; lapis.t = kini; lapis.baru = true;
+        if (!lapis.cv) lapis.cv = document.createElement('canvas');
+        lapis.cv.width = Math.round(W * dpr); lapis.cv.height = Math.round(H * dpr);
+        const x = lapis.cv.getContext('2d');
+        const diam = warga.filter((w) => w.tampil === false && !w.mati).sort((p, q) => p.y - q.y);
+        for (const w of diam) {
+          const py = area.y0 + w.y * (area.y1 - area.y0), h = b * skalaY(py), k = h / SPR_H;
+          const sk = spriteKecil(w.c, 0, h * dpr);
+          x.drawImage(sk, Math.round((w.x * W - SPR_W * k / 2) * dpr), Math.round((py - (SPR_H + SPR_ATAS) * k) * dpr));
+        }
+      }
+      if (lapis.cv) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lapis.cv, 0, 0); ctx.restore(); }
+    }
+    function setelAnggaran(ms) {
+      ukurMs += ms; ukurN++;
+      const kini = performance.now();
+      if (kini - ukurT < 1000 || ukurN < 8) return;
+      const rata = ukurMs / ukurN;
+      ukurMs = 0; ukurN = 0; ukurT = kini;
+      if (rata > 10 && anggaran > ANGGARAN_MIN) anggaran = Math.max(ANGGARAN_MIN, Math.round(anggaran * (rata > 20 ? 0.6 : 0.8)));
+      else if (rata < 5 && anggaran < Math.min(ANGGARAN_MAKS, warga.length)) anggaran = Math.min(ANGGARAN_MAKS, Math.round(anggaran * 1.15) + 20);
+    }
     let balonAktif = opsi.balonAktif ?? true;
     let area = { y0: 0, y1: 0, imgH: 0, imgW: 0, imgX: 0 };
     const balon = []; // {w, el, sampai, pin}
@@ -365,6 +428,7 @@
       if (warga.some((w) => w.pergi)) { const t = performance.now(); warga = warga.filter((w) => !w.pergi || (t - w.pergi < 20000 && !(w.y < 0.02 && Math.abs(w.x - w.tx) < 0.03))); }
       for (const w of warga) {
         if (w.mati) { w.jalan = false; continue; }
+        if (w.tampil === false && !w.pergi) { w.jalan = false; continue; }
         if (zona && !w.kabur && diZona(w.x, w.y)) keluarZona(w);
         // Panik: warga dekat monster lari menjauh (bukan sekadar keluar zona).
         if (panik && zona && !w.kabur && w.layar && Math.abs(w.layar.x - zona.x) < zona.lebar * 1.6 && w.layar.kaki > zona.atas - zona.lebar * 0.3) keluarZona(w);
@@ -396,7 +460,10 @@
       gambarJudul(t);
       if (lantaiHook) { ctx.save(); try { lantaiHook(ctx, t); } catch (e) { lantaiHook = null; } ctx.restore(); }
       const b = tinggiDasar();
-      const urut = warga.slice().sort((p, q) => p.y - q.y);
+      const t0Kerumunan = performance.now();
+      const tampil = pilihTampil();
+      if (tampil !== warga) { for (const w of warga) if (!w.tampil) w.layar = null; gambarLapisDiam(b); }
+      const urut = tampil.slice().sort((p, q) => p.y - q.y);
       for (const w of urut) {
         const py = area.y0 + w.y * (area.y1 - area.y0);
         const h = b * skalaY(py);
@@ -408,7 +475,8 @@
         if (w.mati) { gambarTumbang(w, sp, px, py, h, sw, sh, k, t); continue; }
         const dekat = panik && zona && Math.abs(px - zona.x) < zona.lebar * 1.4;
         const getar = dekat ? Math.sin(t / 26 + px) * Math.max(1, h * 0.03) : cemas > 0.6 && !gerakMinim ? Math.sin(t / 40 + px) * h * 0.012 * (cemas - 0.6) / 0.4 : 0;
-        ctx.drawImage(sp, px - sw / 2 + getar, py - (SPR_H + SPR_ATAS) * k - naik, sw, sh);
+        if (h * dpr < 70) { const sk = spriteKecil(w.c, langkah, h * dpr); ctx.drawImage(sk, px - sw / 2 + getar, py - (SPR_H + SPR_ATAS) * k - naik, sk.width / dpr, sk.height / dpr); }
+        else ctx.drawImage(sp, px - sw / 2 + getar, py - (SPR_H + SPR_ATAS) * k - naik, sw, sh);
         w.layar = { x: px, y: py - h - naik, kaki: py, h };
         if (cemas > 0 && !panik && h > 12) gambarKhawatir(px + getar, py - h * 0.83 - naik, h * 0.13, t, w);
         if (w.sasaran || w.kenaT || w.hp != null) gambarStatusTempur(w, px, py, h, t);
@@ -424,6 +492,8 @@
         ctx.strokeStyle = '#FFC93C'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(l.x, l.kaki + l.h * 0.02, l.h * 0.32 * k, l.h * 0.09 * k, 0, 0, Math.PI * 2); ctx.stroke();
       }
+      if (lapis.baru) lapis.baru = false; // frame pembuatan lapisan tidak dihitung (agar anggaran tidak turun-naik)
+      else setelAnggaran(performance.now() - t0Kerumunan);
       gambarCahaya(t);
       aturBalon(t);
       if (opsi.onFrame) opsi.onFrame();
