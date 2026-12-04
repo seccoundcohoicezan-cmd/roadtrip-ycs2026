@@ -1172,7 +1172,16 @@
       const a = pesan.querySelector('a');
       const link = st.live && st.live.link;
       a.hidden = !link;
-      if (link) { a.href = link; a.textContent = Date.parse(st.live.mulai) > now() ? `Live mulai ${new Date(st.live.mulai).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB · Buka` : 'Tonton Live sekarang'; }
+      if (link) { a.href = link; a.textContent = Date.parse(st.live.mulai) > now() ? `Live mulai ${new Date(st.live.mulai).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB · Buka` : 'Tonton Live sekarang'; if (st.live.platform && (st.live.lain || []).length) a.append(` (${st.live.platform})`); }
+      // Live bersamaan di platform lain: tampilkan tautannya juga.
+      pesan.querySelectorAll('.mon__live-lain').forEach((x) => x.remove());
+      (link && st.live.lain || []).forEach((k) => {
+        if (!/^https:\/\//.test(k.link || '')) return;
+        const b = document.createElement('a');
+        b.className = 'btn btn--soft btn--sm mon__live-lain'; b.target = '_blank'; b.rel = 'noopener'; b.href = k.link;
+        b.textContent = 'Tonton di ' + (k.platform || 'platform lain');
+        a.after(b);
+      });
       tampilAjak('');
     }
     // HINDAR: minta server mengamankan karaktermu dari jurus berikutnya (hanya saat peringatan).

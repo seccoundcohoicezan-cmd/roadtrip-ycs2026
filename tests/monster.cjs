@@ -648,3 +648,26 @@ test('hadiah Top kontributor hanya bila bos tumbang: monster kabur → tidak ada
   assert.equal(m.saya({token: ta, e: id}).top, null);
   assert.equal((app.sheets['Top Kontributor'] || {rows: [0]}).rows.length, 1, 'tidak ada baris hadiah');
 });
+
+test('live bersamaan di beberapa platform (MRKT-110): satu event monster, tanpa event baru di tengah live, link platform lain ikut', () => {
+  const live = [
+    {judul: 'Pengumuman', platform: 'YouTube', mulai: '2026-11-20T19:00:00+07:00', selesai: '2026-11-20T20:00:00+07:00', link: 'https://yt'},
+    {judul: 'Pengumuman', platform: 'Instagram', mulai: '2026-11-20T19:00:00+07:00', selesai: '2026-11-20T20:00:00+07:00', link: 'https://ig'},
+    {judul: 'Pengumuman', platform: 'TikTok', mulai: '2026-11-20T19:10:00+07:00', selesai: '2026-11-20T20:00:00+07:00', link: 'https://tt'},
+    {judul: 'Berikutnya', platform: 'YouTube', mulai: '2026-11-20T20:00:00+07:00', selesai: '2026-11-20T21:00:00+07:00', link: 'https://yt2'},
+  ];
+  const c = {monster: {aktif: true, pemicu: 'sebelum_live', menit: '20', durasi: '20'}, live};
+  const j = jadwal(c, T('2026-11-20T18:45:00+07:00'));
+  assert.equal(j.fase, 'aktif'); assert.equal(j.selesai, T('2026-11-20T19:00:00+07:00'));
+  assert.equal(j.live.link, 'https://yt');
+  assert.deepEqual(j.live.lain.map((k) => k.link), ['https://ig', 'https://tt']);
+  // TikTok mulai 19:10 saat YouTube/IG masih live → tidak memunculkan monster baru (18:50–19:10).
+  const j1 = jadwal(c, T('2026-11-20T19:05:00+07:00'));
+  assert.ok(j1.id === undefined || j1.id === j.id, 'masih event yang sama (masa pasca), bukan event baru');
+  const j3 = jadwal(c, T('2026-11-20T19:25:00+07:00'));
+  assert.equal(j3.fase, 'tunggu'); assert.equal(j3.live.link, 'https://yt2', 'berikutnya = live 20.00, bukan TikTok 19.10');
+  // Live berurutan (mulai tepat saat yang lain selesai) tetap dapat monster sendiri.
+  const j2 = jadwal(c, T('2026-11-20T19:45:00+07:00'));
+  assert.equal(j2.fase, 'aktif'); assert.equal(j2.live.link, 'https://yt2'); assert.equal(j2.live.lain, undefined);
+  assert.notEqual(j2.id, j.id);
+});
