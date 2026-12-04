@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const PLATFORM = ['YouTube', 'Instagram', 'TikTok', 'Zoom', 'Lainnya'];
-  const KOLOM = ['Judul', 'Platform', 'Mulai (WIB)', 'Selesai (WIB)', 'Link', 'Link cadangan', 'Tampil'];
+  const KOLOM = ['Judul', 'Mulai (WIB)', 'Selesai (WIB)', 'Link YouTube', 'Link TikTok', 'Link cadangan', 'Tampil', 'Platform lain', 'Link platform lain'];
   const enc = new TextEncoder();
 
   /* ---------- ZIP ---------- */
@@ -164,60 +164,123 @@
   const normalPlatform = (s) => PLATFORM.find((p) => p.toLowerCase() === String(s || '').trim().toLowerCase()) || (String(s || '').trim() ? 'Lainnya' : 'YouTube');
   const normalTampil = (s) => (/^(tidak|no|n|false|0|hide|sembunyi)/i.test(String(s ?? '').trim()) ? 'TIDAK' : 'YA');
 
-  const POLA = [/^judul|^nama ?acara|^acara|^title/, /^platform/, /^mulai|^start/, /^selesai|^akhir|^end/, /^link ?cadangan|^cadangan|^backup/, /^link|^url|^tautan/, /^tampil|^show|^aktif/];
-  const URUT = [0, 1, 2, 3, 5, 4, 6]; // POLA[i] → kolom jadwal (link cadangan dicek sebelum link)
+  /* Satu live = satu "grup" {judul, mulai, selesai, yt, tt, lainPlat, lain, cadangan, tampil}.
+     Di Sheet tetap disimpan 1 baris per platform (Judul, Platform, Mulai, Selesai, Link, Link cadangan, Tampil);
+     baris berjudul & berjam mulai sama digabung lagi jadi 1 live (1 kartu di situs). */
+  const grupKosong = (judul, mulai, selesai, cadangan, tampil) => ({ judul, mulai, selesai, yt: '', tt: '', lainPlat: '', lain: '', cadangan: cadangan || '', tampil: tampil || 'YA' });
+  function gabung(rows) {
+    const out = [];
+    for (const r of rows || []) {
+      const judul = String(r[0] || '').trim();
+      if (!judul) continue;
+      const plat = normalPlatform(r[1]), mulai = String(r[2] || ''), selesai = String(r[3] || ''), link = String(r[4] || '').trim();
+      const slot = plat === 'YouTube' ? 'yt' : plat === 'TikTok' ? 'tt' : 'lain';
+      let g = out.find((x) => x.judul.toLowerCase() === judul.toLowerCase() && x.mulai === mulai && !x[slot]);
+      if (!g) { g = grupKosong(judul, mulai, selesai, '', /^TIDAK$/i.test(r[6]) ? 'TIDAK' : 'YA'); out.push(g); }
+      if (link) { g[slot] = link; if (slot === 'lain') g.lainPlat = plat; } else if (slot === 'lain' && !g.lainPlat) g.lainPlat = plat;
+      if (selesai > g.selesai) g.selesai = selesai;
+      if (!g.cadangan && r[5]) g.cadangan = String(r[5]).trim();
+    }
+    return out;
+  }
+  function pecah(grup) {
+    const rows = [];
+    for (const g of grup) {
+      const base = (plat, link) => [g.judul, plat, g.mulai, g.selesai, link, g.cadangan || '', g.tampil === 'TIDAK' ? 'TIDAK' : 'YA'];
+      const n = rows.length;
+      if (g.yt) rows.push(base('YouTube', g.yt));
+      if (g.tt) rows.push(base('TikTok', g.tt));
+      if (g.lain || (g.lainPlat && !g.yt && !g.tt)) rows.push(base(g.lainPlat && g.lainPlat !== 'YouTube' && g.lainPlat !== 'TikTok' ? g.lainPlat : 'Lainnya', g.lain));
+      if (rows.length === n) rows.push(base('YouTube', '')); // belum ada link → pakai link live utama dari Pengaturan
+    }
+    return rows;
+  }
 
-  // Baris mentah (dengan header) → {baris: [[judul, platform, mulai, selesai, link, cadangan, YA/TIDAK]], salah: [{no, judul, alasan}]}.
+  function jenisKolom(h) {
+    if (/^judul|^nama ?acara|^acara|^title/.test(h)) return 'judul';
+    if (/cadangan|backup/.test(h)) return 'cadangan';
+    if (/youtube|^yt\b/.test(h)) return 'yt';
+    if (/tiktok/.test(h)) return 'tt';
+    if (/^(link|url|tautan) (platform )?lain/.test(h)) return 'lain';
+    if (/^platform/.test(h)) return 'platform';
+    if (/^mulai|^start/.test(h)) return 'mulai';
+    if (/^selesai|^akhir|^end/.test(h)) return 'selesai';
+    if (/^link|^url|^tautan/.test(h)) return 'link';
+    if (/^tampil|^show|^aktif/.test(h)) return 'tampil';
+    return '';
+  }
+  const LAMA = ['judul', 'platform', 'mulai', 'selesai', 'link', 'cadangan', 'tampil']; // urutan kolom format lama / tanpa header
+
+  // Baris mentah (dengan header) → {grup: [...], salah: [{no, judul, alasan}]}.
+  // Menerima format baru (Link YouTube + Link TikTok dalam 1 baris) maupun format lama (1 baris per platform).
   function jadwalDariTabel(rows) {
-    rows = rows.filter((r) => r && r.some((c) => (typeof c === 'object' ? c : String(c ?? '').trim())));
-    if (!rows.length) return { baris: [], salah: [] };
-    const head = rows[0].map((h) => String(typeof h === 'object' ? '' : h ?? '').trim().toLowerCase());
-    let peta = new Array(7).fill(-1);
-    head.forEach((h, i) => { const k = POLA.findIndex((p) => p.test(h)); if (k >= 0 && peta[URUT[k]] < 0) peta[URUT[k]] = i; });
+    const isi = (c) => (c && typeof c === 'object' ? String(c.seri) : String(c ?? '')).trim();
+    rows = rows.filter((r) => r && r.some((c) => isi(c)));
+    if (!rows.length) return { grup: [], salah: [] };
+    const peta = {};
+    rows[0].forEach((h, i) => { const k = jenisKolom(isi(h).toLowerCase()); if (k && !(k in peta)) peta[k] = i; });
     let data = rows.slice(1), awal = 2;
-    if (peta[0] < 0 || peta[2] < 0 || peta[3] < 0) { peta = [0, 1, 2, 3, 4, 5, 6]; if (normalWaktu(rows[0][2])) { data = rows; awal = 1; } }
-    const baris = [], salah = [];
+    if (!('judul' in peta) || !('mulai' in peta) || !('selesai' in peta)) {
+      LAMA.forEach((k, i) => { peta[k] = i; });
+      delete peta.yt; delete peta.tt; delete peta.lain;
+      if (normalWaktu(rows[0][2])) { data = rows; awal = 1; }
+    }
+    const lebar = 'yt' in peta || 'tt' in peta;
+    const grup = [], salah = [];
     data.forEach((r, i) => {
-      const ambil = (k) => (peta[k] < 0 ? '' : r[peta[k]] ?? '');
-      const teks = (k) => String(typeof ambil(k) === 'object' ? ambil(k).seri : ambil(k)).trim();
-      const judul = teks(0).slice(0, 120), no = i + awal;
-      if (!judul) { if (r.some((c) => String(typeof c === 'object' ? c.seri : c ?? '').trim())) salah.push({ no, judul: '', alasan: 'judul kosong' }); return; }
-      const mulai = normalWaktu(ambil(2)), selesai = normalWaktu(ambil(3)), link = teks(4), cad = teks(5);
+      const ambil = (k) => (k in peta ? r[peta[k]] ?? '' : ''), teks = (k) => isi(ambil(k));
+      const judul = teks('judul').slice(0, 120), no = i + awal;
+      if (!judul) { if (r.some((c) => isi(c))) salah.push({ no, judul: '', alasan: 'judul kosong' }); return; }
+      const mulai = normalWaktu(ambil('mulai')), selesai = normalWaktu(ambil('selesai'));
+      const link = { yt: teks('yt'), tt: teks('tt'), lain: teks('lain'), link: teks('link'), cadangan: teks('cadangan') };
       let alasan = '';
       if (!mulai) alasan = 'waktu mulai tidak terbaca';
       else if (!selesai) alasan = 'waktu selesai tidak terbaca';
       else if (selesai <= mulai) alasan = 'selesai harus setelah mulai';
-      else if (link && !/^https:\/\//i.test(link)) alasan = 'link harus diawali https://';
-      else if (cad && !/^https:\/\//i.test(cad)) alasan = 'link cadangan harus diawali https://';
+      else { const k = Object.keys(link).find((x) => link[x] && !/^https:\/\//i.test(link[x])); if (k) alasan = `link ${{ yt: 'YouTube', tt: 'TikTok', lain: 'platform lain', link: '', cadangan: 'cadangan' }[k]} harus diawali https://`.replace('  ', ' '); }
       if (alasan) { salah.push({ no, judul, alasan }); return; }
-      baris.push([judul, normalPlatform(teks(1)), mulai, selesai, link, cad, normalTampil(teks(6))]);
+      const tampil = normalTampil(teks('tampil'));
+      if (lebar) {
+        const lainPlat = teks('platform') ? normalPlatform(teks('platform')) : link.lain ? 'Lainnya' : '';
+        const g = grupKosong(judul, mulai, selesai, link.cadangan, tampil);
+        Object.assign(g, { yt: link.yt, tt: link.tt, lain: link.lain, lainPlat });
+        grup.push(g);
+      } else {
+        const sudah = gabung(pecah(grup).concat([[judul, normalPlatform(teks('platform')), mulai, selesai, link.link, link.cadangan, tampil]]));
+        grup.length = 0; grup.push(...sudah);
+      }
     });
-    return { baris, salah };
+    return { grup, salah };
   }
 
-  function templateXlsx(jadwal) {
-    const contoh = jadwal && jadwal.length ? jadwal.map((r) => [r[0], r[1], r[2], r[3], r[4], r[5], /^TIDAK$/i.test(r[6]) ? 'TIDAK' : 'YA'])
-      : [['Kenalan dengan YCS & YCS Squad', 'Instagram', '2026-10-22 19:00', '2026-10-22 20:00', 'https://www.instagram.com/akun', '', 'YA'],
-        ['Pengumuman 100 Finalis YCS 2026', 'YouTube', '2026-11-16 19:00', '2026-11-16 20:30', 'https://www.youtube.com/@akun', 'https://www.instagram.com/akun', 'YA']];
+  // Satu baris Excel per live (format baru).
+  const keBarisExcel = (g) => [g.judul, g.mulai, g.selesai, g.yt, g.tt, g.cadangan, g.tampil === 'TIDAK' ? 'TIDAK' : 'YA', g.lain || (g.lainPlat && g.lainPlat !== 'Lainnya') ? g.lainPlat : '', g.lain];
+
+  function templateXlsx(grup) {
+    const contoh = grup && grup.length ? grup.map(keBarisExcel)
+      : [['Tips Lolos Penjurian & Persiapan ke Bali', '2026-11-12 19:00', '2026-11-12 20:00', 'https://www.youtube.com/@akun/live', 'https://www.tiktok.com/@akun/live', '', 'YA', '', ''],
+        ['Pengumuman 100 Finalis YCS 2026', '2026-11-16 19:00', '2026-11-16 20:30', 'https://www.youtube.com/@akun/live', 'https://www.tiktok.com/@akun/live', '', 'YA', '', '']];
     const petunjuk = [
       ['Kolom', 'Wajib?', 'Cara isi'],
-      ['Judul', 'Wajib', 'Nama acara live, maks. 120 karakter. Baris dengan judul kosong dilewati.'],
-      ['Platform', 'Opsional', 'YouTube, Instagram, TikTok, Zoom, atau Lainnya. Kosong = YouTube.'],
+      ['Judul', 'Wajib', 'Nama acara live, maks. 120 karakter. 1 baris = 1 live (tampil 1 kartu di situs). Baris dengan judul kosong dilewati.'],
       ['Mulai (WIB)', 'Wajib', 'Format 24 jam: 2026-10-22 19:00 (juga diterima 22/10/2026 19:00 atau 22/10/2026 07:00 PM).'],
       ['Selesai (WIB)', 'Wajib', 'Sama seperti Mulai, dan harus setelah waktu mulai.'],
-      ['Link', 'Opsional', 'Link siaran, harus diawali https://'],
+      ['Link YouTube', 'Disarankan', 'Link siaran YouTube (https://...). Setelah live selesai, tombol "Rekaman" di situs membuka link ini.'],
+      ['Link TikTok', 'Disarankan', 'Link siaran TikTok (https://...). Saat live berlangsung, kartu menampilkan tombol YouTube dan TikTok.'],
       ['Link cadangan', 'Opsional', 'Dipakai bila live utama bermasalah, harus diawali https://'],
       ['Tampil', 'Opsional', 'YA atau TIDAK. Kosong = YA.'],
+      ['Platform lain', 'Opsional', 'Hanya bila ada platform ketiga: Instagram, Zoom, atau Lainnya.'],
+      ['Link platform lain', 'Opsional', 'Link untuk Platform lain, harus diawali https://'],
       ['', '', ''],
-      ['Catatan', '', 'Jangan ubah baris judul kolom di sheet "Jadwal Live". Maksimal 50 jadwal. Setelah diimpor, periksa tabel di admin lalu klik "Simpan jadwal".'],
+      ['Catatan', '', 'Jangan ubah baris judul kolom di sheet "Jadwal Live". Bila link YouTube & TikTok kosong, situs memakai link live utama dari Pengaturan. Setelah diimpor, periksa tabel di admin lalu klik "Simpan jadwal".'],
     ];
     return buatXlsx([
-      { nama: 'Jadwal Live', rows: [KOLOM, ...contoh], lebar: [40, 12, 18, 18, 40, 40, 8] },
-      { nama: 'Petunjuk', rows: petunjuk, lebar: [16, 10, 100] },
+      { nama: 'Jadwal Live', rows: [KOLOM, ...contoh], lebar: [40, 18, 18, 40, 40, 30, 8, 14, 30] },
+      { nama: 'Petunjuk', rows: petunjuk, lebar: [18, 11, 110] },
     ]);
   }
 
-  const api = { PLATFORM, KOLOM, crc32, zip, unzip, buatXlsx, bacaXlsx, normalWaktu, jadwalDariTabel, templateXlsx };
+  const api = { PLATFORM, KOLOM, crc32, zip, unzip, buatXlsx, bacaXlsx, normalWaktu, gabung, pecah, jadwalDariTabel, templateXlsx };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.YCS_JADWAL_EXCEL = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3118,6 +3118,27 @@
     const fmtHari = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
     const fmtTgl2 = new Intl.DateTimeFormat('id-ID', { day: 'numeric', timeZone: 'Asia/Jakarta' });
     const fmtBln = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'Asia/Jakarta' });
+    // Satu live disiarkan di beberapa platform (YouTube + TikTok) = 1 kartu: baris berjudul & berjam mulai sama digabung.
+    const URUT_PLATFORM = { youtube: 0, tiktok: 1 };
+    function gabungLive(list) {
+      const out = [];
+      for (const it of list) {
+        const k = String(it.judul || '').trim().toLowerCase() + '|' + it.mulai;
+        let g = out.find((x) => x.k === k);
+        if (!g) { g = { k, judul: it.judul, mulai: it.mulai, selesai: it.selesai, cadangan: '', links: [] }; out.push(g); }
+        if (Date.parse(it.selesai) > Date.parse(g.selesai)) g.selesai = it.selesai;
+        if (!g.cadangan && it.cadangan) g.cadangan = it.cadangan;
+        const platform = it.platform || 'Live';
+        if (it.link && !g.links.some((x) => x.link === it.link)) g.links.push({ platform, link: it.link });
+        else if (!g.links.some((x) => x.platform === platform)) g.platformKosong = g.platformKosong || platform;
+      }
+      return out.map((g) => {
+        g.links.sort((a, b) => (URUT_PLATFORM[a.platform.toLowerCase()] ?? 9) - (URUT_PLATFORM[b.platform.toLowerCase()] ?? 9));
+        if (!g.links.length && g.platformKosong) g.links.push({ platform: g.platformKosong, link: '' });
+        const yt = g.links.find((x) => /youtube/i.test(x.platform));
+        return { ...g, link: (g.links[0] || {}).link || '', rekaman: (yt || g.links[0] || {}).link || '' };
+      });
+    }
     // Bangun daftar live dari pengaturan admin (menggantikan jadwal statis di HTML).
     function bangunLive(list) {
       const ul = $('#live-list');
@@ -3129,18 +3150,19 @@
         ul.innerHTML = '<li class="live-empty">Jadwal live berikutnya segera diumumkan. Ikuti saluran WhatsApp YCS agar tidak ketinggalan.</li>';
         return;
       }
-      list.forEach((it) => {
+      gabungLive(list).forEach((it) => {
         const mulai = new Date(it.mulai), selesai = new Date(it.selesai);
-        const plat = it.platform || 'Live';
+        const plat = it.links.map((x) => x.platform).join(' & ') || 'Live';
         const li = document.createElement('li');
         li.className = 'live-item';
-        Object.assign(li.dataset, { start: it.mulai, end: it.selesai, url: it.link, title: it.judul, platform: /live/i.test(plat) ? plat : plat + ' Live', cadangan: it.cadangan || '' });
+        // url = link utama (bagikan/pengingat), rekaman = link YouTube, links = semua platform untuk tombol Tonton.
+        Object.assign(li.dataset, { start: it.mulai, end: it.selesai, url: it.link, rekaman: it.rekaman, links: JSON.stringify(it.links), title: it.judul, platform: it.links.length > 1 || /live/i.test(plat) ? plat : plat + ' Live', cadangan: it.cadangan || '' });
         li.innerHTML = `
           <div class="live-date" aria-hidden="true"><strong></strong><span></span></div>
           <div class="live-info">
             <span class="badge badge--soon" data-status>Akan datang</span>
             <h3 class="live-title"></h3>
-            <p class="live-meta"><svg aria-hidden="true"><use href="${IKON_PLATFORM[plat.toLowerCase()] || '#i-play'}"/></svg><span class="live-platform"></span> · <time></time></p>
+            <p class="live-meta"><svg aria-hidden="true"><use href="${IKON_PLATFORM[(it.links[0] && it.links[0].platform || '').toLowerCase()] || '#i-play'}"/></svg><span class="live-platform"></span> · <time></time></p>
           </div>
           <div class="live-action"></div>`;
         $('.live-date strong', li).textContent = fmtTgl2.format(mulai);
@@ -3193,12 +3215,28 @@
           b.setAttribute('aria-label', 'Ingatkan saya: ' + item.dataset.title);
           b.addEventListener('click', () => ingatkan({ ...item.dataset }, b));
           slot.append(b);
-        } else {
+        } else if (state === 'live') {
+          // Satu tombol per platform (YouTube, TikTok, ...).
+          let links = [];
+          try { links = JSON.parse(item.dataset.links || '[]'); } catch (e) {}
+          if (!links.length) links = [{ platform: '', link: item.dataset.url }];
+          const banyak = links.length > 1;
+          links.forEach((x, i) => {
+            const a = document.createElement('a');
+            a.href = x.link || item.dataset.url; a.target = '_blank'; a.rel = 'noopener';
+            a.className = i === 0 ? 'btn btn--live btn--sm' : 'btn btn--soft btn--sm';
+            a.innerHTML = `<svg aria-hidden="true"><use href="${IKON_PLATFORM[(x.platform || '').toLowerCase()] || '#i-play'}"/></svg>`;
+            a.append(banyak ? x.platform : 'Tonton');
+            a.setAttribute('aria-label', 'Tonton sekarang' + (x.platform ? ' di ' + x.platform : '') + ': ' + item.dataset.title + ' (tab baru)');
+            slot.append(a);
+          });
+        } else if (item.dataset.rekaman || item.dataset.url) {
+          // Rekaman selalu dari YouTube.
           const a = document.createElement('a');
-          a.href = item.dataset.url; a.target = '_blank'; a.rel = 'noopener';
-          a.className = state === 'live' ? 'btn btn--live btn--sm' : 'btn btn--ghost btn--sm';
-          a.innerHTML = state === 'live' ? '<svg aria-hidden="true"><use href="#i-play"/></svg>Tonton' : '<svg aria-hidden="true"><use href="#i-play"/></svg>Rekaman';
-          a.setAttribute('aria-label', (state === 'live' ? 'Tonton sekarang: ' : 'Lihat rekaman: ') + item.dataset.title + ' (tab baru)');
+          a.href = item.dataset.rekaman || item.dataset.url; a.target = '_blank'; a.rel = 'noopener';
+          a.className = 'btn btn--ghost btn--sm';
+          a.innerHTML = '<svg aria-hidden="true"><use href="#i-play"/></svg>Rekaman';
+          a.setAttribute('aria-label', 'Lihat rekaman: ' + item.dataset.title + ' (tab baru)');
           slot.append(a);
         }
         if (state !== 'done') {
