@@ -521,6 +521,32 @@
     .live-more { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
     .live-more[hidden], .live-more .btn[hidden] { display: none; }
     .live-sep { display: none; }
+    /* Tampilan lebih hidup (MRKT-110): blok tanggal berwarna, chip platform, aksen sisi kiri. */
+    .live-item { position: relative; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease; }
+    .live-item::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--primary); opacity: .9; }
+    .live-item.is-live::before { background: var(--coral-500); }
+    .live-item[data-state="done"]::before { background: var(--line); }
+    @media (hover: hover) { .live-item:hover { transform: translateY(-2px); box-shadow: var(--e2); } }
+    .live-date { background: linear-gradient(160deg, var(--blue-600), var(--navy-900)); box-shadow: 0 6px 14px -8px var(--blue-600); }
+    .live-date strong, .live-date span { color: #fff; }
+    .live-date span { opacity: .85; }
+    .live-item.is-live .live-date { background: linear-gradient(160deg, #F04438, var(--coral-500)); box-shadow: 0 6px 14px -8px var(--coral-500); }
+    .live-item[data-state="done"] .live-date { background: var(--surface-soft); box-shadow: none; }
+    .live-item[data-state="done"] .live-date strong { color: var(--heading); }
+    .live-item[data-state="done"] .live-date span { color: var(--text-3); }
+    .live-plats { display: inline-flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+    .live-plat { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; line-height: 1.6; background: var(--surface-soft); color: var(--text-2); }
+    .live-plat svg { width: .9rem; height: .9rem; color: currentColor; }
+    .live-plat--youtube { background: #FEE4E2; color: #B42318; }
+    .live-plat--tiktok { background: #111827; color: #fff; }
+    :root[data-theme="dark"] .live-plat--youtube { background: #55160C; color: #FECDCA; }
+    :root[data-theme="dark"] .live-plat--tiktok { background: #F2F4F7; color: #111827; }
+    .live-meta time { font-weight: 600; }
+    /* Kartu yang sedang live: tombol YouTube & TikTok selalu di baris sendiri agar teks tidak terjepit. */
+    .live-item.is-live { grid-template-columns: auto 1fr; align-items: start; }
+    .live-item.is-live .live-action { grid-column: 1 / -1; flex-wrap: nowrap; justify-content: stretch; padding-top: var(--space-3); border-top: 1px solid var(--line); }
+    .live-item.is-live .live-action .btn { flex: 1 1 0; min-width: 0; min-height: var(--tap); justify-content: center; }
+    .live-item.is-live .live-action .icon-btn { flex: none; }
     .live-meta time { flex-basis: 100%; }
     /* HP & kolom jadwal sempit (laptop 1024–1439 px, 2 kolom): tanggal | judul, lalu baris tombol penuh di bawah. */
     @media (max-width: 47.99rem), (min-width: 64rem) and (max-width: 89.99rem) {
@@ -2101,7 +2127,6 @@
             </ul>
             <p class="live-kosong" id="live-kosong" hidden>Belum ada siaran di kategori ini.</p>
             <div class="live-more" id="live-more" hidden><button class="btn btn--soft btn--sm" type="button" id="live-lagi" aria-controls="live-list"></button><button class="btn btn--ghost btn--sm" type="button" id="live-ringkas" aria-controls="live-list" hidden>Tampilkan lebih sedikit</button></div>
-            <a class="link-arrow" id="live-all" href="https://www.youtube.com/@universitasstekom/streams" target="_blank" rel="noopener">Semua siaran di YouTube <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </div>
         </div>
       </div>
@@ -3037,9 +3062,6 @@
       tickAcara();
       if (cfg.pengumuman) target = Date.parse(cfg.pengumuman);
       tulisTarget();
-      if (cfg.linkLive) {
-        $('#live-all').href = cfg.linkLive;
-      }
       if (Array.isArray(cfg.live)) bangunLive(cfg.live);
       terapkanPromo();
       if (typeof syncOrb === 'function') syncOrb();
@@ -3171,7 +3193,7 @@
           <div class="live-info">
             <span class="badge badge--soon" data-status>Akan datang</span>
             <h3 class="live-title"></h3>
-            <p class="live-meta"><svg aria-hidden="true"><use href="${IKON_PLATFORM[(it.links[0] && it.links[0].platform || '').toLowerCase()] || '#i-play'}"/></svg><span class="live-platform"></span><span class="live-sep" aria-hidden="true">·</span><time></time></p>
+            <p class="live-meta"><span class="live-plats"></span><time></time></p>
           </div>
           <div class="live-action"></div>`;
         $('.live-date strong', li).textContent = fmtTgl2.format(mulai);
@@ -3180,7 +3202,15 @@
         t.dateTime = it.mulai;
         t.textContent = `${fmtHari.format(mulai)} · ${jamWib(mulai)}–${jamWib(selesai)} WIB`;
         $('.live-title', li).textContent = it.judul;
-        $('.live-platform', li).textContent = li.dataset.platform;
+        const plats = $('.live-plats', li);
+        (it.links.length ? it.links : [{ platform: 'Live' }]).forEach((x) => {
+          const c = document.createElement('span');
+          const k = (x.platform || '').toLowerCase();
+          c.className = 'live-plat live-plat--' + (k.replace(/[^a-z]/g, '') || 'lain');
+          c.innerHTML = `<svg aria-hidden="true"><use href="${IKON_PLATFORM[k] || '#i-play'}"/></svg>`;
+          c.append(x.platform || 'Live');
+          plats.append(c);
+        });
         ul.append(li);
       });
       renderLive();
@@ -3216,6 +3246,15 @@
       $('#live-lagi').hidden = !sisa;
       $('#live-lagi').textContent = `Tampilkan ${Math.min(LIVE_TAMBAH, sisa)} lagi (${sisa} jadwal lainnya)`;
       $('#live-ringkas').hidden = !!sisa;
+    }
+    // "Mulai 12 menit lagi" / "3 jam lagi" / "besok" / "5 hari lagi" (zona WIB).
+    const hariWib = (ms) => Math.floor((ms + 7 * 3600e3) / 864e5);
+    function sisaWaktu(ms) {
+      const menit = Math.ceil(ms / 6e4);
+      if (menit < 60) return menit + ' menit lagi';
+      if (menit < 6 * 60) return Math.floor(menit / 60) + ' jam lagi';
+      const h = hariWib(now() + ms) - hariWib(now());
+      return h <= 0 ? 'hari ini' : h === 1 ? 'besok' : h + ' hari lagi';
     }
     function renderLive() {
       const nowMs = now();
@@ -3288,6 +3327,10 @@
           $('a', p).href = item.dataset.cadangan;
           item.append(p);
         }
+      });
+      $$('#live-list .live-item[data-state="soon"] [data-status]').forEach((b) => {
+        const sisa = new Date(b.closest('.live-item').dataset.start).getTime() - nowMs;
+        b.textContent = 'Akan datang' + (sisa > 0 ? ' · ' + sisaWaktu(sisa) : '');
       });
       // Urutkan: live dulu, lalu yang akan datang, lalu selesai.
       const list = $('#live-list');
