@@ -1258,17 +1258,12 @@
     .finalis__more { display: flex; justify-content: center; margin-top: var(--space-5); }
     .finalis-skel { aspect-ratio: 4 / 5; border-radius: var(--r-lg); background: linear-gradient(90deg, var(--surface-sunk), var(--surface-soft), var(--surface-sunk)) 0 0 / 200% 100%; animation: kilau 1.4s linear infinite; }
     @keyframes kilau { to { background-position: -200% 0; } }
-    .wild-card { display: flex; align-items: center; gap: 14px; margin-top: var(--space-5); padding: var(--space-4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--e2); color: var(--heading); text-decoration: none; }
-    .wild-card:focus-visible { outline: none; box-shadow: var(--e2), var(--ring); }
-    .wild-card .ico { width: 3.5rem; height: 3.5rem; }
 
     /* Klaim wildcard (pasca) */
     .section--rapat { padding-top: 0; }
     /* Tiket Wildcard (MRKT-110): kartu terang + kolom kode langsung, mengikuti referensi panitia. */
-    .wild-card__btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .wild-card__btn svg { width: 1.1rem; height: 1.1rem; }
-    .wild-card .menu-list__txt { flex: 1; min-width: 0; }
-    @media (max-width: 30rem) { .wild-card { gap: 10px; } .wild-card .ico { display: none; } .wild-card__btn { padding-inline: 1rem; } }
+    /* Kartu wildcard langsung di bawah daftar Finalis (satu bagian, tanpa jarak antar-section). */
+    #delegasi:has(+ #klaim-cta:not([hidden])) { padding-bottom: var(--space-4); }
     .wcard { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-5) var(--space-4) var(--space-5) var(--space-5); border-radius: var(--r-xl); background: linear-gradient(160deg, #F4F8FF, #E7F0FF); box-shadow: 0 20px 44px -26px rgb(11 79 192 / .55), inset 0 0 0 1px rgb(28 124 242 / .14); }
     .wcard__ombak { position: absolute; z-index: -1; right: -18%; bottom: -30%; width: 75%; height: 85%; border-radius: 50%; background: radial-gradient(closest-side, #1C7CF2, #0A4FC0 70%, transparent 71%); opacity: .95; transform: rotate(-18deg); }
     .wcard__ombak::before { content: ""; position: absolute; inset: -14% -8% 18% -20%; border-radius: 50%; background: radial-gradient(closest-side, rgb(120 180 255 / .55), transparent 72%); }
@@ -2459,11 +2454,6 @@
             <button class="btn btn--soft btn--sm" type="button" id="dl-reset">Reset pencarian</button>
           </div>
           <div class="finalis__more"><button class="btn btn--soft" type="button" id="dl-more" hidden>Lihat lebih banyak</button></div>
-          <a class="wild-card" href="klaim/">
-            <span class="ico ico--wildcard" aria-hidden="true"><svg><use href="#i-ticket"/></svg></span>
-            <span class="menu-list__txt"><strong>Belum lolos?</strong><small>Klaim tiket wildcard dari email</small></span>
-            <span class="btn btn--dark wild-card__btn" aria-hidden="true"><svg><use href="#i-ticket"/></svg>Klaim wildcard</span>
-          </a>
         </div>
       </div>
     </section>
@@ -2605,9 +2595,9 @@
         <div class="wcard reveal">
           <span class="wcard__ombak" aria-hidden="true"></span>
           <div class="wcard__isi">
-            <span class="wcard__label"><svg aria-hidden="true"><use href="#i-ticket"/></svg>Tiket wildcard</span>
+            <span class="wcard__label"><svg aria-hidden="true"><use href="#i-ticket"/></svg>Belum lolos? · Tiket wildcard</span>
             <h2 class="wcard__judul" id="kc-title">Cek Email Kamu</h2>
-            <p class="wcard__teks">Belum lolos finalis? Kode wildcard dikirim lewat email yang terdaftar saat pendaftaran. Aktifkan untuk prioritas di event YCS berikutnya.</p>
+            <p class="wcard__teks">Kode wildcard dikirim lewat email yang terdaftar saat pendaftaran. Aktifkan untuk prioritas di event YCS berikutnya.</p>
             <form class="wcard__form" action="klaim/" method="get" id="wcard-form">
               <label class="visually-hidden" for="wcard-kode">Kode wildcard</label>
               <input class="wcard__input" id="wcard-kode" name="kode" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Masukkan kode wildcard">
