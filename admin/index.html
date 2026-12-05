@@ -2052,22 +2052,44 @@
       if (cur.length) out.push([head, ...cur]);
       return out;
     }
+    // Baris tanpa isi kolom kunci (Finalis: nama, Kode wildcard: email) diabaikan. Sheet Excel sering "terisi" sampai
+    // baris 1.048.576 (rumus/isian yang ditarik ke bawah) walau datanya hanya ratusan/ribuan baris.
+    let csvMentah = null, csvNama = '';
+    function saringBaris(rows, j) {
+      const head = (rows[0] || []).map((h) => String(h).trim().toLowerCase());
+      const kunci = j === 'kode' ? ['email', 'e-mail', 'surel'] : ['nama'];
+      const i = head.findIndex((h) => kunci.some((k) => h.indexOf(k) === 0));
+      if (i < 0) return rows;
+      const out = [rows[0]];
+      for (let r = 1; r < rows.length; r++) if (String(rows[r][i] ?? '').trim()) out.push(rows[r]);
+      return out;
+    }
+    function siapkanImpor() {
+      const st = $('#impor-status');
+      if (!csvMentah) return;
+      csvRows = saringBaris(csvMentah, jenis());
+      const abaikan = csvMentah.length - csvRows.length;
+      st.className = 'alert'; st.textContent = '';
+      const kolom = jenis() === 'kode' ? 'email' : 'nama';
+      if (csvRows.length < 2) { st.className = 'alert alert--err'; st.textContent = `Tidak ada baris dengan kolom "${kolom}" terisi. Periksa jenis data (Finalis / Kode wildcard) dan judul kolom di baris pertama.`; csvRows = null; $('#btn-impor').disabled = true; $('#pratinjau').hidden = true; return; }
+      if (csvRows.length > MAKS_BARIS_IMPOR + 1) { st.className = 'alert alert--err'; st.textContent = `File berisi ${nf.format(csvRows.length - 1)} baris data, maksimal ${nf.format(MAKS_BARIS_IMPOR)} baris per file. Pecah file menjadi beberapa bagian (impor dengan mode Tambahkan).`; csvRows = null; $('#btn-impor').disabled = true; $('#pratinjau').hidden = true; return; }
+      $('#drop-label').textContent = csvNama;
+      $('#pratinjau').hidden = false;
+      $('#pratinjau-info').textContent = `${nf.format(csvRows.length - 1)} baris data` + (abaikan ? ` (${nf.format(abaikan)} baris tanpa ${kolom} diabaikan)` : '') + '. Pratinjau 5 baris pertama:';
+      $('#pratinjau-tabel').innerHTML = '<thead><tr>' + csvRows[0].map((h) => `<th scope="col">${esc(h)}</th>`).join('') + '</tr></thead><tbody>' + csvRows.slice(1, 6).map((r) => '<tr>' + r.map((c) => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+      $('#btn-impor').disabled = false;
+    }
     async function bacaFile(file) {
       const st = $('#impor-status');
       st.className = 'alert'; st.textContent = '';
       if (!file) return;
+      csvMentah = null; csvRows = null;
       if (file.size > MAKS_FILE_IMPOR) { st.className = 'alert alert--err'; st.textContent = 'File terlalu besar (maks. 30 MB).'; return; }
       st.textContent = 'Membaca file…';
-      try { csvRows = await bacaTabel(file); }
-      catch (err) { st.className = 'alert alert--err'; st.textContent = err.message === 'xls' ? 'File Excel lama (.xls) belum didukung. Simpan ulang sebagai Excel Workbook (.xlsx) atau CSV.' : 'File tidak terbaca sebagai CSV/Excel. Pastikan memilih file .csv atau .xlsx.'; csvRows = null; $('#btn-impor').disabled = true; return; }
-      st.textContent = '';
-      if (csvRows.length < 2) { st.className = 'alert alert--err'; st.textContent = 'CSV kosong atau hanya berisi header.'; csvRows = null; $('#btn-impor').disabled = true; return; }
-      if (csvRows.length > MAKS_BARIS_IMPOR + 1) { st.className = 'alert alert--err'; st.textContent = `File berisi ${nf.format(csvRows.length - 1)} baris, maksimal ${nf.format(MAKS_BARIS_IMPOR)} baris per file. Pecah file menjadi beberapa bagian (impor dengan mode Tambahkan).`; csvRows = null; $('#btn-impor').disabled = true; return; }
-      $('#drop-label').textContent = file.name;
-      $('#pratinjau').hidden = false;
-      $('#pratinjau-info').textContent = `${nf.format(csvRows.length - 1)} baris data. Pratinjau 5 baris pertama:`;
-      $('#pratinjau-tabel').innerHTML = '<thead><tr>' + csvRows[0].map((h) => `<th scope="col">${esc(h)}</th>`).join('') + '</tr></thead><tbody>' + csvRows.slice(1, 6).map((r) => '<tr>' + r.map((c) => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</tbody>';
-      $('#btn-impor').disabled = false;
+      try { csvMentah = await bacaTabel(file); }
+      catch (err) { st.className = 'alert alert--err'; st.textContent = err.message === 'xls' ? 'File Excel lama (.xls) belum didukung. Simpan ulang sebagai Excel Workbook (.xlsx) atau CSV.' : 'File tidak terbaca sebagai CSV/Excel. Pastikan memilih file .csv atau .xlsx.'; $('#btn-impor').disabled = true; return; }
+      csvNama = file.name;
+      siapkanImpor();
     }
     $('#csv').addEventListener('change', (e) => bacaFile(e.target.files[0]));
     const drop = $('#drop');
@@ -2100,7 +2122,7 @@
       st.className = 'alert alert--ok';
       st.textContent = `${nf.format(d.jumlah)} baris diimpor` + (d.dilewati ? `, ${nf.format(d.dilewati)} dilewati (${j === 'kode' ? 'email tidak valid/sudah ada' : 'nama kosong atau sudah ada (nama + sekolah sama)'}).` : '.') + (j === 'kode' && !$('#impor-blast').checked ? ' Kirim email lewat panel "Blast email" di bawah.' : ''); muatDataTersimpan();
       if (j === 'kode' && $('#impor-blast').checked) await mulaiBlast(true); else if (j === 'kode') muatBlast();
-      csvRows = null; $('#csv').value = ''; $('#pratinjau').hidden = true; $('#drop-label').textContent = 'Pilih atau seret file CSV / Excel (.xlsx)'; btn.disabled = true;
+      csvRows = null; csvMentah = null; $('#csv').value = ''; $('#pratinjau').hidden = true; $('#drop-label').textContent = 'Pilih atau seret file CSV / Excel (.xlsx)'; btn.disabled = true;
       muat();
     });
     function unduh(nama, rows) {
@@ -2240,7 +2262,7 @@
       f.srcdoc = d.html; f.hidden = false;
       $('#blast-status').textContent = `Subjek: ${d.subjek} · contoh untuk ${d.ke}`;
     });
-    $$('input[name="jenis"]').forEach((r) => r.addEventListener('change', () => { $('#impor-blast-wrap').hidden = jenis() !== 'kode'; }));
+    $$('input[name="jenis"]').forEach((r) => r.addEventListener('change', () => { $('#impor-blast-wrap').hidden = jenis() !== 'kode'; siapkanImpor(); }));
 
     /* ---------- Ekspor ---------- */
     $('#ekspor').addEventListener('click', async (e) => {
