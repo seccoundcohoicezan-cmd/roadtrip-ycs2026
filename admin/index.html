@@ -736,9 +736,9 @@
               </div>
               <label class="drop" id="drop" for="csv" style="margin-top:1rem">
                 <svg aria-hidden="true"><use href="#i-upload"/></svg>
-                <strong id="drop-label">Pilih atau seret file CSV</strong>
-                <span class="small muted">Maks. 30 MB per file (±400.000 baris). File besar diimpor otomatis bertahap.</span>
-                <input type="file" id="csv" accept=".csv,text/csv" class="visually-hidden">
+                <strong id="drop-label">Pilih atau seret file CSV / Excel (.xlsx)</strong>
+                <span class="small muted">CSV atau Excel (.xlsx), maks. 30 MB per file. File besar diimpor otomatis bertahap.</span>
+                <input type="file" id="csv" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="visually-hidden">
               </label>
               <p class="small" style="margin-top:.5rem"><a href="#" id="unduh-template">Unduh template CSV</a></p>
               <div id="pratinjau" hidden style="margin-top:1rem">
@@ -2024,7 +2024,23 @@
     const jenis = () => $('input[name="jenis"]:checked').value;
     // File besar (s.d. 30 MB) dikirim bertahap: tiap bagian ≤ ±800 KB / 5.000 baris (batas aman server & proxy).
     // Bagian pertama memakai mode pilihan (Ganti/Tambahkan), bagian berikutnya selalu Tambahkan.
-    const MAKS_FILE_IMPOR = 30 * 1024 * 1024, MAKS_BARIS_IMPOR = 400000, BAGIAN_BYTE = 800 * 1024, BAGIAN_BARIS = 5000;
+    // 1.000.000 baris ≈ batas sel Google Sheet cadangan (kode wildcard 8 kolom). Bagian ±2 MB / 20.000 baris (< batas proxy 3 MB).
+    const MAKS_FILE_IMPOR = 30 * 1024 * 1024, MAKS_BARIS_IMPOR = 1000000, BAGIAN_BYTE = 2 * 1024 * 1024, BAGIAN_BARIS = 20000;
+    // Baca CSV atau Excel (.xlsx). File Excel dulu terbaca sebagai teks acak (ratusan ribu "baris") → kini dibaca sebagai tabel.
+    async function bacaTabel(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      if (buf[0] === 0x50 && buf[1] === 0x4b) { // "PK" = zip = .xlsx
+        const rows = await JX.bacaXlsx(buf);
+        const head = (rows[0] || []).map((h) => String(h && typeof h === 'object' ? h.seri : h ?? '').trim().toLowerCase());
+        const tgl = head.map((h) => /^(berlaku|kedaluwarsa|expired)/.test(h));
+        return rows.map((r) => Array.from(r || [], (c, i) => c && typeof c === 'object' ? (tgl[i] ? JX.normalWaktu(c) || String(c.seri) : String(c.seri)) : String(c ?? '')))
+          .filter((r) => r.some((x) => x.trim()));
+      }
+      if (buf[0] === 0xd0 && buf[1] === 0xcf) throw new Error('xls');
+      const n = Math.min(buf.length, 4096);
+      for (let i = 0; i < n; i++) if (buf[i] === 0) throw new Error('biner');
+      return parseCsv(new TextDecoder('utf-8').decode(buf));
+    }
     function pecahImpor(rows) {
       const head = rows[0], out = [];
       let cur = [], ukuran = 0;
@@ -2042,10 +2058,11 @@
       if (!file) return;
       if (file.size > MAKS_FILE_IMPOR) { st.className = 'alert alert--err'; st.textContent = 'File terlalu besar (maks. 30 MB).'; return; }
       st.textContent = 'Membaca file…';
-      csvRows = parseCsv(await file.text());
+      try { csvRows = await bacaTabel(file); }
+      catch (err) { st.className = 'alert alert--err'; st.textContent = err.message === 'xls' ? 'File Excel lama (.xls) belum didukung. Simpan ulang sebagai Excel Workbook (.xlsx) atau CSV.' : 'File tidak terbaca sebagai CSV/Excel. Pastikan memilih file .csv atau .xlsx.'; csvRows = null; $('#btn-impor').disabled = true; return; }
       st.textContent = '';
       if (csvRows.length < 2) { st.className = 'alert alert--err'; st.textContent = 'CSV kosong atau hanya berisi header.'; csvRows = null; $('#btn-impor').disabled = true; return; }
-      if (csvRows.length > MAKS_BARIS_IMPOR + 1) { st.className = 'alert alert--err'; st.textContent = `Maksimal ${nf.format(MAKS_BARIS_IMPOR)} baris per file. Pecah file menjadi beberapa bagian (impor dengan mode Tambahkan).`; csvRows = null; $('#btn-impor').disabled = true; return; }
+      if (csvRows.length > MAKS_BARIS_IMPOR + 1) { st.className = 'alert alert--err'; st.textContent = `File berisi ${nf.format(csvRows.length - 1)} baris, maksimal ${nf.format(MAKS_BARIS_IMPOR)} baris per file. Pecah file menjadi beberapa bagian (impor dengan mode Tambahkan).`; csvRows = null; $('#btn-impor').disabled = true; return; }
       $('#drop-label').textContent = file.name;
       $('#pratinjau').hidden = false;
       $('#pratinjau-info').textContent = `${nf.format(csvRows.length - 1)} baris data. Pratinjau 5 baris pertama:`;
@@ -2083,7 +2100,7 @@
       st.className = 'alert alert--ok';
       st.textContent = `${nf.format(d.jumlah)} baris diimpor` + (d.dilewati ? `, ${nf.format(d.dilewati)} dilewati (${j === 'kode' ? 'email tidak valid/sudah ada' : 'nama kosong atau sudah ada (nama + sekolah sama)'}).` : '.') + (j === 'kode' && !$('#impor-blast').checked ? ' Kirim email lewat panel "Blast email" di bawah.' : ''); muatDataTersimpan();
       if (j === 'kode' && $('#impor-blast').checked) await mulaiBlast(true); else if (j === 'kode') muatBlast();
-      csvRows = null; $('#csv').value = ''; $('#pratinjau').hidden = true; $('#drop-label').textContent = 'Pilih atau seret file CSV'; btn.disabled = true;
+      csvRows = null; $('#csv').value = ''; $('#pratinjau').hidden = true; $('#drop-label').textContent = 'Pilih atau seret file CSV / Excel (.xlsx)'; btn.disabled = true;
       muat();
     });
     function unduh(nama, rows) {
