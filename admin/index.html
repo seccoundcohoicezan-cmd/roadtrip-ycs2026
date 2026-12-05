@@ -737,7 +737,7 @@
               <label class="drop" id="drop" for="csv" style="margin-top:1rem">
                 <svg aria-hidden="true"><use href="#i-upload"/></svg>
                 <strong id="drop-label">Pilih atau seret file CSV</strong>
-                <span class="small muted">Maks. 20.000 baris per file (bisa diulang dengan mode Tambahkan)</span>
+                <span class="small muted">Maks. 30 MB per file (±400.000 baris). File besar diimpor otomatis bertahap.</span>
                 <input type="file" id="csv" accept=".csv,text/csv" class="visually-hidden">
               </label>
               <p class="small" style="margin-top:.5rem"><a href="#" id="unduh-template">Unduh template CSV</a></p>
@@ -2022,14 +2022,30 @@
       return rows.filter((r) => r.some((x) => x.trim()));
     }
     const jenis = () => $('input[name="jenis"]:checked').value;
+    // File besar (s.d. 30 MB) dikirim bertahap: tiap bagian ≤ ±800 KB / 5.000 baris (batas aman server & proxy).
+    // Bagian pertama memakai mode pilihan (Ganti/Tambahkan), bagian berikutnya selalu Tambahkan.
+    const MAKS_FILE_IMPOR = 30 * 1024 * 1024, MAKS_BARIS_IMPOR = 400000, BAGIAN_BYTE = 800 * 1024, BAGIAN_BARIS = 5000;
+    function pecahImpor(rows) {
+      const head = rows[0], out = [];
+      let cur = [], ukuran = 0;
+      for (let i = 1; i < rows.length; i++) {
+        const b = JSON.stringify(rows[i]).length + 1;
+        if (cur.length && (ukuran + b > BAGIAN_BYTE || cur.length >= BAGIAN_BARIS)) { out.push([head, ...cur]); cur = []; ukuran = 0; }
+        cur.push(rows[i]); ukuran += b;
+      }
+      if (cur.length) out.push([head, ...cur]);
+      return out;
+    }
     async function bacaFile(file) {
       const st = $('#impor-status');
       st.className = 'alert'; st.textContent = '';
       if (!file) return;
-      if (file.size > 3.5e6) { st.className = 'alert alert--err'; st.textContent = 'File terlalu besar (maks. 3,5 MB).'; return; }
+      if (file.size > MAKS_FILE_IMPOR) { st.className = 'alert alert--err'; st.textContent = 'File terlalu besar (maks. 30 MB).'; return; }
+      st.textContent = 'Membaca file…';
       csvRows = parseCsv(await file.text());
+      st.textContent = '';
       if (csvRows.length < 2) { st.className = 'alert alert--err'; st.textContent = 'CSV kosong atau hanya berisi header.'; csvRows = null; $('#btn-impor').disabled = true; return; }
-      if (csvRows.length > 20001) { st.className = 'alert alert--err'; st.textContent = 'Maksimal 20.000 baris per impor. Pecah file menjadi beberapa bagian (impor dengan mode Tambahkan).'; csvRows = null; $('#btn-impor').disabled = true; return; }
+      if (csvRows.length > MAKS_BARIS_IMPOR + 1) { st.className = 'alert alert--err'; st.textContent = `Maksimal ${nf.format(MAKS_BARIS_IMPOR)} baris per file. Pecah file menjadi beberapa bagian (impor dengan mode Tambahkan).`; csvRows = null; $('#btn-impor').disabled = true; return; }
       $('#drop-label').textContent = file.name;
       $('#pratinjau').hidden = false;
       $('#pratinjau-info').textContent = `${nf.format(csvRows.length - 1)} baris data. Pratinjau 5 baris pertama:`;
@@ -2048,9 +2064,22 @@
       if (mode === 'ganti' && !confirm(`Semua data ${j === 'kode' ? 'kode wildcard' : 'finalis'} yang ada akan DIHAPUS dan diganti isi file ini. Lanjutkan?`)) return;
       const btn = $('#btn-impor'), st = $('#impor-status');
       sibuk(btn, true);
-      const d = await api('admin-impor', {jenis: j, mode, baris: csvRows});
+      const bagian = pecahImpor(csvRows);
+      const d = {ok: true, jumlah: 0, dilewati: 0};
+      for (let i = 0; i < bagian.length; i++) {
+        if (bagian.length > 1) { st.className = 'alert'; st.textContent = `Mengimpor bagian ${i + 1} dari ${bagian.length} (${nf.format(d.jumlah + d.dilewati)} baris selesai)… Jangan tutup halaman ini.`; }
+        let r = await api('admin-impor', {jenis: j, mode: i === 0 ? mode : 'tambah', baris: bagian[i]});
+        if (!r.ok && (r.error === 'busy' || r.error === 'connection')) r = await api('admin-impor', {jenis: j, mode: i === 0 ? mode : 'tambah', baris: bagian[i]});
+        if (!r.ok) {
+          sibuk(btn, false);
+          st.className = 'alert alert--err';
+          st.textContent = pesan(r) + (i ? ` Bagian 1–${i} dari ${bagian.length} sudah masuk (${nf.format(d.jumlah)} baris). Untuk melanjutkan, impor sisa file dengan mode Tambahkan (baris yang sudah ada otomatis dilewati).` : '');
+          muatDataTersimpan();
+          return;
+        }
+        d.jumlah += r.jumlah || 0; d.dilewati += r.dilewati || 0;
+      }
       sibuk(btn, false);
-      if (!d.ok) { st.className = 'alert alert--err'; st.textContent = pesan(d); return; }
       st.className = 'alert alert--ok';
       st.textContent = `${nf.format(d.jumlah)} baris diimpor` + (d.dilewati ? `, ${nf.format(d.dilewati)} dilewati (${j === 'kode' ? 'email tidak valid/sudah ada' : 'nama kosong atau sudah ada (nama + sekolah sama)'}).` : '.') + (j === 'kode' && !$('#impor-blast').checked ? ' Kirim email lewat panel "Blast email" di bawah.' : ''); muatDataTersimpan();
       if (j === 'kode' && $('#impor-blast').checked) await mulaiBlast(true); else if (j === 'kode') muatBlast();
