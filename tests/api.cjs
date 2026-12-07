@@ -125,13 +125,15 @@ test('popup-tampil: alamat tetap gambar pop-up (LCP) — Drive diambil sekali & 
 
   const [a, b] = await Promise.all([fn(null, '', url('popup-tampil?w=640')), fn(null, '', url('popup-tampil?w=640'))]);
   assert.equal(a.kode, 200); assert.equal(a.header['Content-Type'], 'image/webp');
-  assert.equal(a.mentah.toString(), 'webp:' + ID + '=w640-rw');
+  assert.equal(a.mentah.toString(), 'webp:' + ID + '=w640-rw-l75');
   assert.match(a.cache, /max-age=60/);
   assert.equal(b.mentah.toString(), a.mentah.toString());
-  assert.deepEqual(diminta, [ID + '=w640-rw']); // dua permintaan bersamaan → satu unduhan
+  assert.deepEqual(diminta, [ID + '=w640-rw-l75']); // dua permintaan bersamaan → satu unduhan
 
   const besar = await fn(null, '', url('popup-tampil?w=9999')); // lebar tak dikenal → 800
-  assert.equal(besar.mentah.toString(), 'webp:' + ID + '=w800-rw');
+  assert.equal(besar.mentah.toString(), 'webp:' + ID + '=w800-rw-l75');
+  const hp = await fn(null, '', url('popup-tampil?w=480')); // HP (MRKT-118)
+  assert.equal(hp.mentah.toString(), 'webp:' + ID + '=w480-rw-l75');
 
   // Drive gagal setelah kedaluwarsa → salinan lama tetap dilayani
   t += 11 * 60 * 1000; gagal = true;

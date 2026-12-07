@@ -1,11 +1,11 @@
-// Gambar pop-up di alamat TETAP: GET /api/popup-tampil?w=640|800.
+// Gambar pop-up di alamat TETAP: GET /api/popup-tampil?w=480|640|800.
 // Gambar pop-up adalah LCP beranda di HP. Dengan alamat tetap di domain sendiri, <head> bisa mem-preload-nya
 // sejak byte pertama HTML, tanpa menunggu /api/config dan tanpa membuka koneksi baru ke Google.
 // Sumber mengikuti pengaturan popup_gambar: unggahan admin (/api/popup-gambar) dilayani langsung, gambar Google Drive
 // diambil sekali oleh server (ukuran sesuai w) lalu disimpan di memori, URL https lain dialihkan (302).
 const crypto = require('node:crypto');
 
-const LEBAR = [640, 800];
+const LEBAR = [480, 640, 800]; // 480 = HP (MRKT-118: pop-up ±412 px CSS, 640 kebesaran)
 const SEGAR_MS = 10 * 60 * 1000; // ambil ulang dari Drive tiap 10 menit (isi file Drive bisa diganti tanpa ganti ID)
 const MAKS_BYTE = 2 * 1024 * 1024;
 const MIME = /^image\/(jpeg|png|webp|gif|avif)$/;
@@ -51,7 +51,7 @@ function buatPopupTampil({config, gambar, ambil = (u, o) => fetch(u, o), jam = D
     }
     const m = DRIVE.exec(g);
     if (!m) return /^https:\/\/\S+$/.test(g) ? {kode: 302, body: {ok: true}, cache: CACHE, header: {Location: g}} : kosong();
-    const src = m[1] + '=w' + w + '-rw';
+    const src = m[1] + '=w' + w + '-rw-l75'; // -l75: kualitas WebP 75 (±20% lebih ringan, tetap tajam)
     // Daftar sumber hanya menyimpan gambar pop-up yang sedang aktif.
     for (const k of simpanan.keys()) if (!k.startsWith(m[1] + '=')) simpanan.delete(k);
     try {
