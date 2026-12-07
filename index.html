@@ -910,22 +910,17 @@
     dialog.sukses::backdrop { background: var(--scrim); }
     @media (max-width: 30rem) { dialog.sukses { height: 100dvh; border-radius: 0; } }
     .sukses__tutup { position: absolute; top: var(--space-4); left: var(--space-4); background: color-mix(in srgb, var(--white) 18%, transparent); color: var(--white); box-shadow: none; }
-    .sukses__badge { margin-top: var(--space-6); min-height: 2rem; padding: 0 var(--space-4); font-size: var(--fs-sm); }
-    .sukses__badge svg { width: 1rem; height: 1rem; }
-    .sukses__judul { margin-top: var(--space-3); font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: var(--ls-h1); font-weight: 800; }
-    .kartu-warga { margin: var(--space-6) var(--space-3) 0; overflow: hidden; border-radius: var(--r-xl); background: var(--white); color: var(--navy-900); box-shadow: var(--e3); transform: rotate(-2deg); text-align: center; }
-    .kartu-warga__latar { position: relative; height: 9.5rem; background: url("assets/img/festival/latar-900.webp") center top / cover no-repeat, var(--sun-100); }
-    .kartu-warga__orang { position: absolute; left: 50%; bottom: -2.25rem; translate: -50% 0; width: 4.5rem; }
-    .kartu-warga__orang canvas { width: 100%; height: auto; }
-    .kartu-warga__over { margin-top: 2.75rem; font-size: var(--fs-xs); font-weight: 800; letter-spacing: var(--ls-over); text-transform: uppercase; color: var(--blue-600); }
-    .kartu-warga__kata { font-size: var(--fs-display); line-height: var(--lh-display); font-weight: 800; letter-spacing: var(--ls-display); text-transform: uppercase; overflow-wrap: anywhere; padding-inline: var(--space-3); }
-    .kartu-warga__kaki { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-3) var(--space-5) var(--space-4); padding-top: var(--space-3); border-top: 1.5px dashed var(--line-2); text-align: left; }
-    .kartu-warga__kaki strong { display: block; font-size: var(--fs-h3); font-weight: 800; }
-    .kartu-warga__kaki small { display: block; font-size: var(--fs-sm); color: var(--ink-3); }
-    .kartu-warga__kaki img { width: 4rem; height: 4rem; image-rendering: pixelated; }
-    .sukses__aksi { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-6); }
+    /* Kartu peserta piksel (MRKT-118): gambar kartu yang sama persis dengan yang diunduh/dibagikan. */
+    .kartu-peserta { position: relative; width: min(100%, calc((100dvh - 15.5rem) * .8)); aspect-ratio: 4 / 5; margin: var(--space-6) auto 0; border-radius: var(--r-lg); overflow: hidden; background: linear-gradient(110deg, color-mix(in srgb, var(--white) 10%, transparent) 30%, color-mix(in srgb, var(--white) 22%, transparent) 50%, color-mix(in srgb, var(--white) 10%, transparent) 70%) 0 0 / 300% 100%, var(--blue-600); box-shadow: 0 18px 40px -12px rgb(6 24 64 / .6); animation: kartu-muat 1.2s linear infinite; }
+    .kartu-peserta.is-siap { animation: none; background: none; }
+    .kartu-peserta img { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity var(--dur) var(--ease); }
+    .kartu-peserta.is-siap img { opacity: 1; }
+    @keyframes kartu-muat { to { background-position: -300% 0, 0 0; } }
+    @media (prefers-reduced-motion: reduce) { .kartu-peserta { animation: none; } }
+    .sukses__aksi { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); width: min(100%, 26rem); margin: var(--space-5) auto 0; }
     .sukses__aksi .btn--block { grid-column: 1 / -1; }
     .sukses__plaza { --btn-bg: color-mix(in srgb, var(--white) 16%, transparent); --btn-fg: var(--white); }
+    .sukses__aksi .btn--light { --btn-bg: color-mix(in srgb, var(--white) 16%, transparent); --btn-fg: var(--white); border: 1.5px solid color-mix(in srgb, var(--white) 55%, transparent); }
 
     /* ============ Forms (shared) ============ */
     .field__hint { font-size: var(--fs-xs); color: var(--text-3); }
@@ -2669,22 +2664,15 @@
   <!-- ========== SUKSES GABUNG + KARTU (m04) ========== -->
   <dialog class="sukses" id="fest-sukses" aria-labelledby="sukses-title">
     <button class="icon-btn sukses__tutup" type="button" data-sukses-tutup aria-label="Tutup"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
-    <p class="badge badge--sun sukses__badge"><svg aria-hidden="true"><use href="#i-check"/></svg>Kamu resmi jadi warga!</p>
-    <h2 class="sukses__judul" id="sukses-title">Selamat datang di Festival Satu Kata</h2>
-    <div class="kartu-warga" id="kartu-warga">
-      <div class="kartu-warga__latar"><span class="kartu-warga__orang" id="kw-orang"></span></div>
-      <p class="kartu-warga__over">Aku bagian dari Festival 1 Kata</p>
-      <p class="kartu-warga__kata" id="kw-kata"></p>
-      <div class="kartu-warga__kaki">
-        <p><strong id="kw-nama"></strong><small id="kw-prov"></small></p>
-        <img src="assets/img/festival/qr-festival.png" width="64" height="64" alt="Kode QR menuju Festival 1 Kata" loading="lazy">
-      </div>
-    </div>
+    <h2 class="visually-hidden" id="sukses-title">Kamu resmi jadi warga Festival Satu Kata. Ini kartu pesertamu.</h2>
+    <figure class="kartu-peserta" id="kartu-peserta" aria-busy="true">
+      <img id="kartu-peserta-img" width="1080" height="1350" alt="Kartu peserta Festival Satu Kata YCS 2026" decoding="async">
+    </figure>
     <div class="sukses__aksi">
-      <button class="btn btn--cta btn--lg btn--block" type="button" id="sukses-ajak"><svg aria-hidden="true"><use href="#i-share"/></svg>Ajak teman</button>
-      <button class="btn btn--light btn--lg" type="button" id="sukses-unduh"><svg aria-hidden="true"><use href="#i-download"/></svg>Unduh kartu</button>
+      <button class="btn btn--cta btn--lg btn--block" type="button" id="sukses-ajak"><svg aria-hidden="true"><use href="#i-share"/></svg>Bagikan Kartu</button>
+      <button class="btn btn--light btn--lg" type="button" id="sukses-unduh"><svg aria-hidden="true"><use href="#i-download"/></svg>Unduh Kartu</button>
+      <button class="btn btn--light btn--lg sukses__plaza" type="button" data-sukses-tutup><svg aria-hidden="true"><use href="#i-home"/></svg>Lihat Plaza</button>
       <a class="btn btn--primary btn--lg btn--block" id="sukses-game" href="/game/" hidden><svg aria-hidden="true"><use href="#i-arrow"/></svg>Kembali ke game: lawan Raja Batu</a>
-      <button class="btn btn--lg sukses__plaza" type="button" data-sukses-tutup>Lihat plaza</button>
     </div>
   </dialog>
 
@@ -4639,12 +4627,41 @@
 
     /* ---------- Sukses gabung + kartu (m04) ---------- */
     const sukses = $('#fest-sukses');
+    // Kartu unduhan piksel (MRKT-118): assets/js/kartu.js baru dimuat saat kartu dibutuhkan (tidak membebani beranda).
+    let kartuJs = null;
+    const muatKartu = () => kartuJs || (kartuJs = new Promise((ok, gagal) => {
+      if (window.YCSKartu) { ok(window.YCSKartu); return; }
+      const sc = document.createElement('script');
+      sc.src = 'assets/js/kartu.js'; sc.async = true;
+      sc.onload = () => (window.YCSKartu ? ok(window.YCSKartu) : gagal(new Error('kartu.js')));
+      sc.onerror = () => { kartuJs = null; sc.remove(); gagal(new Error('kartu.js')); };
+      document.head.append(sc);
+    }));
+    const dataKartu = () => ({ nama: saya ? saya.n : '', prov: saya ? saya.p || '' : '', kata: saya ? saya.k : '', model: saya ? Number(saya.m || karakter) || 0 : 0 });
+    // Kartu peserta dibuat sekali per identitas: dialog, Unduh, dan Bagikan memakai gambar yang sama persis.
+    let kartuPeserta = null;
+    function blobPeserta() {
+      const kunci = JSON.stringify(dataKartu());
+      if (!kartuPeserta || kartuPeserta.kunci !== kunci) {
+        const ini = { kunci };
+        ini.blob = muatKartu().then((K) => K.peserta(dataKartu()).then(K.keBlob)).catch(() => { if (kartuPeserta === ini) kartuPeserta = null; return null; });
+        kartuPeserta = ini;
+      }
+      return kartuPeserta.blob;
+    }
     function bukaSukses() {
       if (!saya || !sukses.showModal) return;
-      $('#kw-kata').textContent = saya.k;
-      $('#kw-nama').textContent = saya.n;
-      $('#kw-prov').textContent = saya.p || '';
-      if (window.YCSFestival) window.YCSFestival.gambarModel($('#kw-orang'), saya.m || karakter || 1);
+      const fig = $('#kartu-peserta'), img = $('#kartu-peserta-img'), judul = $('#sukses-title');
+      fig.hidden = false; fig.classList.remove('is-siap'); fig.setAttribute('aria-busy', 'true');
+      judul.classList.add('visually-hidden');
+      img.alt = `Kartu peserta Festival Satu Kata YCS 2026 atas nama ${saya.n}, ${saya.p || 'Indonesia'}`;
+      blobPeserta().then((blob) => {
+        fig.removeAttribute('aria-busy');
+        if (!blob) { fig.hidden = true; judul.classList.remove('visually-hidden'); return; } // tanpa kartu: tampilkan judul teks saja
+        if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+        img.dataset.url = img.src = URL.createObjectURL(blob);
+        fig.classList.add('is-siap');
+      });
       // datang dari game (belum punya karakter) → tombol kembali ke arena + kembali otomatis
       const dariGame = new URLSearchParams(location.search).get('ke') === 'game';
       $('#sukses-game').hidden = !dariGame;
@@ -4655,8 +4672,13 @@
       sukses.close();
       $('.fest__stage').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
     }));
-    $('#sukses-ajak').addEventListener('click', () => bagikanKartu());
-    $('#sukses-unduh').addEventListener('click', () => $('#fest-unduh').click());
+    $('#sukses-ajak').addEventListener('click', () => bagikanKartu('peserta'));
+    $('#sukses-unduh').addEventListener('click', async () => {
+      const blob = await blobPeserta();
+      if (!blob) { toast('Kartu belum bisa dibuat. Periksa koneksi lalu coba lagi.'); return; }
+      unduhBlob(blob, namaKartu('peserta'));
+      toast('Kartu peserta diunduh. Pamerkan di story dan ajak temanmu!');
+    });
 
     /* ---------- Chip sorot warga: Provinsiku / Kata samaku ---------- */
     let sorotDaftar = [], sorotPos = 0;
@@ -4714,82 +4736,44 @@
       festApi.sorot(w, 10000, saya && w.n === saya.n && w.k === saya.k ? 'Ini kamu!' : 'Ketemu!');
     });
 
-    // Kartu festival 1080×1350: potongan panggung + kata milikmu + QR menuju Festival 1 Kata.
-    const muatGambar = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+    // Kartu plaza 1080×1350 (MRKT-118): plaza piksel + warga festival + kata milikmu + QR menuju Festival 1 Kata.
     async function buatKartu() {
-      if (document.fonts) await Promise.all([document.fonts.load('800 60px "Plus Jakarta Sans"'), document.fonts.load('700 60px "Plus Jakarta Sans"')]).catch(() => {});
-      const css = getComputedStyle(document.documentElement);
-      const T = (n) => css.getPropertyValue('--' + n).trim();
-      const W = 1080, H = 1350, c = document.createElement('canvas');
-      c.width = W; c.height = H;
-      const x = c.getContext('2d');
-      const kotak = (X, Y, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, w, h, r); else x.rect(X, Y, w, h); };
-      const g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, T('blue-500')); g.addColorStop(1, T('navy-900'));
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      x.textAlign = 'center';
-      x.fillStyle = T('white'); x.font = '800 58px "Plus Jakarta Sans", sans-serif';
-      x.fillText('Festival Satu Kata · YCS 2026', W / 2, 110, W - 120);
-      // Kartu putih
-      const kx = 90, ky = 160, kw = W - 180, kh = 1100;
-      x.save(); x.shadowColor = 'rgba(6,24,64,.35)'; x.shadowBlur = 50; x.shadowOffsetY = 20;
-      x.fillStyle = T('white'); kotak(kx, ky, kw, kh, 56); x.fill(); x.restore();
-      // Potongan panggung festival di bagian atas kartu
-      const saw = saya && festApi ? festApi.tampil.find((w) => w.n === saya.n && w.k === saya.k) : null;
-      if (saw) festApi.sorot(saw, 4000, 'Ini kamu!');
-      await new Promise((r) => setTimeout(r, 120));
-      const src = festApi && festApi.potret ? festApi.potret() : $('#fest-canvas'); // latar + warga (dua lapisan)
-      const tw = kw, th = 560, r = Math.max(tw / src.width, th / src.height);
-      x.save(); kotak(kx, ky, kw, kh, 56); x.clip();
-      x.drawImage(src, kx + (tw - src.width * r) / 2, ky + (th - src.height * r) / 2, src.width * r, src.height * r);
-      x.restore();
-      if (saya) {
-        x.fillStyle = T('blue-600'); x.font = '800 34px "Plus Jakarta Sans", sans-serif';
-        if ('letterSpacing' in x) x.letterSpacing = '4px';
-        x.fillText('AKU BAGIAN DARI FESTIVAL 1 KATA', W / 2, ky + 650, kw - 80);
-        if ('letterSpacing' in x) x.letterSpacing = '0px';
-        x.fillStyle = T('navy-900'); x.font = '800 150px "Plus Jakarta Sans", sans-serif';
-        x.fillText(saya.k.toUpperCase(), W / 2, ky + 820, kw - 100);
-        x.strokeStyle = T('line-2'); x.setLineDash([12, 10]); x.lineWidth = 3;
-        x.beginPath(); x.moveTo(kx + 60, ky + 890); x.lineTo(kx + kw - 60, ky + 890); x.stroke(); x.setLineDash([]);
-        x.textAlign = 'left';
-        x.fillStyle = T('navy-900'); x.font = '800 52px "Plus Jakarta Sans", sans-serif';
-        x.fillText(saya.n, kx + 60, ky + 990, kw - 380);
-        x.fillStyle = T('ink-3'); x.font = '600 38px "Plus Jakarta Sans", sans-serif';
-        x.fillText(saya.p || 'Indonesia', kx + 60, ky + 1050, kw - 380);
-      }
-      const qr = await muatGambar('assets/img/festival/qr-festival.png');
-      if (qr) { x.imageSmoothingEnabled = false; x.drawImage(qr, kx + kw - 60 - 200, ky + 920, 200, 200); x.imageSmoothingEnabled = true; }
-      x.textAlign = 'center';
-      x.fillStyle = T('sun-400'); x.font = '700 40px "Plus Jakarta Sans", sans-serif';
-      x.fillText('Scan QR & kirim katamu juga', W / 2, H - 36);
-      return new Promise((ok) => c.toBlob(ok, 'image/png'));
+      try {
+        const K = await muatKartu();
+        // warga plaza asli digambar ulang tajam di kartu (bukan screenshot plaza yang diperbesar)
+        const warga = festApi && festApi.tampil ? festApi.tampil.filter((w) => !saya || w.n !== saya.n || w.k !== saya.k).slice(0, 70) : [];
+        return await K.keBlob(await K.plaza({ ...dataKartu(), warga }));
+      } catch (e) { return null; }
     }
-    const namaKartu = () => `festival-1-kata${saya ? '-' + saya.k : ''}.png`;
-    function unduhBlob(blob) {
+    const slug = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    const namaKartu = (jenis) => jenis === 'peserta'
+      ? `kartu-peserta-ycs2026${saya ? '-' + slug(saya.n) : ''}.png`
+      : `festival-1-kata${saya ? '-' + slug(saya.k) : ''}.png`;
+    function unduhBlob(blob, nama) {
       const url = URL.createObjectURL(blob);
-      const a = Object.assign(document.createElement('a'), { href: url, download: namaKartu() });
+      const a = Object.assign(document.createElement('a'), { href: url, download: nama });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
     $('#fest-unduh').addEventListener('click', async () => {
       const blob = await buatKartu();
-      if (!blob) return;
-      unduhBlob(blob);
+      if (!blob) { toast('Kartu belum bisa dibuat. Periksa koneksi lalu coba lagi.'); return; }
+      unduhBlob(blob, namaKartu('plaza'));
       toast('Kartu festival diunduh. Bagikan ke story dan ajak temanmu masuk!');
     });
     // Ajak teman: bagikan FOTO kartu + teks + link sekaligus (Web Share dengan file); cadangan: unduh foto + dialog link.
-    async function bagikanKartu() {
+    // jenis 'peserta' = kartu peserta (dialog sukses), selain itu kartu plaza.
+    async function bagikanKartu(jenis = 'plaza') {
       const data = SHARE.kata();
       if (!saya) { bagikan(data); return; }
-      const blob = await buatKartu();
-      const file = blob && new File([blob], namaKartu(), { type: 'image/png' });
+      const blob = jenis === 'peserta' ? await blobPeserta() : await buatKartu();
+      const nama = namaKartu(jenis);
+      const file = blob && new File([blob], nama, { type: 'image/png' });
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], title: 'Festival 1 Kata · YCS 2026', text: `${data.text} ${data.url}`, url: data.url }); return; }
         catch (e) { if (e.name === 'AbortError') return; }
       }
-      if (blob) unduhBlob(blob);
-      toast('Foto kartu diunduh. Lampirkan fotonya saat membagikan link di bawah.');
+      if (blob) { unduhBlob(blob, nama); toast('Foto kartu diunduh. Lampirkan fotonya saat membagikan link di bawah.'); }
       bagikan(data);
     }
 

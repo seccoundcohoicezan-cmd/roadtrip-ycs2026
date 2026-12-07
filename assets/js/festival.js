@@ -1124,6 +1124,9 @@
   // Gambar karakter adat utuh (untuk pilihan karakter di form).
   YCSFestival.MODEL = MODEL.map((m) => ({ id: m.id, nama: m.nama }));
   YCSFestival.modelProvinsi = (prov) => MODEL_PROVINSI[prov] || 0;
+  // Untuk kartu unduhan (assets/js/kartu.js): ciri warga yang sama dengan di plaza + penggambar karakternya.
+  YCSFestival.ciri = ciri;
+  YCSFestival.gambarOrang = gambarOrang;
   YCSFestival.gambarModel = (el, id, kulit = '#E0AC7E') => {
     const c = document.createElement('canvas');
     c.width = 96; c.height = 128;
