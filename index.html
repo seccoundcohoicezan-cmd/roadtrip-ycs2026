@@ -4628,11 +4628,14 @@
     /* ---------- Sukses gabung + kartu (m04) ---------- */
     const sukses = $('#fest-sukses');
     // Kartu unduhan piksel (MRKT-118): assets/js/kartu.js baru dimuat saat kartu dibutuhkan (tidak membebani beranda).
+    // Naikkan setiap kali assets/js/kartu.js berubah: JS di-cache browser berjam-jam, beranda tidak (max-age=0),
+    // jadi versi di URL memaksa HP pengunjung memuat kartu terbaru.
+    const KARTU_VERSI = '2026120703';
     let kartuJs = null;
     const muatKartu = () => kartuJs || (kartuJs = new Promise((ok, gagal) => {
       if (window.YCSKartu) { ok(window.YCSKartu); return; }
       const sc = document.createElement('script');
-      sc.src = 'assets/js/kartu.js'; sc.async = true;
+      sc.src = 'assets/js/kartu.js?v=' + KARTU_VERSI; sc.async = true;
       sc.onload = () => (window.YCSKartu ? ok(window.YCSKartu) : gagal(new Error('kartu.js')));
       sc.onerror = () => { kartuJs = null; sc.remove(); gagal(new Error('kartu.js')); };
       document.head.append(sc);
