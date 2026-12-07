@@ -445,48 +445,38 @@
         x.fillRect(Math.round(xx / BLOK) * BLOK, yy, BLOK, BLOK);
       }
     }
-    // warga festival di kejauhan (data plaza asli bila ada), makin dekat makin besar
-    const F = window.YCSFestival, r = acak(hash('jauh|' + (d.nama || '')));
-    const daftar = (d.warga || []).filter(Boolean).slice(0, 70);
-    const N = F && F.MODEL ? F.MODEL.length : 24;
-    const jml = Math.max(36, daftar.length);
-    const titik = [];
-    for (let i = 0; i < jml; i++) titik.push({ t: r(), u: r(), e: daftar[i] });
-    titik.sort((p1, p2) => p1.t - p2.t);
-    titik.forEach(({ t, u, e }) => {
-      const ci = e && F && F.ciri ? F.ciri(e) : { model: 1 + Math.floor(r() * N), kulit: ['#F2C9A0', '#E0AC7E', '#C68A5C', '#A8693F'][Math.floor(r() * 4)] };
-      const yy = lantaiY + 10 + t * (lantaiH * 0.42), sk = t < 0.45 ? 1 : 2;
-      const o = orangPiksel(ci.model, ci.kulit, r() < 0.3, 22);
-      const xx = X + 30 + u * (w - 60);
-      tempel(x, o, xx - (o.width * sk) / 2, yy - o.height * sk, sk);
-    });
   }
   // Kerumunan warga berbaju adat di depan plaza; peserta di tengah (paling besar) bertanda KAMU.
+  // Semua karakter SATU ukuran (MRKT-118 revisi): 2 baris berselang-seling, peserta di tengah baris depan.
+  // Model karakter diambil dari warga plaza asli bila ada, selain itu acak tetap per peserta.
   function kerumunan(x, d, ci, dasar) {
-    const r = acak(hash('kerumunan|' + (d.nama || '') + (d.kata || '')));
+    const F = window.YCSFestival, r = acak(hash('kerumunan|' + (d.nama || '') + (d.kata || '')));
     const KULIT = ['#F2C9A0', '#E0AC7E', '#C68A5C', '#A8693F', '#8A5530'];
-    const N = (window.YCSFestival && window.YCSFestival.MODEL ? window.YCSFestival.MODEL.length : 24);
-    const acakOrang = () => orangPiksel(1 + Math.floor(r() * N), KULIT[Math.floor(r() * KULIT.length)], r() < 0.45, 40);
-    const baris = [
-      { n: 9, sk: 3, y: dasar - 120, celah: 200 },
-      { n: 6, sk: 4, y: dasar - 30, celah: 250 },
-    ];
-    baris.forEach((b) => {
-      for (let i = 0; i < b.n; i++) {
-        const o = acakOrang(), lebar = W - 40;
-        let cx = 20 + (i + 0.5) * lebar / b.n + (r() - 0.5) * 30;
-        if (b.celah && Math.abs(cx - W / 2) < b.celah / 2) cx += cx < W / 2 ? -b.celah / 2 : b.celah / 2;
-        x.fillStyle = 'rgba(6,24,64,.22)'; x.fillRect(cx - o.width * b.sk * 0.3, b.y - b.sk * 2, o.width * b.sk * 0.6, b.sk * 3);
-        tempel(x, o, cx - (o.width * b.sk) / 2, b.y - o.height * b.sk + b.sk * 2, b.sk);
-      }
-    });
-    // peserta
-    const sk = 5, o = orangPiksel(ci.model, ci.kulit, true, 40), cx = W / 2, kaki = dasar + 4;
-    const g = x.createRadialGradient(cx, kaki - 170, 10, cx, kaki - 170, 230);
-    g.addColorStop(0, 'rgba(255,243,204,.3)'); g.addColorStop(1, 'rgba(255,243,204,0)');
-    x.fillStyle = g; x.fillRect(cx - 240, kaki - 400, 480, 420);
-    tempel(x, o, cx - (o.width * sk) / 2, kaki - o.height * sk + sk * 2, sk);
-    const label = teksPiksel('KAMU', 12, C.navy900), lw = label.width * 3 + 36, ly = kaki - o.height * sk + 30;
+    const N = F && F.MODEL ? F.MODEL.length : 24;
+    const asli = (d.warga || []).filter(Boolean);
+    let ke = 0;
+    const ciriBerikut = () => {
+      const e = asli.length ? asli[ke++ % asli.length] : null;
+      return e && F && F.ciri ? F.ciri(e) : { model: 1 + Math.floor(r() * N), kulit: KULIT[Math.floor(r() * KULIT.length)] };
+    };
+    const SK = 4, TINGGI = 40, lebar = W - 48;
+    const gambar = (c, cx, kaki, lambai) => {
+      const o = orangPiksel(c.model, c.kulit, lambai, TINGGI);
+      x.fillStyle = 'rgba(6,24,64,.2)'; x.fillRect(cx - o.width * SK * 0.28, kaki - SK * 2, o.width * SK * 0.56, SK * 3);
+      tempel(x, o, cx - (o.width * SK) / 2, kaki - o.height * SK + SK * 2, SK);
+      return o;
+    };
+    // baris belakang: di sela-sela baris depan, kosong di belakang peserta agar tanda KAMU & kepalanya bersih
+    const tengah = 3, slot = lebar / 7;
+    [1, 2, 5, 6].forEach((i) => gambar(ciriBerikut(), 24 + i * slot, dasar - 92, r() < 0.45));
+    // baris depan: 7 tempat, tengah = peserta
+    for (let i = 0; i < 7; i++) if (i !== tengah) gambar(ciriBerikut(), 24 + (i + 0.5) * slot, dasar + 2, r() < 0.45);
+    const cx = W / 2, kaki = dasar + 2;
+    const g = x.createRadialGradient(cx, kaki - 140, 10, cx, kaki - 140, 200);
+    g.addColorStop(0, 'rgba(255,243,204,.35)'); g.addColorStop(1, 'rgba(255,243,204,0)');
+    x.fillStyle = g; x.fillRect(cx - 210, kaki - 340, 420, 360);
+    const o = gambar(ci, cx, kaki, true);
+    const label = teksPiksel('KAMU', 12, C.navy900), lw = label.width * 3 + 36, ly = kaki - o.height * SK + 30;
     x.fillStyle = C.sun400; jalurPiksel(x, cx - lw / 2, ly, lw, 52, 6); x.fill();
     x.beginPath(); x.moveTo(cx - 12, ly + 52); x.lineTo(cx + 12, ly + 52); x.lineTo(cx, ly + 66); x.closePath(); x.fill();
     tempel(x, label, cx - (label.width * 3) / 2, ly + 6, 3);
