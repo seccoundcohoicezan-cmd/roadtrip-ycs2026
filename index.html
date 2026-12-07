@@ -4736,15 +4736,13 @@
       festApi.sorot(w, 10000, saya && w.n === saya.n && w.k === saya.k ? 'Ini kamu!' : 'Ketemu!');
     });
 
-    // Kartu plaza 1080×1350 (MRKT-118): potret plaza berpiksel + kata milikmu + QR menuju Festival 1 Kata.
+    // Kartu plaza 1080×1350 (MRKT-118): plaza piksel + warga festival + kata milikmu + QR menuju Festival 1 Kata.
     async function buatKartu() {
       try {
         const K = await muatKartu();
-        const saw = saya && festApi ? festApi.tampil.find((w) => w.n === saya.n && w.k === saya.k) : null;
-        if (saw) festApi.sorot(saw, 4000, 'Ini kamu!');
-        await new Promise((r) => setTimeout(r, 120));
-        const potret = festApi && festApi.potret ? festApi.potret() : null; // latar + warga (dua lapisan)
-        return await K.keBlob(await K.plaza({ ...dataKartu(), potret }));
+        // warga plaza asli digambar ulang tajam di kartu (bukan screenshot plaza yang diperbesar)
+        const warga = festApi && festApi.tampil ? festApi.tampil.filter((w) => !saya || w.n !== saya.n || w.k !== saya.k).slice(0, 70) : [];
+        return await K.keBlob(await K.plaza({ ...dataKartu(), warga }));
       } catch (e) { return null; }
     }
     const slug = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);

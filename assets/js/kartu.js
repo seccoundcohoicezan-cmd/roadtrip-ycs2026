@@ -368,6 +368,66 @@
     return c;
   }
 
+  // Rata-rata warna satu baris gambar (untuk menyambung langit buatan dengan langit latar tanpa garis).
+  function warnaBaris(img, sx, sy, sw) {
+    const k = kanvas(16, 1), kx = k.getContext('2d');
+    kx.drawImage(img, sx, sy, sw, 2, 0, 0, 16, 1);
+    const p = kx.getImageData(0, 0, 16, 1).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < 64; i += 4) { r += p[i]; g += p[i + 1]; b += p[i + 2]; }
+    return `rgb(${Math.round(r / 16)},${Math.round(g / 16)},${Math.round(b / 16)})`;
+  }
+  // Latar kartu plaza (MRKT-118 revisi): disusun ulang tajam, bukan screenshot plaza yang diperbesar (dulu blur & belang).
+  // Langit piksel → potongan pura/gunung dari latar asli dengan skala ±1:1 → lantai plaza berubin → warga festival kecil.
+  function latarPlaza(x, a, d, X, Y, w, h) {
+    const BLOK = 4, langitH = 300, stripH = 230;
+    let atas = '#8CCBFF';
+    // potongan latar 1654×588: di bawah judul langit, di atas lantai; lebar ≈ lebar kartu (tanpa pembesaran berlebih)
+    const sx = 827 - w / 2, sy = 292, sh = stripH;
+    if (a.latar) atas = warnaBaris(a.latar, sx, sy, w);
+    const g = x.createLinearGradient(0, Y, 0, Y + langitH);
+    g.addColorStop(0, C.blue500); g.addColorStop(1, atas);
+    x.fillStyle = g; x.fillRect(X, Y, w, langitH + 4);
+    // langit dibuat bertingkat (pita piksel) agar senada dengan gaya piksel
+    const k = kanvas(w / BLOK, langitH / BLOK), kx = k.getContext('2d');
+    kx.drawImage(x.canvas, X, Y, w, langitH, 0, 0, k.width, k.height);
+    tempel(x, k, X, Y, BLOK);
+    const stripY = Y + langitH - 20;
+    if (a.latar) pikselkan(x, a.latar, sx, sy, w, sh, X, stripY, w, stripH, 3);
+    else { x.fillStyle = '#7FB77E'; x.fillRect(X, stripY, w, stripH); }
+    // awan menutup sambungan langit buatan ↔ langit latar
+    tempel(x, awan(w / 6, 12, 'rgba(255,255,255,.95)', 31), X, stripY - 30, 6);
+    tempel(x, awan(w / 6, 6, 'rgba(255,255,255,.7)', 47), X, stripY + 4, 6);
+    // lantai plaza: ubin pasir berperspektif, warna diambil dari palet latar
+    const lantaiY = stripY + stripH, lantaiH = Y + h - lantaiY;
+    const gl = x.createLinearGradient(0, lantaiY, 0, Y + h);
+    gl.addColorStop(0, '#E9D3A6'); gl.addColorStop(1, '#F3E2BC');
+    x.fillStyle = gl; x.fillRect(X, lantaiY, w, lantaiH);
+    x.fillStyle = 'rgba(160,120,70,.22)';
+    for (let i = 0, yy = lantaiY + 8; yy < Y + h; i++) { x.fillRect(X, Math.round(yy / BLOK) * BLOK, w, BLOK); yy += 14 + i * 9; }
+    const cx = X + w / 2;
+    for (let j = -12; j <= 12; j++) {
+      for (let yy = lantaiY; yy < Y + h; yy += BLOK) {
+        const t = (yy - lantaiY) / lantaiH, xx = cx + j * (40 + t * 120);
+        x.fillRect(Math.round(xx / BLOK) * BLOK, yy, BLOK, BLOK);
+      }
+    }
+    // warga festival di kejauhan (data plaza asli bila ada), makin dekat makin besar
+    const F = window.YCSFestival, r = acak(hash('jauh|' + (d.nama || '')));
+    const daftar = (d.warga || []).filter(Boolean).slice(0, 70);
+    const N = F && F.MODEL ? F.MODEL.length : 24;
+    const jml = Math.max(36, daftar.length);
+    const titik = [];
+    for (let i = 0; i < jml; i++) titik.push({ t: r(), u: r(), e: daftar[i] });
+    titik.sort((p1, p2) => p1.t - p2.t);
+    titik.forEach(({ t, u, e }) => {
+      const ci = e && F && F.ciri ? F.ciri(e) : { model: 1 + Math.floor(r() * N), kulit: ['#F2C9A0', '#E0AC7E', '#C68A5C', '#A8693F'][Math.floor(r() * 4)] };
+      const yy = lantaiY + 10 + t * (lantaiH * 0.42), sk = t < 0.45 ? 1 : 2;
+      const o = orangPiksel(ci.model, ci.kulit, r() < 0.3, 22);
+      const xx = X + 30 + u * (w - 60);
+      tempel(x, o, xx - (o.width * sk) / 2, yy - o.height * sk, sk);
+    });
+  }
   // Kerumunan warga berbaju adat di depan plaza; peserta di tengah (paling besar) bertanda KAMU.
   function kerumunan(x, d, ci, dasar) {
     const r = acak(hash('kerumunan|' + (d.nama || '') + (d.kata || '')));
@@ -375,7 +435,7 @@
     const N = (window.YCSFestival && window.YCSFestival.MODEL ? window.YCSFestival.MODEL.length : 24);
     const acakOrang = () => orangPiksel(1 + Math.floor(r() * N), KULIT[Math.floor(r() * KULIT.length)], r() < 0.45, 40);
     const baris = [
-      { n: 9, sk: 3, y: dasar - 120, celah: 0 },
+      { n: 9, sk: 3, y: dasar - 120, celah: 200 },
       { n: 6, sk: 4, y: dasar - 30, celah: 250 },
     ];
     baris.forEach((b) => {
@@ -390,7 +450,7 @@
     // peserta
     const sk = 5, o = orangPiksel(ci.model, ci.kulit, true, 40), cx = W / 2, kaki = dasar + 4;
     const g = x.createRadialGradient(cx, kaki - 170, 10, cx, kaki - 170, 230);
-    g.addColorStop(0, 'rgba(255,243,204,.6)'); g.addColorStop(1, 'rgba(255,243,204,0)');
+    g.addColorStop(0, 'rgba(255,243,204,.3)'); g.addColorStop(1, 'rgba(255,243,204,0)');
     x.fillStyle = g; x.fillRect(cx - 240, kaki - 400, 480, 420);
     tempel(x, o, cx - (o.width * sk) / 2, kaki - o.height * sk + sk * 2, sk);
     const label = teksPiksel('KAMU', 12, C.navy900), lw = label.width * 3 + 36, ly = kaki - o.height * sk + 30;
@@ -410,25 +470,18 @@
     // panggung: potret plaza (latar + warga) dipikselkan; cadangan = latar + karakter peserta
     const SY = FY, SH = 1000;
     const ci = ciriPeserta(d);
-    const src = d.potret && d.potret.width > 10 ? d.potret : null;
-    if (src) {
-      const r = Math.max(FW / src.width, SH / src.height), sw = FW / r, sh = SH / r;
-      pikselkan(x, src, (src.width - sw) / 2, Math.max(0, src.height - sh) * 0.7, sw, sh, FX, SY, FW, SH, 4);
-    } else panggung(x, a, FX, SY, FW, SH, ci, false); // kerumunan + peserta digambar terpisah di bawah
+    latarPlaza(x, a, d, FX, SY, FW, SH);
     // konfeti piksel
     const r = acak(hash((d.nama || '') + (d.kata || '')));
     for (let k = 0; k < 70; k++) {
       x.fillStyle = [C.sun400, C.white, C.blue200, C.sun500][k % 4];
-      x.globalAlpha = 0.85; const s = 6 + Math.floor(r() * 3) * 3; x.fillRect(FX + r() * FW, FY + 190 + r() * 420, s, s);
+      x.globalAlpha = 0.9; const s = 6 + Math.floor(r() * 3) * 3; x.fillRect(Math.round((FX + r() * FW) / 3) * 3, Math.round((FY + 200 + r() * 300) / 3) * 3, s, s);
     }
     x.globalAlpha = 1;
     // gelap di atas (kepala) & bawah (pita)
     let g = x.createLinearGradient(0, FY, 0, FY + 320);
-    g.addColorStop(0, 'rgba(6,24,64,.92)'); g.addColorStop(0.55, 'rgba(10,36,99,.55)'); g.addColorStop(1, 'rgba(10,36,99,0)');
-    x.fillStyle = g; x.fillRect(FX, FY, FW, 320);
-    g = x.createLinearGradient(0, SY + SH - 420, 0, SY + SH);
-    g.addColorStop(0, 'rgba(10,36,99,0)'); g.addColorStop(1, 'rgba(10,36,99,.85)');
-    x.fillStyle = g; x.fillRect(FX, SY + SH - 420, FW, 420);
+    g.addColorStop(0, 'rgba(26,79,192,.85)'); g.addColorStop(0.6, 'rgba(47,123,255,.35)'); g.addColorStop(1, 'rgba(47,123,255,0)');
+    x.fillStyle = g; x.fillRect(FX, FY, FW, 300);
     // dasar biru + awan piksel
     g = x.createLinearGradient(0, SY + SH, 0, FY + FH);
     g.addColorStop(0, C.blue600); g.addColorStop(1, C.navy900);
