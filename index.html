@@ -22,7 +22,6 @@
 
   <!-- Preload hanya gambar slide 1, persis sama dengan srcset/sizes <img> hero agar tidak mengunduh dua berkas.
        (Dulu HP mem-preload bg-uludanu2-m.webp 88 KB yang tidak dipakai + foto slide 2 → rebutan bandwidth dengan LCP.) -->
-  <link rel="preload" as="image" href="assets/img/bali/bg-uludanu2-800.webp" imagesrcset="assets/img/bali/bg-uludanu2-800.webp 800w, assets/img/bali/bg-uludanu2-1440.webp 1440w" imagesizes="(min-width: 64rem) 100vw, 94vw" fetchpriority="high">
   <script>(function(){try{var n=navigator,c=n.hardwareConcurrency||8,m=n.deviceMemory||8,d=n.connection&&n.connection.saveData;if(c<=4||m<=3||d)document.documentElement.classList.add('hemat');}catch(e){}})();</script>
   <script>
     // Gambar pop-up adalah LCP di HP. Server melayaninya di alamat tetap /api/popup-tampil (domain sendiri), jadi
@@ -30,16 +29,27 @@
     (function () {
       try {
         var q = location.search;
-        if (/[?&]gladi=/.test(q) || sessionStorage.getItem('gladi:kode')) return; // mode gladi memakai pop-up tiruan
-        if (localStorage.getItem('ycs_popup_data')) return; // pernah melihat pop-up → diputuskan setelah gladi.js (di bawah)
-        var l = document.createElement('link');
-        l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';
-        l.href = '/api/popup-tampil?w=' + (matchMedia('(max-width: 30rem)').matches ? 640 : 800);
-        document.head.appendChild(l);
+        var pop = !(/[?&]gladi=/.test(q) || sessionStorage.getItem('gladi:kode')) // mode gladi memakai pop-up tiruan
+          && !localStorage.getItem('ycs_popup_data'); // pernah melihat pop-up → diputuskan setelah gladi.js (di bawah)
+        if (pop) {
+          var l = document.createElement('link');
+          l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';
+          l.href = '/api/popup-tampil?w=' + (matchMedia('(max-width: 30rem)').matches ? 480 : 800);
+          document.head.appendChild(l);
+        }
+        // Foto hero slide 1 (persis sama dengan srcset/sizes <img> hero). Saat pop-up menutupi layar, foto ini mengalah
+        // (prioritas rendah) agar tidak berebut bandwidth dengan gambar pop-up yang menjadi LCP (MRKT-118).
+        var h = document.createElement('link');
+        h.rel = 'preload'; h.as = 'image'; h.fetchPriority = pop ? 'low' : 'high';
+        h.href = 'assets/img/bali/bg-uludanu2-800.webp';
+        h.setAttribute('imagesrcset', 'assets/img/bali/bg-uludanu2-800.webp 800w, assets/img/bali/bg-uludanu2-1440.webp 1440w');
+        h.setAttribute('imagesizes', '(min-width: 64rem) 100vw, 94vw');
+        document.head.appendChild(h);
       } catch (e) {}
     })();
   </script>
-  <script src="assets/js/gladi.js"></script>
+  <!-- gladi.js hanya berguna dalam mode gladi (?gladi=KODE); pengunjung biasa tidak perlu menunggu unduhannya (render-blocking). -->
+  <script>try{if(/[?&]gladi=/.test(location.search)||sessionStorage.getItem('gladi:kode'))document.write('<script src="assets/js/gladi.js"><\/script>');}catch(e){}</script>
   <script>
     // /api/config diambil di sini — sebelum stylesheet (skrip inline menunggu CSS) dan setelah gladi.js (mode gladi tetap
     // membungkus fetch). Pop-up & skrip utama memakai ulang hasilnya lewat window.YCS_POP, jadi tidak ada permintaan ganda.
@@ -48,8 +58,8 @@
         var m = /^https:\/\/(?:(?:drive|docs)\.google\.com\/(?:file\/d\/([\w-]{20,})|(?:open|uc|thumbnail)\?(?:.*&)?id=([\w-]{20,}))|lh3\.googleusercontent\.com\/d\/([\w-]{20,})(?:=[\w-]*)?$)/.exec(String(u || '').trim());
         return m ? 'https://lh3.googleusercontent.com/d/' + (m[1] || m[2] || m[3]) + '=w800-rw' : (u || '');
       };
-      // Pop-up selebar layar HP (≤ 412 px CSS): 640 px cukup tajam & ±35% lebih ringan dari 800 px.
-      var tetap = '/api/popup-tampil?w=' + (window.matchMedia && matchMedia('(max-width: 30rem)').matches ? 640 : 800);
+      // Pop-up selebar layar HP (≤ 412 px CSS): 480 px (kualitas 75) tetap tajam & ±40% lebih ringan dari 640 px (MRKT-118).
+      var tetap = '/api/popup-tampil?w=' + (window.matchMedia && matchMedia('(max-width: 30rem)').matches ? 480 : 800);
       // Mode gladi memakai pop-up tiruan → pakai URL gambarnya langsung, bukan gambar pop-up asli dari server.
       var tampil = function (u) { return window.YCS_GLADI || !u ? u : tetap; };
       var kunci = function (d) { return [d.judul, d.teks, d.link, langsung(d.gambar)].join('|'); };
@@ -80,9 +90,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+  <!-- Font & CSS panggung festival dimuat tanpa menahan render (teks tampil dulu dengan font cadangan, display=swap). -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"></noscript>
   <link rel="stylesheet" href="assets/css/tokens.css">
-  <link rel="stylesheet" href="assets/css/arena.css">
+  <link rel="stylesheet" href="assets/css/arena.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="assets/css/arena.css"></noscript>
 
   <script>
     // Terapkan tema tersimpan sebelum render agar tidak berkedip.
@@ -1820,7 +1833,7 @@
   <header class="site-header">
     <div class="container site-header__inner">
       <a class="brand" href="#beranda" aria-label="Youth Character Summit 2026, ke beranda">
-        <img class="brand__img" src="assets/img/logo/ycs2026-logo-192.webp" width="65" height="40" alt="YCS 2026" decoding="async">
+        <img class="brand__img" src="assets/img/logo/ycs2026-logo-96.webp" srcset="assets/img/logo/ycs2026-logo-96.webp 155w, assets/img/logo/ycs2026-logo-192.webp 310w" sizes="78px" width="65" height="40" alt="YCS 2026" decoding="async">
         <span class="brand__name"><strong>Youth Character</strong><strong>Summit</strong></span>
       </a>
 
@@ -2109,7 +2122,7 @@
               <p class="juara__sub" id="juara-sub">Lawan Raja Batu sebelum live, dapat kode undian, lalu diundi saat live.</p>
             </div>
             <figure class="juara__hp" aria-hidden="true">
-              <img src="assets/img/hadiah/hp.webp" width="364" height="443" alt="" loading="lazy" decoding="async">
+              <img src="assets/img/hadiah/hp-260.webp" srcset="assets/img/hadiah/hp-260.webp 260w, assets/img/hadiah/hp.webp 364w" sizes="clamp(7rem, 30vw, 11rem)" width="364" height="443" alt="" loading="lazy" decoding="async">
               <span class="juara__hp-pita"><small>hingga</small>8 HP</span>
             </figure>
             <span class="juara__gelombang" aria-hidden="true"></span>
@@ -2615,7 +2628,7 @@
     <div class="container">
       <div class="footer-grid">
         <a class="footer-brand" href="#beranda">
-          <img class="brand__img" src="assets/img/logo/ycs2026-logo-192.webp" width="65" height="40" alt="YCS 2026" decoding="async">
+          <img class="brand__img" src="assets/img/logo/ycs2026-logo-96.webp" srcset="assets/img/logo/ycs2026-logo-96.webp 155w, assets/img/logo/ycs2026-logo-192.webp 310w" sizes="78px" width="65" height="40" alt="YCS 2026" decoding="async">
           <span class="brand__name"><strong>Youth Character Summit</strong></span>
         </a>
         <ul class="footer-links">
