@@ -22,7 +22,7 @@ Browser ──► Vercel (file statis) ──rewrite /api/*──► Server YCS 
 index.html            beranda (HTML + CSS + JS satu file)
 admin/                panel admin (password, sesi 6 jam)
 klaim/ dana-kaget/ survei/ privasi/ harapan/   halaman turunan
-assets/js/            festival.js (panggung festival), monster.js (Lawan Monster), monster-aturan.js, halaman.js
+assets/js/            festival.js (panggung festival), kartu.js (kartu unduhan piksel Festival 1 Kata, dimuat saat dibutuhkan), monster.js (Lawan Monster), monster-aturan.js, halaman.js
 assets/img|svg|data/  aset gambar & data wilayah
 server/               backend (Dokploy):
   index.cjs             titik masuk & env
@@ -67,6 +67,8 @@ node tools/uji-beban-monster.cjs http://127.0.0.1:8787 400 20
 ## Aset ilustrasi
 
 Semua SVG di `assets/svg/` digambar oleh `tools/gen-assets.py` (bebas hak cipta): scene hero (sawah, Gunung Agung, candi bentar, meru, penjor, kelapa), pola kawung, stiker layangan, kamboja, canang, cap "Road to Bali", tiket, van, papan selancar, sapuan kuas, dan skyline footer. Ubah warna/bentuk di skrip lalu jalankan `python3 tools/gen-assets.py`.
+
+Logo piksel di kartu Festival 1 Kata (`assets/img/logo/ycs2026-logo-piksel.png`, `ycs2026-ikon-piksel.png`) dibuat dari logo resmi oleh `tools/gen-logo-piksel.py`. Bila logo resmi berganti, jalankan ulang `python3 tools/gen-logo-piksel.py`.
 
 ## Mengubah konten
 
