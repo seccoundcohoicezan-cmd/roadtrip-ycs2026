@@ -4253,13 +4253,13 @@
 
     function bukaFestival() {
       fest.classList.remove('is-locked');
-      if (festApi) festApi.setBalon(true);
+      if (festApi) { festApi.setBalon(true); if (festApi.setRedup) festApi.setRedup(false); }
       if (!$('#fest-info').textContent) $('#fest-info').textContent = 'Ketuk balon harapan, warga, atau gelembung nilai untuk berinteraksi.';
       $('#fest-canvas').setAttribute('aria-label', 'Festival YCS di Bali. Gunakan kolom pencarian untuk menemukan namamu.');
     }
     if (saya) bukaFestival();
     // Warga berjalan berpindah tempat; banyak balon kata tampil bersamaan tanpa saling menutupi.
-    if (window.YCSFestival) festApi = window.YCSFestival($('#fest-canvas'), { wadahBalon: $('.fest__stage'), balonAktif: !!saya });
+    if (window.YCSFestival) festApi = window.YCSFestival($('#fest-canvas'), { wadahBalon: $('.fest__stage'), balonAktif: !!saya, redup: !saya });
 
     function isiKataRamai(list) {
       const hit = new Map();
@@ -4738,7 +4738,7 @@
       const saw = saya && festApi ? festApi.tampil.find((w) => w.n === saya.n && w.k === saya.k) : null;
       if (saw) festApi.sorot(saw, 4000, 'Ini kamu!');
       await new Promise((r) => setTimeout(r, 120));
-      const src = $('#fest-canvas');
+      const src = festApi && festApi.potret ? festApi.potret() : $('#fest-canvas'); // latar + warga (dua lapisan)
       const tw = kw, th = 560, r = Math.max(tw / src.width, th / src.height);
       x.save(); kotak(kx, ky, kw, kh, 56); x.clip();
       x.drawImage(src, kx + (tw - src.width * r) / 2, ky + (th - src.height * r) / 2, src.width * r, src.height * r);

@@ -202,37 +202,57 @@
     x.beginPath(); x.arc(-kepalaR * 0.35, kepalaY + kepalaR * 0.15, kepalaR * 0.11, 0, Math.PI * 2); x.arc(kepalaR * 0.35, kepalaY + kepalaR * 0.15, kepalaR * 0.11, 0, Math.PI * 2); x.fill();
   }
 
-  // Sprite per kombinasi ciri + fase langkah, digambar sekali lalu diskalakan (ringan untuk ribuan warga).
+  // Sprite per kombinasi ciri + fase langkah, digambar sekali lalu dipakai ulang (ringan untuk ribuan warga).
+  // MRKT-116: sprite disimpan di beberapa kanvas "atlas" besar dengan 4 tingkat ukuran (penuh, 1/2, 1/4, 1/8),
+  // bukan ribuan kanvas kecil per ukuran piksel. Dulu warga yang berjalan maju-mundur terus membuat kanvas baru
+  // (±80/dtk), memicu GC & tekanan memori GPU (patah-patah, bahkan tab crash di HP). Kini jumlah kanvas kecil & tetap.
   const SPR_H = 96, SPR_W = 80, SPR_ATAS = 34, SPR_BAWAH = 6; // ruang atas untuk hiasan kepala tinggi (mahkota, tanduk)
+  const SPR_T = SPR_H + SPR_ATAS + SPR_BAWAH;
+  const TINGKAT = 4; // tinggi badan per tingkat: 96, 48, 24, 12 px
+  function buatAtlas(cw, ch) {
+    const sw = cw + 2, sh = ch + 2; // 1 px tepi transparan agar sampling tidak mengambil sel tetangga
+    const kolom = Math.max(1, Math.floor(1024 / sw)), baris = Math.max(1, Math.floor(1024 / sh)), per = kolom * baris;
+    const halaman = [];
+    let n = 0;
+    return () => {
+      const i = n++, hal = Math.floor(i / per), j = i % per;
+      if (!halaman[hal]) { const c = document.createElement('canvas'); c.width = kolom * sw; c.height = baris * sh; halaman[hal] = c; }
+      return { cv: halaman[hal], x: (j % kolom) * sw + 1, y: Math.floor(j / kolom) * sh + 1, w: cw, h: ch };
+    };
+  }
+  const atlas = Array.from({ length: TINGKAT }, (_, i) => buatAtlas(SPR_W >> i, Math.round(SPR_T / (1 << i))));
   const cacheSprite = new Map();
+  // Entri sprite = [sel tingkat 0..3]; tingkat kecil dibuat saat pertama dibutuhkan dari tingkat di atasnya (halus).
   function sprite(c, langkah) {
     const k = kunciCiri(c) + '|' + langkah;
     let s = cacheSprite.get(k);
     if (s) return s;
-    s = document.createElement('canvas');
-    s.width = SPR_W; s.height = SPR_H + SPR_ATAS + SPR_BAWAH;
-    const x = s.getContext('2d');
-    x.translate(SPR_W / 2, SPR_H + SPR_ATAS);
+    const sel = atlas[0]();
+    const x = sel.cv.getContext('2d');
+    x.save(); x.beginPath(); x.rect(sel.x, sel.y, sel.w, sel.h); x.clip();
+    x.translate(sel.x + SPR_W / 2, sel.y + SPR_H + SPR_ATAS);
     gambarOrang(x, SPR_H, c, langkah);
+    x.restore();
+    s = [sel];
     cacheSprite.set(k, s);
     return s;
   }
-  const cacheKecil = new Map();
-  function spriteKecil(c, langkah, pxH) {
-    const b = Math.max(8, Math.round(pxH / 2) * 2);
-    const k = kunciCiri(c) + '|' + langkah + '|' + b;
-    let s = cacheKecil.get(k);
-    if (s) return s;
-    if (cacheKecil.size > 4000) cacheKecil.clear(); // batas memori: dibangun ulang seperlunya
-    const asal = sprite(c, langkah), f = b / SPR_H;
-    s = document.createElement('canvas');
-    s.width = Math.max(1, Math.round(SPR_W * f)); s.height = Math.max(1, Math.round((SPR_H + SPR_ATAS + SPR_BAWAH) * f));
-    const x = s.getContext('2d');
+  function selTingkat(s, i) {
+    if (s[i]) return s[i];
+    const atas = selTingkat(s, i - 1), sel = atlas[i]();
+    const x = sel.cv.getContext('2d');
     x.imageSmoothingQuality = 'high';
-    x.drawImage(asal, 0, 0, s.width, s.height);
-    cacheKecil.set(k, s);
-    return s;
+    x.drawImage(atas.cv, atas.x, atas.y, atas.w, atas.h, sel.x, sel.y, sel.w, sel.h);
+    return (s[i] = sel);
   }
+  // Gambar sprite ke kotak (dx, dy, dw, dh) dari tingkat terkecil yang masih ≥ tinggi badan di layar (pxH, px perangkat).
+  function gambarSprite(ctx, s, pxH, dx, dy, dw, dh) {
+    let i = 0;
+    while (i < TINGKAT - 1 && (SPR_H >> (i + 1)) >= pxH) i++;
+    const sel = selTingkat(s, i);
+    ctx.drawImage(sel.cv, sel.x, sel.y, sel.w, sel.h, dx, dy, dw, dh);
+  }
+  const cacheAvatar = new Map();
   const acak = (seed) => { let t = seed >>> 0; return () => { t = (t + 0x6D2B79F5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -276,8 +296,7 @@
         const diam = warga.filter((w) => w.tampil === false && !w.mati).sort((p, q) => p.y - q.y);
         for (const w of diam) {
           const py = area.y0 + w.y * (area.y1 - area.y0), h = b * skalaY(py), k = h / SPR_H;
-          const sk = spriteKecil(w.c, 0, h * dpr);
-          x.drawImage(sk, Math.round((w.x * W - SPR_W * k / 2) * dpr), Math.round((py - (SPR_H + SPR_ATAS) * k) * dpr));
+          gambarSprite(x, sprite(w.c, 0), h * dpr, (w.x * W - SPR_W * k / 2) * dpr, (py - (SPR_H + SPR_ATAS) * k) * dpr, SPR_W * k * dpr, SPR_T * k * dpr);
         }
       }
       if (lapis.cv) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lapis.cv, 0, 0); ctx.restore(); }
@@ -381,7 +400,12 @@
     // Latar (foto + plaza) dan sinar langit digambar ke kanvas cadangan, bukan tiap frame: belasan gradien
     // selebar panggung per frame adalah biaya terbesar di HP. Foto & plaza hanya digambar ulang saat ukuran berubah;
     // sinar (berputar sangat pelan) diperbarui tiap ±250 ms, atau tiap frame saat cahaya judul sedang dipicu.
+    // MRKT-116: hasilnya ditaruh di kanvas TERSENDIRI di belakang kanvas warga (lapisan DOM), bukan disalin ke kanvas
+    // warga tiap frame. Menyalin gambar selebar panggung + judul 1600 px tiap frame adalah biaya terbesar yang tersisa;
+    // kini browser cukup menyusun dua lapisan, dan latar hanya digambar ulang tiap ±250 ms.
     const latarStatis = document.createElement('canvas'), latarCache = document.createElement('canvas');
+    latarCache.className = 'fest-latar'; latarCache.setAttribute('aria-hidden', 'true'); latarCache.style.pointerEvents = 'none';
+    canvas.before(latarCache);
     let latarKunci = '', sinarT = -1e9;
     function siapkanKanvas(c) {
       const cw = Math.max(1, Math.round(W * dpr)), ch = Math.max(1, Math.round(H * dpr));
@@ -395,14 +419,18 @@
       const kunci = W + 'x' + H + '@' + dpr + (siapLatar ? 'L' : '');
       const baru = kunci !== latarKunci;
       if (baru) { latarKunci = kunci; gambarLatar(siapkanKanvas(latarStatis)); }
-      if (gerakMinim) { ctx.drawImage(latarStatis, 0, 0, W, H); return; }
+      if (gerakMinim) {
+        if (baru) { const x = siapkanKanvas(latarCache); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(latarStatis, 0, 0); }
+        return;
+      }
       if (baru || t - sinarT > 250 || t < sinarT || pemicu(t) > 0) {
         sinarT = t;
         const x = siapkanKanvas(latarCache);
         x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(latarStatis, 0, 0); x.setTransform(dpr, 0, 0, dpr, 0, 0);
         gambarSinar(x, t);
+        // Teks judul digambar ulang DI ATAS sinar (ikut lapisan latar; kilapnya di kanvas warga).
+        if (siapJudul) { const k = kotakJudul(); x.drawImage(judulImg, k.x, k.y, k.w, k.h); }
       }
-      ctx.drawImage(latarCache, 0, 0, W, H);
     }
     function gambarLatar(ctx) {
       const ih = area.imgH;
@@ -471,12 +499,11 @@
         const langkah = w.jalan ? (Math.floor(w.langkahT) % 2) + 1 : 0;
         const naik = w.jalan ? Math.abs(Math.sin(w.langkahT * Math.PI)) * h * 0.03 : 0;
         const sp = sprite(w.c, langkah);
-        const k = h / SPR_H, sw = SPR_W * k, sh = (SPR_H + SPR_ATAS + SPR_BAWAH) * k;
+        const k = h / SPR_H, sw = SPR_W * k, sh = SPR_T * k;
         if (w.mati) { gambarTumbang(w, sp, px, py, h, sw, sh, k, t); continue; }
         const dekat = panik && zona && Math.abs(px - zona.x) < zona.lebar * 1.4;
         const getar = dekat ? Math.sin(t / 26 + px) * Math.max(1, h * 0.03) : cemas > 0.6 && !gerakMinim ? Math.sin(t / 40 + px) * h * 0.012 * (cemas - 0.6) / 0.4 : 0;
-        if (h * dpr < 70) { const sk = spriteKecil(w.c, langkah, h * dpr); ctx.drawImage(sk, px - sw / 2 + getar, py - (SPR_H + SPR_ATAS) * k - naik, sk.width / dpr, sk.height / dpr); }
-        else ctx.drawImage(sp, px - sw / 2 + getar, py - (SPR_H + SPR_ATAS) * k - naik, sw, sh);
+        gambarSprite(ctx, sp, h * dpr, px - sw / 2 + getar, py - (SPR_H + SPR_ATAS) * k - naik, sw, sh);
         w.layar = { x: px, y: py - h - naik, kaki: py, h };
         if (cemas > 0 && !panik && h > 12) gambarKhawatir(px + getar, py - h * 0.83 - naik, h * 0.13, t, w);
         if (w.sasaran || w.kenaT || w.hp != null) gambarStatusTempur(w, px, py, h, t);
@@ -607,8 +634,9 @@
     function spriteAbu(sp) {
       let c = abuCache.get(sp);
       if (c) return c;
-      c = document.createElement('canvas'); c.width = sp.width; c.height = sp.height;
-      const x = c.getContext('2d'); x.drawImage(sp, 0, 0);
+      const s0 = sp[0];
+      c = document.createElement('canvas'); c.width = s0.w; c.height = s0.h;
+      const x = c.getContext('2d'); x.drawImage(s0.cv, s0.x, s0.y, s0.w, s0.h, 0, 0, s0.w, s0.h);
       try {
         const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
         for (let i = 0; i < p.length; i += 4) { const l = p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11; p[i] = l * 0.55 + p[i] * 0.45; p[i + 1] = l * 0.55 + p[i + 1] * 0.45; p[i + 2] = l * 0.6 + p[i + 2] * 0.4 + 8; }
@@ -636,7 +664,8 @@
       ctx.save();
       ctx.translate(cx, cy); ctx.rotate(putar);
       ctx.globalAlpha = 1 - 0.15 * e;
-      ctx.drawImage(e >= 1 ? spriteAbu(sp) : sp, -sw / 2, -(SPR_H + SPR_ATAS) * k + h * 0.5, sw, sh);
+      if (e >= 1) ctx.drawImage(spriteAbu(sp), -sw / 2, -(SPR_H + SPR_ATAS) * k + h * 0.5, sw, sh);
+      else gambarSprite(ctx, sp, h * dpr, -sw / 2, -(SPR_H + SPR_ATAS) * k + h * 0.5, sw, sh);
       ctx.restore();
       // debu saat mendarat
       if (u > 0.45 && u < 1.1) {
@@ -662,11 +691,10 @@
     // Kekuatan pemicu saat ini (0..1): naik cepat lalu meredup halus.
     const pemicu = (t) => { const e = efek[0]; if (!e) return 0; const u = (t - e.t0) / 1800; return u < 0 || u > 1 ? 0 : (u < 0.15 ? u / 0.15 : Math.pow(1 - (u - 0.15) / 0.85, 2)); };
 
-    // Teks judul digambar ulang DI ATAS sinar, lalu kilap tipis menyapu dari dalam huruf.
+    // Kilap tipis menyapu dari dalam huruf judul (judulnya sendiri ada di lapisan latar).
     function gambarJudul(t) {
       if (gerakMinim || !siapJudul) return;
       const k = kotakJudul();
-      ctx.drawImage(judulImg, k.x, k.y, k.w, k.h);
       const e = efek[0];
       const uE = e ? (t - e.t0) / 1800 : 9;
       const siklus = (t / 1000) % 7;
@@ -883,8 +911,11 @@
       }
       for (const bl of balon) {
         if (!bl.k || bl.sampai === 0) { if (bl.sampai === 0) bl.el.classList.remove('is-on'); continue; }
-        bl.el.style.transform = `translate(${bl.k.x - bl.lebar / 2}px, ${bl.k.yb - bl.tinggi}px)`;
-        bl.el.style.setProperty('--ekor', `${bl.lebar / 2 + bl.k.ekor}px`);
+        // Tulis gaya hanya bila berubah (dibulatkan ke 0,5 px): menulis tiap frame memaksa hitung ulang gaya balon.
+        const tr = `translate(${Math.round((bl.k.x - bl.lebar / 2) * 2) / 2}px, ${Math.round((bl.k.yb - bl.tinggi) * 2) / 2}px)`;
+        if (bl.tr !== tr) { bl.tr = tr; bl.el.style.transform = tr; }
+        const ekor = Math.round(bl.lebar / 2 + bl.k.ekor) + 'px';
+        if (bl.ekor !== ekor) { bl.ekor = ekor; bl.el.style.setProperty('--ekor', ekor); }
       }
       if (!balonAktif || t - tCoba < 700 || balon.length >= maksBalon() || !warga.length) return;
       tCoba = t;
@@ -902,11 +933,14 @@
     }
 
     let tPopAuto = performance.now() + 4000;
+    // Redup (MRKT-116): plaza terkunci tampil buram (CSS blur) — tiap frame baru memaksa browser mengaburkan ulang
+    // seluruh panggung. Selama terkunci cukup ±8 fps; gerakannya tetap terasa di balik buram.
+    let redup = !!opsi.redup;
     function putar(t) {
       if (!gerakMinim && t > tPopAuto) { tPopAuto = t + 9000 + Math.random() * 5000; const g = gelState[Math.floor(Math.random() * gelState.length)]; g.pop = t; }
       raf = 0;
       if (!terlihat || document.hidden) { tLalu = 0; return; }
-      if (t - tAkhir > 30) { tAkhir = t; gambar(t); }
+      if (t - tAkhir > (redup ? 120 : 30)) { tAkhir = t; gambar(t); }
       if (!raf) raf = requestAnimationFrame(putar); // mulai() di tengah frame sudah menjadwalkan: jangan buat rantai kedua
     }
     const mulai = () => { if (!raf) raf = requestAnimationFrame(putar); };
@@ -1008,6 +1042,7 @@
         mulai();
       },
       cahaya,
+      setRedup(on) { redup = !!on; mulai(); },
       setBalon(on) { balonAktif = on; if (!on) balon.forEach((b) => { b.sampai = 0; }); },
       posisi(w) { return w && w.layar ? { x: w.layar.x, y: w.layar.y, h: w.layar.h, W, H } : null; },
       wargaDi,
@@ -1052,15 +1087,34 @@
       lantai() { return { y0: area.y0, y1: area.y1, W, H }; },
       ciri,
       gambarAvatar(el, e) {
+        // Avatar balon muncul tiap ±0,7 dtk: gambar vektornya sekali per ciri, balon berikutnya cukup menyalin.
+        const ci = ciri(e), kunci = kunciCiri(ci);
+        let asal = cacheAvatar.get(kunci);
+        if (!asal) {
+          asal = document.createElement('canvas');
+          asal.width = asal.height = 96;
+          const xa = asal.getContext('2d');
+          xa.translate(48, 150);
+          gambarOrang(xa, 150, ci);
+          if (cacheAvatar.size > 120) cacheAvatar.clear();
+          cacheAvatar.set(kunci, asal);
+        }
         const c = document.createElement('canvas');
         c.width = c.height = 96;
-        const x = c.getContext('2d');
-        x.translate(48, 150);
-        gambarOrang(x, 150, ciri(e));
+        c.getContext('2d').drawImage(asal, 0, 0);
         el.textContent = '';
         el.append(c);
       },
       kanvas: canvas,
+      // Gambar panggung utuh (lapisan latar + warga) untuk kartu unduhan; kanvas warga saja kini transparan.
+      potret() {
+        const c = document.createElement('canvas');
+        c.width = canvas.width; c.height = canvas.height;
+        const x = c.getContext('2d');
+        x.drawImage(latarCache, 0, 0, c.width, c.height);
+        x.drawImage(canvas, 0, 0);
+        return c;
+      },
     };
     canvas.ycsFestival = api; // untuk diagnosa & uji (mis. cek warga tidak menimpa monster)
     ukur();
