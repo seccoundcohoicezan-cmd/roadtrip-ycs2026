@@ -380,24 +380,57 @@
   // Latar kartu plaza (MRKT-118 revisi): disusun ulang tajam, bukan screenshot plaza yang diperbesar (dulu blur & belang).
   // Langit piksel → potongan pura/gunung dari latar asli dengan skala ±1:1 → lantai plaza berubin → warga festival kecil.
   function latarPlaza(x, a, d, X, Y, w, h) {
-    const BLOK = 4, langitH = 300, stripH = 230;
-    let atas = '#8CCBFF';
-    // potongan latar 1654×588: di bawah judul langit, di atas lantai; lebar ≈ lebar kartu (tanpa pembesaran berlebih)
-    const sx = 827 - w / 2, sy = 292, sh = stripH;
-    if (a.latar) atas = warnaBaris(a.latar, sx, sy, w);
-    const g = x.createLinearGradient(0, Y, 0, Y + langitH);
+    const BLOK = 4, langitH = 250, stripH = 274;
+    // potongan latar 1654×588 skala 1:1: puncak gerbang & gunung utuh (sy 248), sampai tepi lantai
+    const sx = 827 - w / 2, sy = 248;
+    let strip = null, atas = '#8CCBFF';
+    if (a.latar) {
+      strip = kanvas(w, stripH);
+      const sxx = strip.getContext('2d');
+      sxx.drawImage(a.latar, sx, sy, w, stripH, 0, 0, w, stripH);
+      // hapus sisa garis lengkung kuning judul di baris-baris atas (diganti warna langit baris itu)
+      const dat = sxx.getImageData(0, 0, w, 48), p = dat.data;
+      const kuning = (i) => p[i] > 180 && p[i + 1] > 130 && p[i + 2] < 150 && p[i] - p[i + 2] > 70;
+      for (let j = 0; j < 48; j++) {
+        let r = 0, g = 0, bb = 0, n = 0;
+        for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (!kuning(k)) { r += p[k]; g += p[k + 1]; bb += p[k + 2]; n++; } }
+        if (!n) continue;
+        r /= n; g /= n; bb /= n;
+        for (let i = 0; i < w; i++) {
+          const k = (j * w + i) * 4;
+          // baris paling atas di luar gerbang: apa pun yang jauh dari warna langit = sisa judul → jadi langit
+          const sisa = j < 30 && Math.abs(i - w / 2) > 110 && Math.abs(p[k] - r) + Math.abs(p[k + 1] - g) + Math.abs(p[k + 2] - bb) > 70;
+          if (kuning(k) || sisa) { p[k] = r; p[k + 1] = g; p[k + 2] = bb; }
+        }
+      }
+      sxx.putImageData(dat, 0, 0);
+      atas = warnaBaris(strip, 0, 0, w);
+    }
+    const stripY = Y + langitH;
+    // langit buatan: gradasi ke warna baris teratas potongan latar → sambungan tidak terlihat
+    const g = x.createLinearGradient(0, Y, 0, stripY);
     g.addColorStop(0, C.blue500); g.addColorStop(1, atas);
-    x.fillStyle = g; x.fillRect(X, Y, w, langitH + 4);
-    // langit dibuat bertingkat (pita piksel) agar senada dengan gaya piksel
+    x.fillStyle = g; x.fillRect(X, Y, w, langitH + 2);
     const k = kanvas(w / BLOK, langitH / BLOK), kx = k.getContext('2d');
     kx.drawImage(x.canvas, X, Y, w, langitH, 0, 0, k.width, k.height);
     tempel(x, k, X, Y, BLOK);
-    const stripY = Y + langitH - 20;
-    if (a.latar) pikselkan(x, a.latar, sx, sy, w, sh, X, stripY, w, stripH, 3);
-    else { x.fillStyle = '#7FB77E'; x.fillRect(X, stripY, w, stripH); }
-    // awan menutup sambungan langit buatan ↔ langit latar
-    tempel(x, awan(w / 6, 12, 'rgba(255,255,255,.95)', 31), X, stripY - 30, 6);
-    tempel(x, awan(w / 6, 6, 'rgba(255,255,255,.7)', 47), X, stripY + 4, 6);
+    if (strip) {
+      pikselkan(x, strip, 0, 0, w, stripH, X, stripY, w, stripH, 3);
+      // tepi atas potongan dilebur pelan ke langit
+      const gf = x.createLinearGradient(0, stripY, 0, stripY + 18);
+      gf.addColorStop(0, atas); gf.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gf; x.fillRect(X, stripY, w, 18);
+    } else { x.fillStyle = '#7FB77E'; x.fillRect(X, stripY, w, stripH); }
+    // awan piksel kecil di langit (tidak menutupi gerbang/gunung)
+    const ra = acak(77);
+    [[0.12, 0.6], [0.34, 0.8], [0.68, 0.64], [0.9, 0.82]].forEach(([u, v]) => {
+      const c2 = kanvas(34, 12), cx2 = c2.getContext('2d');
+      cx2.fillStyle = C.white;
+      [[7, 9, 5], [15, 6, 6.5], [24, 7, 5.5], [30, 9.5, 3.2]].forEach(([ax, ay, rr]) => { cx2.beginPath(); cx2.arc(ax, ay, rr * (0.85 + ra() * 0.3), 0, Math.PI * 2); cx2.fill(); });
+      cx2.fillRect(3, 9, 30, 3);
+      tegaskan(c2, 120);
+      tempel(x, tepi(c2, 'rgba(185,211,255,.9)'), X + u * w - 85, Y + v * langitH - 30, 5);
+    });
     // lantai plaza: ubin pasir berperspektif, warna diambil dari palet latar
     const lantaiY = stripY + stripH, lantaiH = Y + h - lantaiY;
     const gl = x.createLinearGradient(0, lantaiY, 0, Y + h);
@@ -490,7 +523,7 @@
     tempel(x, awan(FW / 6, 20, C.blue50, 9), FX, FY + FH - 180, 6);
     kepala(x, a, FY + 26);
     // pita emas "AKU BAGIAN DARI FESTIVAL 1 KATA" + kata besar; kerumunan berdiri tepat di atas pita
-    const RY = 772, RW = 820, RH = 72;
+    const RY = 742, RW = 820, RH = 72;
     kerumunan(x, d, ci, RY + 2);
     [[-1, W / 2 - RW / 2], [1, W / 2 + RW / 2]].forEach(([arah, ex]) => {
       x.fillStyle = C.sun600;
@@ -506,8 +539,8 @@
     pasFont(x, 'AKU BAGIAN DARI FESTIVAL 1 KATA', 800, 38, RW - 80, 24);
     x.fillText('AKU BAGIAN DARI FESTIVAL 1 KATA', W / 2, RY + 50);
     const kata = String(d.kata || 'Satu Kata').toUpperCase();
-    const fs = pasFont(x, kata, 800, 150, FW - 120, 60);
-    const KY = RY + RH + 26 + fs * 0.74;
+    const fs = pasFont(x, kata, 800, 134, FW - 120, 60);
+    const KY = RY + RH + 22 + fs * 0.74;
     x.lineJoin = 'round';
     for (let k = 14; k > 0; k -= 2) { x.fillStyle = k > 8 ? C.navy950 : C.blue700; x.strokeStyle = x.fillStyle; x.lineWidth = 22; x.strokeText(kata, W / 2, KY + k); x.fillText(kata, W / 2, KY + k); }
     x.strokeStyle = C.navy900; x.lineWidth = 22; x.strokeText(kata, W / 2, KY);
@@ -518,18 +551,19 @@
     kilau(x, W / 2 - Math.min(440, x.measureText(kata).width / 2 + 30), KY - fs * 0.65, 6, C.sun400);
     kilau(x, W / 2 + Math.min(440, x.measureText(kata).width / 2 + 30), KY - fs * 0.2, 5, C.white);
     // panel identitas
-    const PY = Math.max(KY + 40, 1010), PH = FY + FH - 92 - PY;
+    const PY = Math.max(KY + 38, 984), PH = FY + FH - 96 - PY;
     x.save(); x.shadowColor = 'rgba(6,24,64,.35)'; x.shadowBlur = 24; x.shadowOffsetY = 10;
     x.fillStyle = C.sun400; jalurPiksel(x, 64, PY, W - 128, PH, 10); x.fill(); x.restore();
     x.fillStyle = C.white; jalurPiksel(x, 70, PY + 6, W - 140, PH - 12, 9); x.fill();
-    const qs = Math.min(PH + 24, 226);
-    qrKotak(x, a, W - 80 - qs, PY + PH / 2 - qs / 2, qs);
-    const tx = 106, tl = W - 80 - qs - tx - 30;
-    const NY = PH > 190 ? PY + 72 : PY + PH * 0.44;
+    // QR utuh di dalam panel (tidak keluar bingkai emas)
+    const qs = Math.min(PH - 30, 226);
+    qrKotak(x, a, W - 64 - 22 - qs, PY + (PH - qs) / 2, qs);
+    const tx = 106, tl = W - 64 - 22 - qs - tx - 28;
+    const NY = PH > 190 ? PY + 76 : PY + PH * 0.44;
     const ny = tulisNama(x, d.nama || 'Warga Festival', tx, NY, tl, 62);
     const provY = Math.max(NY + 58, ny + 48);
     lokasi(x, d.prov || 'Indonesia', tx + 2, provY, 38, C.blue600);
-    if (PH > 190 && provY + 14 < PY + PH - 65) pilTagar(x, tx + 166, PY + PH - 40, 240, 50);
+    if (PH > 190 && provY + 18 < PY + PH - 72) pilTagar(x, tx + 172, PY + PH - 46, 240, 52);
     // kaki: ajakan scan
     const BY = FY + FH - 70;
     x.fillStyle = C.navy950; x.fillRect(FX, BY - 14, FW, 84);
