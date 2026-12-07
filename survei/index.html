@@ -170,6 +170,17 @@
       {id: 'akhir', type: 'text', legend: 'Satu lagi (opsional)', hint: 'Boleh dilewati, tekan Kirim.'}
     ];
     const jawab = {destinasi: [], kegiatan: [], waktu: '', status: '', provinsi: '', impian: '', email: ''};
+    const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    // Provinsi & email yang sudah diisi di Festival 1 Kata (tersimpan di perangkat) tidak ditanyakan lagi.
+    const dikenal = (() => {
+      let d = null;
+      try { d = JSON.parse(localStorage.getItem('ycs_identitas') || 'null'); } catch (e) {}
+      const t = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+      const email = d ? t(d.email, 254) : '';
+      return {provinsi: d ? t(d.provinsi, 40) : '', email: emailOk(email) ? email : ''};
+    })();
+    if (dikenal.provinsi) { jawab.provinsi = dikenal.provinsi; Q.splice(Q.findIndex((q) => q.id === 'provinsi'), 1); }
+    if (dikenal.email) jawab.email = dikenal.email;
     const requestId = uuid();
     let i = 0, provinsiList = [];
     const views = ['muat', 'tutup', 'nonaktif', 'tanya', 'selesai'];
@@ -190,7 +201,8 @@
         html += `<div class="field" style="margin-top:1.5rem;max-width:24rem"><label class="visually-hidden" for="q-provinsi">Provinsi</label><select class="select" id="q-provinsi"><option value="">Pilih provinsi</option>${provinsiList.map((p) => `<option${p === jawab.provinsi ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></div>`;
       } else {
         html += `<div class="field" style="margin-top:1.5rem"><label for="q-impian">Ada destinasi impian lain? <span class="opt">(opsional)</span></label><input class="input" id="q-impian" maxlength="80" value="${esc(jawab.impian)}" placeholder="Contoh: Derawan, Kalimantan Timur"></div>`;
-        html += `<div class="field"><label for="q-email">Email untuk kabar hasil survei <span class="opt">(opsional)</span></label><input class="input" type="email" id="q-email" maxlength="254" autocomplete="email" inputmode="email" value="${esc(jawab.email)}" placeholder="nama@email.com"></div>`;
+        if (dikenal.email) html += `<p class="muted small" style="margin-top:1rem">Kabar hasil survei akan dikirim ke <strong>${esc(dikenal.email)}</strong> (data Festival 1 Kata).</p>`;
+        else html += `<div class="field"><label for="q-email">Email untuk kabar hasil survei <span class="opt">(opsional)</span></label><input class="input" type="email" id="q-email" maxlength="254" autocomplete="email" inputmode="email" value="${esc(jawab.email)}" placeholder="nama@email.com"></div>`;
       }
       html += '<p class="field__error q__error" id="q-error" role="alert"></p></fieldset>';
       box.innerHTML = html;
@@ -217,11 +229,11 @@
       if (q.type === 'checkbox') jawab[q.id] = $$('input:checked', box).map((b) => b.value);
       if (q.type === 'radio') jawab[q.id] = ($('input:checked', box) || {}).value || '';
       if (q.type === 'select') jawab.provinsi = $('#q-provinsi').value;
-      if (q.type === 'text') { jawab.impian = $('#q-impian').value.trim(); jawab.email = $('#q-email').value.trim(); }
+      if (q.type === 'text') { jawab.impian = $('#q-impian').value.trim(); if ($('#q-email')) jawab.email = $('#q-email').value.trim(); }
       const err = q.type === 'checkbox' && !jawab[q.id].length ? 'Pilih minimal satu jawaban.'
         : q.type === 'radio' && !jawab[q.id] ? 'Pilih salah satu jawaban.'
         : q.type === 'select' && !jawab.provinsi ? 'Pilih provinsimu.'
-        : q.type === 'text' && jawab.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(jawab.email) ? 'Format email belum benar, atau kosongkan saja.' : '';
+        : q.type === 'text' && jawab.email && !emailOk(jawab.email) ? 'Format email belum benar, atau kosongkan saja.' : '';
       $('#q-error').textContent = err;
       return !err;
     }
