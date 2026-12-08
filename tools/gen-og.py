@@ -69,18 +69,27 @@ def pil(d, xy, teks, f, latar_pil, isi):
     return y + f.size + 22
 
 
-def logo(im, xy, tinggi):
-    lg = Image.open(A('assets/img/logo/ycs2026-ikon-512.png')).convert('RGBA')
-    lg = lg.resize((tinggi, tinggi), Image.LANCZOS)
-    papan = Image.new('RGBA', (tinggi + 28, tinggi + 28), (0, 0, 0, 0))
-    dd = ImageDraw.Draw(papan)
-    dd.rounded_rectangle((0, 0, tinggi + 27, tinggi + 27), radius=28, fill=(255, 255, 255, 255))
-    papan.alpha_composite(lg, (14, 14))
+def papan_logo(im, xy, gambar, tinggi):
+    """Logo di atas papan putih bersudut bulat + bayangan halus."""
+    lg = Image.open(gambar).convert('RGBA')
+    k = tinggi / max(lg.size)
+    lg = lg.resize((round(lg.width * k), round(lg.height * k)), Image.LANCZOS)
+    sisi = tinggi + 28
+    papan = Image.new('RGBA', (sisi, sisi), (0, 0, 0, 0))
+    ImageDraw.Draw(papan).rounded_rectangle((0, 0, sisi - 1, sisi - 1), radius=28, fill=(255, 255, 255, 255))
+    papan.alpha_composite(lg, ((sisi - lg.width) // 2, (sisi - lg.height) // 2))
     bayang = Image.new('RGBA', papan.size, (0, 0, 0, 0))
-    ImageDraw.Draw(bayang).rounded_rectangle((0, 0, tinggi + 27, tinggi + 27), radius=28, fill=(0, 0, 0, 110))
+    ImageDraw.Draw(bayang).rounded_rectangle((0, 0, sisi - 1, sisi - 1), radius=28, fill=(0, 0, 0, 110))
     bayang = bayang.filter(ImageFilter.GaussianBlur(10))
     im.paste(bayang, (xy[0] + 4, xy[1] + 8), bayang)
     im.paste(papan, xy, papan)
+    return xy[0] + sisi
+
+
+def logo(im, xy, tinggi):
+    """Logo YCS 2026 + logo penyelenggara (Universitas STEKOM)."""
+    x = papan_logo(im, xy, A('assets/img/logo/ycs2026-ikon-512.png'), tinggi)
+    papan_logo(im, (x + 18, xy[1]), A('assets/img/logo/stekom-emblem-192.webp'), tinggi - 6)
 
 
 def simpan(im, nama):

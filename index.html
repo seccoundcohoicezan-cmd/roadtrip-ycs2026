@@ -1177,7 +1177,18 @@
     .footer-legal { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid color-mix(in srgb, var(--white) 12%, transparent); font-size: var(--fs-btn-sm); display: grid; gap: var(--space-3); }
     .footer-legal details summary { cursor: pointer; font-weight: 700; color: var(--white); min-height: 2.75rem; display: inline-flex; align-items: center; }
     .footer-legal details p { max-width: 70ch; margin-top: var(--space-2); }
-    @media (min-width: 64rem) { .footer-grid { grid-template-columns: auto 1fr auto; } .footer-links { justify-content: center; } }
+    @media (min-width: 64rem) { .footer-grid { grid-template-columns: auto auto 1fr auto; } .footer-links { justify-content: center; } }
+    /* MRKT-120: logo Universitas STEKOM (penyelenggara) — lencana di header, logo lengkap di footer */
+    .stekom-lencana { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
+    .stekom-lencana img { display: block; width: 2.05rem; height: auto; }
+    .stekom-penyelenggara { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; color: inherit; text-decoration: none; }
+    .stekom-penyelenggara span { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+    .stekom-penyelenggara img { display: block; width: 160px; height: auto; padding: 8px 12px; box-sizing: content-box; border-radius: 12px; background: #fff; }
+    
+    .brand:has(+ .brand-stekom) { margin-right: 0; }
+    .brand-stekom { margin-right: auto; margin-left: 4px; }
+    @media (min-width: 64rem) { .brand-stekom { margin-right: var(--space-5); width: 2.75rem; height: 2.75rem; } .brand-stekom img { width: 2.25rem; } }
+    @media (max-width: 22.5rem) { .brand-stekom { width: 2.125rem; height: 2.125rem; } .brand-stekom img { width: 1.75rem; } }
 
     .credits ul { margin-top: var(--space-2); padding-left: 1.1rem; display: grid; gap: .25rem; font-size: var(--fs-xs); }
     .credits summary { cursor: pointer; font-weight: 700; color: var(--white); min-height: 2.75rem; display: flex; align-items: center; }
@@ -1854,6 +1865,7 @@
         <img class="brand__img" src="assets/img/logo/ycs2026-logo-96.webp" srcset="assets/img/logo/ycs2026-logo-96.webp 155w, assets/img/logo/ycs2026-logo-192.webp 310w" sizes="78px" width="65" height="40" alt="YCS 2026" decoding="async">
         <span class="brand__name"><strong>Youth Character</strong><strong>Summit</strong></span>
       </a>
+      <a class="stekom-lencana brand-stekom" href="https://stekom.ac.id" target="_blank" rel="noopener" aria-label="Universitas STEKOM, penyelenggara (tab baru)"><img src="assets/img/logo/stekom-emblem-96.webp" srcset="assets/img/logo/stekom-emblem-48.webp 52w, assets/img/logo/stekom-emblem-96.webp 103w, assets/img/logo/stekom-emblem-192.webp 206w" sizes="44px" width="52" height="48" alt="Logo Universitas STEKOM" decoding="async"></a>
 
       <nav class="nav" aria-label="Navigasi utama">
         <ul class="dnav nav__list">
@@ -2649,6 +2661,7 @@
           <img class="brand__img" src="assets/img/logo/ycs2026-logo-96.webp" srcset="assets/img/logo/ycs2026-logo-96.webp 155w, assets/img/logo/ycs2026-logo-192.webp 310w" sizes="78px" width="65" height="40" alt="YCS 2026" decoding="async">
           <span class="brand__name"><strong>Youth Character Summit</strong></span>
         </a>
+        <a class="stekom-penyelenggara footer-stekom" href="https://stekom.ac.id" target="_blank" rel="noopener" aria-label="Diselenggarakan oleh Universitas STEKOM (tab baru)"><span>Diselenggarakan oleh</span><img src="assets/img/logo/stekom-lockup-180.webp" srcset="assets/img/logo/stekom-lockup-180.webp 180w, assets/img/logo/stekom-lockup-360.webp 360w" sizes="160px" width="180" height="64" alt="Universitas STEKOM — Kuliahnya Menyenangkan!" loading="lazy" decoding="async"></a>
         <ul class="footer-links">
           <li><a href="https://events.stekom.ac.id/ycs2026">Panduan Peserta</a></li>
           <li><a href="#faq">FAQ</a></li>
