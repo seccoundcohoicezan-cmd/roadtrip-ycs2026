@@ -96,7 +96,7 @@ body.is-tanding .g-info { color: var(--white); }
 .g-kaki { text-align: center; font-size: var(--fs-sm); color: var(--text-2); }
 
 /* Latihan (layar penuh) */
-dialog.latihan { box-sizing: border-box; width: 100vw; max-width: 40rem; inset: 0; height: 100dvh; max-height: 100dvh; margin: 0 auto; padding: 0; border: 0; background: var(--navy-950); color: var(--white); overflow: hidden; }
+dialog.latihan { box-sizing: border-box; width: 100vw; max-width: 40rem; inset: 0; height: 100vh; max-height: 100vh; height: var(--lt-tinggi, 100dvh); max-height: var(--lt-tinggi, 100dvh); margin: 0 auto; padding: 0; border: 0; background: var(--navy-950); color: var(--white); overflow: hidden; }
 dialog.latihan::backdrop { background: var(--navy-950); }
 .lt-kanvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; cursor: pointer; }
 .lt-hud { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: var(--space-3); padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--margin-m) var(--space-3); background: linear-gradient(180deg, color-mix(in srgb, var(--navy-950) 85%, transparent), transparent); }
@@ -486,3 +486,52 @@ body.is-retak .g-tidur > .g-tidur__bos { filter: drop-shadow(0 14px 24px color-m
 .g-misi li .menu-list__txt strong { font-size: .9375rem; line-height: 1.25; }
 .g-misi li .menu-list__txt small { font-size: .8125rem; line-height: 1.3; }
 .g-misi__btn { min-height: 2.25rem; padding-inline: 12px 8px; }
+
+/* ===== MRKT-120: layout latihan aman di semua ukuran HP =====
+   - Tinggi dialog ikut layar terlihat (--lt-tinggi dari latihan.js), jarak bawah minimal walau safe-area 0.
+   - Kartu hasil tidak pernah lebih tinggi dari layar: dipadatkan di layar pendek, sisanya bisa digulir.
+   - Isi kartu tidak meluber ke kanan (tombol panjang boleh turun baris). */
+.lt-hindar { bottom: max(var(--space-6), calc(var(--space-4) + env(safe-area-inset-bottom))); }
+.lt-hasil { grid-template-columns: minmax(0, 1fr); top: auto; max-height: calc(100% - 5rem - env(safe-area-inset-top) - max(var(--space-4), env(safe-area-inset-bottom))); bottom: max(var(--space-4), calc(var(--space-2) + env(safe-area-inset-bottom))); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.lt-hasil > * { min-width: 0; max-width: 100%; }
+.lt-hasil__judul { overflow-wrap: anywhere; }
+.lt-hasil .btn { min-width: 0; white-space: normal; text-align: center; line-height: 1.2; }
+.lt-hasil__aksi { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.lt-hasil__aksi .btn, .lt-ajak .btn { padding-inline: .75rem; gap: 6px; }
+@media (max-height: 800px) {
+  .lt-hasil { gap: 6px; padding: var(--space-4); }
+  .lt-hasil__judul { font-size: var(--fs-h2, 1.5rem); line-height: 1.2; }
+  .lt-hasil__skor b { font-size: 2rem; line-height: 1.1; }
+  .lt-hasil__sub { font-size: var(--fs-xs); line-height: 1.35; }
+  .lt-ajak { gap: 6px; padding: 10px; font-size: var(--fs-xs); line-height: 1.4; }
+  .lt-ajak .btn { min-height: 2.5rem; padding-block: 6px; }
+  .lt-hasil__aksi { margin-top: 2px; gap: 6px; }
+  .lt-hasil__aksi .btn { min-height: 2.75rem; padding-block: 6px; }
+  .lt-hasil__aksi .btn--lg { min-height: 3rem; }
+}
+@media (max-height: 620px) {
+  .lt-hasil { padding: var(--space-3); }
+  .lt-hasil__judul { font-size: 1.25rem; }
+  .lt-hasil__skor { grid-auto-flow: column; align-items: baseline; justify-content: center; gap: 8px; }
+  .lt-hasil__skor b { font-size: 1.75rem; }
+  .lt-ajak .btn, .lt-hasil__aksi .btn { min-height: 2.5rem; }
+  .lt-hindar { min-height: 4rem; }
+}
+@media (max-width: 340px) {
+  .lt-hasil { left: 10px; right: 10px; }
+  .lt-pot { right: 6px; }
+  .lt-pot__b { width: 52px; }
+}
+/* MRKT-120: lobi game tidak melebar melebihi layar HP sempit (<380px) — sebelumnya terpotong di kanan */
+.g-isi { grid-template-columns: minmax(0, 1fr); }
+.g-isi > *, .g-gabung > *, .g-kartu__head > * { min-width: 0; }
+.g-kartu__head { flex-wrap: wrap; row-gap: var(--space-2); }
+@media (max-width: 380px) {
+  .g-kartu__head h2 { font-size: 1.25rem; }
+  .g-gabung { gap: var(--space-2); padding: var(--space-3); }
+  .g-gabung .btn { padding-inline: .75rem; }
+  .g-hp__foto { width: clamp(5.5rem, 28vw, 7rem); }
+  .g-podium { gap: 4px; }
+  .g-podium__duit { padding: 3px 6px; font-size: .6875rem; }
+  .g-podium__nama { font-size: var(--fs-xs); }
+}

@@ -21,6 +21,18 @@
     let W = 0, H = 0, dpr = 1, raf = 0, st = null, W8 = null;
     function ukur() { dpr = Math.min(2, window.devicePixelRatio || 1); const r = kanvas.getBoundingClientRect(); W = r.width; H = r.height; kanvas.width = W * dpr; kanvas.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
     new ResizeObserver(ukur).observe(kanvas);
+    // Tinggi dialog = tinggi layar yang benar-benar terlihat. 100dvh di sebagian HP Android (layar penuh, WebView
+    // WhatsApp/Instagram, bilah navigasi) bisa lebih tinggi dari layar, sehingga tombol HINDAR & kartu hasil terpotong.
+    function pasTinggi() {
+      const vv = window.visualViewport, ih = window.innerHeight || 0, t = Math.round(vv && Math.abs(vv.scale - 1) < 0.01 ? Math.min(ih, vv.height) : ih);
+      if (t > 200) dlg.style.setProperty('--lt-tinggi', t + 'px'); else dlg.style.removeProperty('--lt-tinggi');
+    }
+    const pasTinggiNanti = () => { pasTinggi(); [120, 400, 900].forEach((ms) => setTimeout(pasTinggi, ms)); };
+    window.addEventListener('resize', pasTinggi);
+    window.addEventListener('orientationchange', pasTinggiNanti);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', pasTinggi);
+    document.addEventListener('fullscreenchange', pasTinggiNanti);
+    document.addEventListener('webkitfullscreenchange', pasTinggiNanti);
 
     function baru() {
       return { nJurus: 0, meteor: null, perisai: 0, tKena: 0, tLalu: 0, hp: HP, hati: HATI, sisa: DURASI, combo: 0, comboMaks: 0, tTap: 0, dmg: 0, aman: 0, kritis: 0, partikel: [], konfeti: [], bara: [], debu: [], benturan: false, jejak: [], jurus: 'tusuk', urutJurus: 0, retak: null, getar: 0, kilat: 0, merah: 0,
@@ -422,7 +434,7 @@
     // dialog yang dibuka lebih dulu.
     function buka() {
       let sudah = false;
-      const jalan = () => { if (sudah) return; sudah = true; dlg.classList.remove('is-buka'); if (!dlg.open) dlg.showModal(); mulai(); requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-buka'))); };
+      const jalan = () => { if (sudah) return; sudah = true; dlg.classList.remove('is-buka'); pasTinggiNanti(); if (!dlg.open) dlg.showModal(); mulai(); requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-buka'))); };
       const p = layarPenuh();
       if (p) { p.then(jalan, jalan); setTimeout(jalan, 700); } else jalan();
     }
