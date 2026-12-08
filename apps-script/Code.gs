@@ -93,6 +93,7 @@ const PENGATURAN = [
   ['monster_tiket_min', '1', 'Minimal poin kontribusi untuk mendapat 1 tiket undian per event (1 perangkat = 1 peserta = 1 tiket).'],
   ['monster_nama', 'Raja Batu', 'Nama monster yang tampil di layar.'],
   ['hadiah_hp_jumlah', '8', 'Jumlah HP hadiah undian yang ditampilkan di beranda & /game/ (papan hadiah, "hingga N HP", cincin N HP dibawa pulang). 0-999.'],
+  ['hadiah_hp_dibawa', '', 'Jumlah HP yang sudah dibawa pulang (cincin "N/total" di beranda). Kosong = dihitung otomatis dari pemenang undian HP.'],
   ['monster_hadiah_top', '100000,50000,50000', 'Hadiah otomatis Top kontributor tiap event (Rp, urut peringkat 1,2,3,…; dipisah koma; kosong = tanpa hadiah).'],
   ['monster_hadiah_misi', 'gilir', 'Hadiah menyelesaikan 5 Misi Pejuang (misi reset tiap hari 00.00 WIB): gilir = bergantian tiap hari Racun → Petir → Gempa; racun / petir / gempa = selalu potion itu; semua = 1 Racun + 1 Gempa + 1 Petir.'],
   ['monster_hadiah_top_syarat', 'menang', 'Tetap: hadiah Top kontributor hanya bila bos tumbang (monster menang / kabur = tidak ada hadiah).'],
@@ -403,6 +404,7 @@ function konfigPublik_() {
     acara: {mulai: isNaN(waktu_(cfg.waktu_acara_mulai)) ? null : isoWib_(waktu_(cfg.waktu_acara_mulai)), selesai: isNaN(waktu_(cfg.waktu_acara_selesai)) ? null : isoWib_(waktu_(cfg.waktu_acara_selesai))},
     monster: monsterPublik_(cfg),
     hadiahHp: jumlahHp_(cfg),
+    hadiahHpDibawa: /^\d{1,4}$/.test(String(cfg.hadiah_hp_dibawa || '').trim()) ? Number(String(cfg.hadiah_hp_dibawa).trim()) : null,
     popup: ya_(cfg.popup_aktif) && (cfg.popup_judul || cfg.popup_teks || cfg.popup_gambar) ? {aktif: true, judul: cfg.popup_judul || '', teks: cfg.popup_teks || '', gambar: gambarLangsung_(cfg.popup_gambar || ''), tombol: cfg.popup_tombol || '', link: cfg.popup_link || ''} : {aktif: false}
   };
 }
@@ -973,6 +975,7 @@ function admin_(p) {
         // Jadwal monster di masa lalu tidak akan pernah jalan (mis. salah pilih 12:10 AM = 00.10 dini hari) → tolak.
         if (k === 'monster_waktu' && v && waktu_(v) < Date.now() - 60000) { salah.push(k); return; }
         if (KUNCI_ANGKA.indexOf(k) >= 0) { if (!/^\d{1,9}$/.test(v)) { salah.push(k); return; } }
+        if (k === 'hadiah_hp_dibawa' && v && !/^\d{1,4}$/.test(v)) { salah.push(k); return; } // kosong = otomatis
         if (/^link/.test(k) && v && !/^https:\/\/\S+$/.test(v)) { salah.push(k); return; }
         if (k === 'popup_gambar' && v) { v = gambarLangsung_(v); if (!/^(https:\/\/\S+|\/api\/popup-gambar\?v=[\w-]+)$/.test(v)) { salah.push(k); return; } }
         if (k === 'popup_link' && v && !/^(https:\/\/\S+|\/[\w\-\/?=&#.%]*|#[\w-]+)$/.test(v)) { salah.push(k); return; }

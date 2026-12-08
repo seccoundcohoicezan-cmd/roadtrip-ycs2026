@@ -4325,21 +4325,27 @@
           return `<li class="juara__item${hp ? ' is-hp' : ''}"><span class="juara__ava" aria-hidden="true">${esc((p.nama || '?')[0].toUpperCase())}</span><span class="juara__isi"><strong>${esc(p.nama)}</strong><small>${esc(p.provinsi || 'Indonesia')}</small></span>${p.hadiah ? `<span class="juara__hadiah">${hp ? '📱 ' : ''}${esc(p.hadiah)}</span>` : ''}</li>`;
         }).join('');
         nHpJuara = list.filter((p) => HP.test(p.hadiah)).length;
+        nPemenang = list.length;
         tulisJuaraHp();
-        $('#juara-sub').textContent = list.length ? (nHp ? `${nf.format(nHp)} pejuang udah dapat HP. Giliranmu di live berikutnya!` : `${nf.format(list.length)} pemenang spin. Giliranmu di live berikutnya!`) : 'Lawan Raja Batu sebelum live, dapat kode undian, lalu diundi saat live.';
       } catch (e) { /* biarkan tampilan kosong */ }
     }
     // Jumlah HP hadiah diatur admin (Pengaturan → Hadiah HP); 8 bila konfigurasi belum termuat.
-    let jmlHp = 8, nHpJuara = 0;
+    let jmlHp = 8, nHpJuara = 0, nPemenang = 0;
+    function tulisJuaraSub(n) {
+      $('#juara-sub').textContent = n ? `${nf.format(n)} pejuang udah dapat HP. Giliranmu di live berikutnya!` : nPemenang ? `${nf.format(nPemenang)} pemenang spin. Giliranmu di live berikutnya!` : 'Lawan Raja Batu sebelum live, dapat kode undian, lalu diundi saat live.';
+    }
     function tulisJuaraHp() {
       if (cfg && Number.isFinite(cfg.hadiahHp)) jmlHp = cfg.hadiahHp; // cfg dari /api/config (diperbarui berkala)
-      const tot = jmlHp, n = Math.min(tot, nHpJuara);
+      // "Sudah dibawa pulang": angka dari admin (Pengaturan → Hadiah HP) bila diisi; kosong = jumlah pemenang HP.
+      const manual = cfg && Number.isFinite(cfg.hadiahHpDibawa) ? cfg.hadiahHpDibawa : null;
+      const tot = jmlHp, n = Math.min(tot, manual ?? nHpJuara);
       $$('[data-jml-hp]').forEach((el) => { el.textContent = nf.format(tot); });
       $('#juara-n').textContent = n;
       $('#juara-cincin').style.setProperty('--p', String(tot ? Math.round(n / tot * 100) : 0));
       $('#juara-cincin').classList.toggle('is-kosong', !n);
       $('#juara-status').textContent = !tot ? 'Hadiah HP segera diumumkan' : n >= tot ? 'Semua HP sudah dibawa pulang!' : `${nf.format(tot - n)} HP ${n ? 'lagi' : 'masih'} menunggu pemiliknya`;
       $('#juara-cincin').setAttribute('aria-label', `${n} dari ${tot} HP sudah dibawa pulang`);
+      tulisJuaraSub(n);
     }
     cfgAwal.then(() => tulisJuaraHp());
     tulisJuaraHp();

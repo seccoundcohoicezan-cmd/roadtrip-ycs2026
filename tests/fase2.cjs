@@ -321,3 +321,16 @@ test('jumlah HP hadiah: default 8, diatur admin, nilai tidak valid ditolak (MRKT
   assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {hadiah_hp_jumlah: '0'}}).ok, true);
   assert.equal(app.get('config').hadiahHp, 0);
 });
+
+test('HP sudah dibawa pulang: kosong = otomatis, angka diatur admin (MRKT-120)', () => {
+  const app = muat({now: Date.parse('2026-11-10T09:00:00+07:00')});
+  app.get('siapkan');
+  const {token} = app.post({aksi: 'admin-login', sandi: app.sheets.Admin.rows[1][1]});
+  assert.equal(app.get('config').hadiahHpDibawa, null);
+  assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {hadiah_hp_dibawa: '2'}}).ok, true);
+  assert.equal(app.get('config').hadiahHpDibawa, 2);
+  assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {hadiah_hp_dibawa: 'dua'}}).error, 'nilai_tidak_valid');
+  assert.equal(app.get('config').hadiahHpDibawa, 2);
+  assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {hadiah_hp_dibawa: ''}}).ok, true);
+  assert.equal(app.get('config').hadiahHpDibawa, null);
+});
