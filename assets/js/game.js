@@ -170,6 +170,7 @@
         saatMenang: (st) => akhiriEvent(st),
         saatHasil: (h) => catatRiwayat(h),
         saatBekal: (b) => { tulisBekal(b); syncMisi(); },
+        saatMisiDitolak: (ids) => misiDitolak(ids),
         saatButuhPotion: () => sorotMisi(),
       });
     } catch (e) { /* lobi tetap jalan */ }
@@ -391,38 +392,67 @@
   let MISI = (baca('ycs_misi_daftar') || MISI_BAWAAN).map(keMisi);
   let hadiahMisi = baca('ycs_misi_hadiah'); // {mode, hariIni:[jenis], besok:[jenis], reset, perPeti} dari server
   fetch('/api/misi').then((r) => r.json()).then((d) => { if (d && d.ok && Array.isArray(d.misi) && d.misi.length) { simpan('ycs_misi_daftar', d.misi); MISI = d.misi.map(keMisi); if (d.hadiah) { hadiahMisi = d.hadiah; simpan('ycs_misi_hadiah', d.hadiah); } syncMisi(); } }).catch(() => {});
-  // Misi harian: hanya misi yang diselesaikan HARI INI (WIB) yang dihitung; besok mulai dari nol lagi.
+  // MRKT-120: misi yang sudah selesai tetap selesai (pindah ke "Misi selesai"); maks 5 misi per hari per akun,
+  // sisanya lanjut besok; tiap 5 misi selesai = 1 potion. Server yang memutuskan (bekal), HP menyimpan salinan lokal.
   const hariWib = (ms) => new Date(ms + 7 * 3600e3).toISOString().slice(0, 10);
-  const selesaiMisi = () => { const m = baca('ycs_misi', {}), h = hariWib(now()), out = {}; Object.keys(m).forEach((k) => { if (typeof m[k] === 'number' && m[k] > 1e12 && hariWib(m[k]) === h) out[k] = m[k]; }); return out; };
-  function tandaiMisi(id) { const per = MISI.filter((q) => q.jenis === id && q.id !== id); if (per.length) { per.forEach((q) => tandaiMisi(q.id)); if (!MISI.some((q) => q.id === id)) return; } const m = selesaiMisi(); if (m[id]) { syncMisi(); return; } m[id] = now(); simpan('ycs_misi', m); syncMisi(id); }
-  // Selesaikan 5 misi hari ini = hadiah potion hari itu (bergilir Racun → Petir → Gempa, atau tetap sesuai admin), diklaim otomatis.
-  const PER_PETI = 5;
+  const PER_PETI = 5, PER_HARI = 5, TAMPIL = 5;
   const GILIR = ['racun', 'petir', 'gempa'];
+  const selesaiLokal = () => { const m = baca('ycs_misi', {}), out = {}; Object.keys(m).forEach((k) => { if (typeof m[k] === 'number' && m[k] > 1e12) out[k] = m[k]; }); return out; };
+  // Gabungan selesai lokal + server (server menang: misi yang ia catat selalu dianggap selesai).
+  function statusMisi() {
+    const m = selesaiLokal(), b = monApi && monApi.bekal;
+    if (b && Array.isArray(b.selesai)) b.selesai.forEach((id) => { if (!m[id]) m[id] = 1e12 + 1; });
+    const h = hariWib(now());
+    const lokalHariIni = Object.values(m).filter((t) => t > 1e12 + 1 && hariWib(t) === h).length;
+    const hariIni = b && b.hari === h && typeof b.hariIni === 'number' ? Math.max(b.hariIni, Math.min(PER_HARI, lokalHariIni)) : lokalHariIni;
+    const total = b && typeof b.totalSelesai === 'number' ? Math.max(b.totalSelesai, Object.keys(m).length) : Object.keys(m).length;
+    return { m, hariIni: Math.min(PER_HARI, hariIni), total, penuh: hariIni >= PER_HARI };
+  }
+  function tandaiMisi(id) {
+    const per = MISI.filter((q) => q.jenis === id && q.id !== id); // jenis bawaan (latihan, ingat, …) → semua misi jenis itu
+    if (per.length) { per.forEach((q) => tandaiMisi(q.id)); if (!MISI.some((q) => q.id === id)) return; }
+    const st = statusMisi(); if (st.m[id]) { syncMisi(); return; }
+    if (st.penuh) { toast(`Sudah ${PER_HARI} misi hari ini. Lanjutkan misi berikutnya besok ya!`); return; }
+    const m = selesaiLokal(); m[id] = now(); simpan('ycs_misi', m); syncMisi(id);
+  }
+  // Misi yang ditolak server (lewat batas harian) dihapus dari salinan lokal agar tampil lagi di "Misi tersedia".
+  function misiDitolak(ids) { const m = selesaiLokal(); ids.forEach((id) => { delete m[id]; }); simpan('ycs_misi', m); syncMisi(); toast(`Batas ${PER_HARI} misi per hari tercapai. Sisanya bisa dikerjakan besok.`); }
   // Cadangan bila info server belum ada: hitung giliran dari nomor hari WIB (sama dengan server).
   function infoHadiah() {
     const b = monApi && monApi.bekal;
-    if (b && b.hadiahHari) return { mode: b.mode, hariIni: b.hadiahHari, besok: b.besok, reset: b.reset, sudah: b.sudahDapat };
-    if (hadiahMisi && hadiahMisi.reset && hadiahMisi.reset > now()) return { ...hadiahMisi, sudah: false };
+    if (b && b.hadiahHari) return { mode: b.mode, hariIni: b.hadiahHari, besok: b.besok, reset: b.reset };
+    if (hadiahMisi && hadiahMisi.reset && hadiahMisi.reset > now()) return { ...hadiahMisi };
     const n = Math.floor((now() + 7 * 3600e3) / 86400e3);
-    return { mode: 'gilir', hariIni: [GILIR[n % 3]], besok: [GILIR[(n + 1) % 3]], reset: (n + 1) * 86400e3 - 7 * 3600e3, sudah: false };
+    return { mode: 'gilir', hariIni: [GILIR[n % 3]], besok: [GILIR[(n + 1) % 3]], reset: (n + 1) * 86400e3 - 7 * 3600e3 };
   }
   const namaPot = (arr) => (arr || []).map((j) => (window.YCSPotion ? window.YCSPotion.DATA[j].nama : j)).join(' + ');
+  const escM = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let halMisi = 0;
+  function barisMisi(x, ok, baru, kunci) {
+    const sub = x.subTampil();
+    const aksi = ok ? '<span class="g-misi__stempel"><svg aria-hidden="true"><use href="#i-check"/></svg>Selesai</span>'
+      : kunci ? '<span class="g-misi__kunci">Besok</span>'
+        : x.href ? `<a class="btn btn--primary btn--sm g-misi__btn" href="${escM(x.href)}" data-misi="${escM(x.id)}"${x.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>Kerjakan<svg aria-hidden="true"><use href="#i-chevron"/></svg></a>`
+          : `<button class="btn btn--primary btn--sm g-misi__btn" type="button" data-misi="${escM(x.id)}">Kerjakan<svg aria-hidden="true"><use href="#i-chevron"/></svg></button>`;
+    return `<li class="${ok ? 'is-ok' : ''}${kunci ? ' is-kunci' : ''}${baru === x.id ? ' is-baru' : ''}"><span class="ico ${ok ? 'ico--dana' : 'ico--info'}" aria-hidden="true"><svg><use href="#${x.ikon}"/></svg></span><span class="menu-list__txt"><strong>${escM(x.judul)}</strong><small>${escM(sub)}</small></span>${aksi}</li>`;
+  }
   function syncMisi(baru) {
-    const m = selesaiMisi();
+    // misi bawaan yang terpenuhi otomatis (mis. sudah gabung festival) dicatat selesai, tetap dalam batas harian
     let ubah = false;
-    MISI.forEach((x) => { if (x.cek && x.cek() && !m[x.id]) { m[x.id] = now(); ubah = true; } });
-    if (ubah) simpan('ycs_misi', m);
-    const n = MISI.filter((x) => m[x.id]).length, target = Math.max(1, Math.min(PER_PETI, MISI.length)), dalam = Math.min(n, target);
-    const H = infoHadiah(), beres = H.sudah || dalam >= target, P = window.YCSPotion;
-    $('#g-misi-n').textContent = `${n}/${MISI.length} hari ini`;
-    $('#g-misi-meter').setAttribute('aria-valuemax', String(target));
-    $('#g-misi-meter').setAttribute('aria-valuenow', String(dalam));
-    $('#g-misi-fill').style.width = (dalam / target * 100) + '%';
+    MISI.forEach((x) => { const st = statusMisi(); if (x.cek && x.cek() && !st.m[x.id] && !st.penuh) { const m = selesaiLokal(); m[x.id] = now(); simpan('ycs_misi', m); ubah = true; } });
+    const st = statusMisi(), m = st.m;
+    const belum = MISI.filter((x) => !m[x.id]), sudah = MISI.filter((x) => m[x.id]);
+    const menuju = st.total % PER_PETI;
+    const H = infoHadiah(), P = window.YCSPotion;
+    $('#g-misi-n').textContent = `Hari ini ${st.hariIni}/${PER_HARI}`;
+    $('#g-misi-meter').setAttribute('aria-valuemax', String(PER_PETI));
+    $('#g-misi-meter').setAttribute('aria-valuenow', String(menuju));
+    $('#g-misi-fill').style.width = (menuju / PER_PETI * 100) + '%';
     if (P && H.hariIni && H.hariIni.length) $('#g-peti-ikon').innerHTML = P.ikon(H.hariIni[H.hariIni.length - 1]);
     const jam = Math.max(0, Math.ceil((H.reset - now()) / 3600e3));
-    $('#g-peti-judul').textContent = beres ? `Hadiah hari ini (${namaPot(H.hariIni)}) masuk tas! 🎉` : `${dalam}/${target} misi → hadiah hari ini: ${namaPot(H.hariIni)}`;
-    $('#g-peti-sub').textContent = (H.mode === 'gilir' ? `Hadiah bergilir tiap hari. Besok: ${namaPot(H.besok)}. ` : H.mode === 'semua' ? 'Hadiah: 1 Racun + 1 Gempa + 1 Petir. ' : 'Hadiah tetap dari panitia. ')
-      + `Misi reset 00.00 WIB${jam ? ` (±${jam} jam lagi)` : ''}.`;
+    $('#g-peti-judul').textContent = `${menuju}/${PER_PETI} misi → 1 potion ${namaPot(H.hariIni)}`;
+    $('#g-peti-sub').textContent = (st.penuh ? `Kuota ${PER_HARI} misi hari ini sudah habis. Lanjut besok${jam ? ` (±${jam} jam lagi)` : ''}. ` : `Maks ${PER_HARI} misi per hari; sisanya lanjut besok. `)
+      + (H.mode === 'gilir' ? `Jenis potion bergilir tiap hari (besok: ${namaPot(H.besok)}).` : H.mode === 'semua' ? 'Hadiah: 1 Racun + 1 Gempa + 1 Petir.' : 'Hadiah tetap dari panitia.');
     const gl = $('#g-gilir');
     gl.hidden = H.mode !== 'gilir' || !P;
     if (!gl.hidden) {
@@ -430,20 +460,27 @@
       gl.innerHTML = [0, 1, 2].map((d) => { const j = GILIR[(n0 + d) % 3]; return `<li class="${d ? '' : 'is-hari-ini'}">${P.ikon(j)}<strong>${P.DATA[j].nama}</strong><small>${d === 0 ? 'Hari ini' : d === 1 ? 'Besok' : 'Lusa'}</small></li>`; }).join('');
     }
     if (ubah || baru) monApi && monApi.syncBekal && monApi.syncBekal();
-    $('#g-misi').innerHTML = MISI.map((x) => {
-      const ok = !!m[x.id], sub = x.subTampil();
-      const aksi = ok ? '<span class="g-misi__stempel"><svg aria-hidden="true"><use href="#i-check"/></svg>Selesai</span>'
-        : x.href ? `<a class="btn btn--primary btn--sm g-misi__btn" href="${x.href}" data-misi="${x.id}"${x.href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>Kerjakan<svg aria-hidden="true"><use href="#i-chevron"/></svg></a>`
-          : `<button class="btn btn--primary btn--sm g-misi__btn" type="button" data-misi="${x.id}">Kerjakan<svg aria-hidden="true"><use href="#i-chevron"/></svg></button>`;
-      const e = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      return `<li class="${ok ? 'is-ok' : ''}${baru === x.id ? ' is-baru' : ''}"><span class="ico ${ok ? 'ico--dana' : 'ico--info'}" aria-hidden="true"><svg><use href="#${x.ikon}"/></svg></span><span class="menu-list__txt"><strong>${e(x.judul)}</strong><small>${e(sub)}</small></span>${aksi}</li>`;
-    }).join('');
-    if (baru) { S.aman(); if (dalam < target) toast(`Misi selesai! ${target - dalam} misi lagi untuk dapat ${namaPot(H.hariIni)}.`); }
+    // Misi tersedia: TAMPIL misi per halaman, tombol "Ganti misi" memuat misi lain yang belum dikerjakan.
+    const hal = Math.max(1, Math.ceil(belum.length / TAMPIL));
+    if (halMisi >= hal) halMisi = 0;
+    const tampil = belum.slice(halMisi * TAMPIL, halMisi * TAMPIL + TAMPIL);
+    $('#g-misi-sisa').textContent = belum.length ? `${belum.length} misi` : '';
+    $('#g-misi-ganti').hidden = belum.length <= TAMPIL;
+    $('#g-misi-kuota').hidden = !st.penuh || !belum.length;
+    $('#g-misi').innerHTML = tampil.map((x) => barisMisi(x, false, baru, st.penuh)).join('')
+      || `<li class="g-misi__kosong"><span class="menu-list__txt"><strong>Semua misi selesai! 🎉</strong><small>Tunggu misi baru dari panitia.</small></span></li>`;
+    $('#g-misi-selesai-wrap').hidden = !sudah.length;
+    $('#g-misi-selesai-n').textContent = sudah.length;
+    $('#g-misi-selesai').innerHTML = sudah.slice().sort((p, q) => (m[q.id] || 0) - (m[p.id] || 0)).map((x) => barisMisi(x, true, baru, false)).join('');
+    if (baru && !st.penuh) { S.aman(); toast(menuju ? `Misi selesai! ${PER_PETI - menuju} misi lagi untuk 1 potion.` : 'Misi selesai! 5 misi = 1 potion masuk tas 🎉'); }
+    else if (baru) { S.aman(); toast(`Misi selesai! Kuota ${PER_HARI} misi hari ini habis, lanjut besok.`); }
     tulisBekal(monApi && monApi.bekal);
   }
+  $('#g-misi-ganti').addEventListener('click', () => { halMisi++; S.klik && S.klik(); syncMisi(); });
   $('#g-misi').addEventListener('click', (e) => {
     const b = e.target.closest('[data-misi]'); if (!b) return;
     const id = b.dataset.misi, x = MISI.find((q) => q.id === id) || {};
+    if (statusMisi().penuh) { e.preventDefault(); toast(`Sudah ${PER_HARI} misi hari ini. Lanjutkan besok ya!`); return; }
     if (x.jenis === 'link') setTimeout(() => tandaiMisi(id), 400);
     if (x.jenis === 'latihan') latihan.buka();
     if (x.jenis === 'ingat') { if (target) $('#g-ingat').click(); else toast('Jadwal bos belum diumumkan. Coba lagi nanti.'); }
@@ -466,7 +503,7 @@
     const el = document.createElement('div');
     el.className = 'pot-klaim'; el.style.setProperty('--c', d.warna);
     const percik = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2, r = 70 + (i % 3) * 22; return `<i class="pot-klaim__percik" style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;animation-delay:${0.25 + (i % 4) * 0.05}s"></i>`; }).join('');
-    el.innerHTML = `<div class="pot-klaim__latar"></div><div class="pot-klaim__isi"><div class="pot-klaim__botol"><span class="pot-klaim__sinar"></span><span class="pot-klaim__cincin"></span><span class="pot-klaim__cincin"></span>${percik}${P.ikon(jenis)}</div><p class="pot-klaim__teks">+${baru - lama} Potion ${d.nama}!<small>Hadiah misi hari ini masuk tas pejuang</small></p></div>`;
+    el.innerHTML = `<div class="pot-klaim__latar"></div><div class="pot-klaim__isi"><div class="pot-klaim__botol"><span class="pot-klaim__sinar"></span><span class="pot-klaim__cincin"></span><span class="pot-klaim__cincin"></span>${percik}${P.ikon(jenis)}</div><p class="pot-klaim__teks">+${baru - lama} Potion ${d.nama}!<small>Hadiah 5 misi masuk tas pejuang</small></p></div>`;
     document.body.appendChild(el);
     S.aman();
     const li = slot(); if (li) li.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -496,12 +533,12 @@
       return `<li data-jenis="${j}" class="${n ? '' : 'is-kosong'}">${P.ikon(j)}<b>x${n}</b><strong>${d.nama}</strong><small>= ${d.tap} tap</small></li>`; }).join('');
     const idt = baca('ycs_identitas');
     $('#g-tas-info').textContent = !(idt && (idt.email || idt.wa)) && !uji ? 'Gabung Festival Satu Kata dulu supaya potion bisa diklaim ke karaktermu.'
-      : b && b.sisa && Object.values(b.sisa).some(Boolean) ? 'Potion siap dipakai saat Raja Batu muncul. Ketuk botolnya di sisi kiri arena.' : 'Belum punya potion. Selesaikan misi hari ini di bawah untuk dapat potion.';
+      : b && b.sisa && Object.values(b.sisa).some(Boolean) ? 'Potion siap dipakai saat Raja Batu muncul. Ketuk botolnya di sisi kiri arena.' : 'Belum punya potion. Selesaikan 5 misi di bawah untuk dapat 1 potion.';
   }
   function sorotMisi() { const el = $('#misi'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('is-sorot'); void el.offsetWidth; el.classList.add('is-sorot'); } }
   syncMisi();
   tulisBekal(null);
-  setInterval(() => { if (!document.hidden) { syncMisi(); tampilKode(); } }, 60000); // lewat 00.00 WIB → misi kosong lagi
+  setInterval(() => { if (!document.hidden) { syncMisi(); tampilKode(); } }, 60000); // lewat 00.00 WIB → kuota harian baru
 
   /* ---------- papan hadiah (nominal Top dari pengaturan admin monster_hadiah_top) ---------- */
   function tulisPapan() {

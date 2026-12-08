@@ -481,27 +481,42 @@ test('top kontributor dapat hadiah otomatis saat event selesai; peringkat & hadi
   assert.equal(mi.misi.length, 2); assert.equal(m.misiPublik().misi[0].judul, 'Follow IG YCS');
 });
 
-test('misi harian: reset 00.00 WIB, hadiah bergilir Racun → Petir → Gempa, potion menambah tenaga di server', () => {
-  const {m, jam} = siapkanMonster('5000,9000');
+test('misi pejuang: selesai tersimpan, maks 5 per hari, tiap 5 misi = 1 potion bergilir (MRKT-120)', () => {
+  const {m, jam, app} = siapkanMonster('5000,9000');
+  const adm = app.post({aksi: 'admin-login', sandi: app.sheets.Admin.rows[1][1]}).token;
   const GILIR = ['racun', 'petir', 'gempa'], hariKe = (t) => Math.floor((t + 7 * 3600e3) / 86400e3);
   const tok = m.masuk({perangkat: 'dev-potion-aaaaaaaaa', email: 'cici@mail.com'}, '1.1.1.9').token;
-  const LIMA = ['gabung', 'wa', 'latihan', 'ingat', 'bagi'];
-  // misi belum lengkap → belum ada potion; id misi asing diabaikan
-  let r = m.klaimMisi({token: tok, misi: ['gabung', 'wa', 'palsu', 'latihan']});
-  assert.equal(r.bekal.misi, 3); assert.equal(r.hadiah, null); assert.deepEqual(r.bekal.sisa, {racun: 0, gempa: 0, petir: 0});
+  // 12 misi: 5 bawaan + 7 link
+  const ekstra = Array.from({length: 7}, (_, i) => ({judul: 'Follow akun ' + i, jenis: 'link', link: 'https://instagram.com/akun' + i}));
+  const daftar = m.admin({token: adm, aksi: 'misi-atur', misi: [...m.misiPublik().misi, ...ekstra]}).misi;
+  assert.equal(daftar.length, 12);
+  const ID = daftar.map((x) => x.id);
+  // belum 5 → belum ada potion; id misi asing diabaikan
+  let r = m.klaimMisi({token: tok, misi: [ID[0], ID[1], 'palsu', ID[2]]});
+  assert.equal(r.bekal.totalSelesai, 3); assert.equal(r.bekal.hariIni, 3); assert.equal(r.hadiah, null); assert.deepEqual(r.bekal.sisa, {racun: 0, gempa: 0, petir: 0});
   const hariIni = GILIR[hariKe(jam.now) % 3];
   assert.deepEqual(r.bekal.hadiahHari, [hariIni]); assert.deepEqual(r.bekal.besok, [GILIR[(hariKe(jam.now) + 1) % 3]]);
-  r = m.klaimMisi({token: tok, misi: LIMA});
-  assert.deepEqual(r.hadiah, [hariIni]); assert.equal(r.bekal.sisa[hariIni], 1); assert.equal(r.bekal.sudahDapat, true);
-  assert.equal(Object.values(r.bekal.sisa).reduce((a, b) => a + b), 1, 'mode gilir = 1 potion per hari');
-  assert.equal(m.klaimMisi({token: tok, misi: LIMA}).hadiah, null, 'hadiah sekali per hari');
-  // besok: misi kosong lagi, hadiah jenis berikutnya; potion kemarin tetap ada
+  // 4 misi lagi dikirim, hanya 2 yang diterima (batas 5 per hari); 5 selesai = 1 potion
+  r = m.klaimMisi({token: tok, misi: ID.slice(0, 7)});
+  assert.equal(r.baru, 2); assert.deepEqual(r.ditolak, ID.slice(5, 7)); assert.equal(r.batas, 'batas_harian');
+  assert.deepEqual(r.hadiah, [hariIni]); assert.equal(r.bekal.sisa[hariIni], 1); assert.equal(r.bekal.sisaHariIni, 0);
+  assert.equal(r.bekal.menujuPotion, 0);
+  assert.equal(m.klaimMisi({token: tok, misi: ID}).baru, 0, 'tidak bisa lebih dari 5 misi per hari');
+  // besok: misi yang sudah selesai tetap selesai, kuota 5 lagi, potion kemarin tetap ada
   jam.now += 86400e3;
   r = m.klaimMisi({token: tok, misi: []});
-  assert.equal(r.bekal.misi, 0); assert.equal(r.bekal.sudahDapat, false); assert.equal(r.bekal.sisa[hariIni], 1);
+  assert.equal(r.bekal.totalSelesai, 5); assert.equal(r.bekal.hariIni, 0); assert.equal(r.bekal.sisaHariIni, 5); assert.equal(r.bekal.sisa[hariIni], 1);
+  assert.deepEqual(r.bekal.selesai, ID.slice(0, 5));
   const besok = GILIR[hariKe(jam.now) % 3];
-  r = m.klaimMisi({token: tok, misi: LIMA});
-  assert.deepEqual(r.hadiah, [besok]); assert.notEqual(besok, hariIni); assert.equal(r.bekal.sisa[besok], 1);
+  r = m.klaimMisi({token: tok, misi: ID.slice(0, 8)}); // 5 lama diabaikan, 3 baru diterima
+  assert.equal(r.baru, 3); assert.equal(r.hadiah, null); assert.equal(r.bekal.menujuPotion, 3);
+  r = m.klaimMisi({token: tok, misi: ID.slice(8, 10)});
+  assert.deepEqual(r.hadiah, [besok]); assert.notEqual(besok, hariIni); assert.equal(r.bekal.sisa[besok], 1); assert.equal(r.bekal.totalSelesai, 10);
+  assert.equal(r.bekal.misi, 10); assert.equal(r.bekal.totalMisi, 12);
+  // misi diatur ulang dengan judul + link sama (mis. impor Excel tanpa id) → id sama, progres tetap
+  const adm2 = app.post({aksi: 'admin-login', sandi: app.sheets.Admin.rows[1][1]}).token; // sesi admin kemarin sudah habis
+  const ulang = m.admin({token: adm2, aksi: 'misi-atur', misi: ekstra}).misi;
+  assert.deepEqual(ulang.map((x) => x.id), daftar.slice(5).map((x) => x.id));
   // pakai potion di event (event manual 20 menit → mulai ulang event untuk hari berikutnya)
   const id = m.lihat().id;
   if (id) {
@@ -675,4 +690,26 @@ test('live bersamaan di beberapa platform (MRKT-110): satu event monster, tanpa 
 test('keramaian besar (MRKT-110): interval kirim tap memanjang & burst menampung satu batch penuh', () => {
   const {intervalUntuk} = require('../assets/js/monster-aturan.js');
   assert.deepEqual([100, 500, 2000, 5000, 15000, 40000].map((n) => intervalUntuk(1000, n)), [1000, 2000, 3000, 5000, 8000, 10000]);
+});
+
+test('misi pejuang: maks 50 misi, data lama (misi harian) dipindah tanpa potion ganda (MRKT-120)', () => {
+  const {m, jam, app} = siapkanMonster('5000,9000');
+  const adm = app.post({aksi: 'admin-login', sandi: app.sheets.Admin.rows[1][1]}).token;
+  const banyak = Array.from({length: 51}, (_, i) => ({judul: 'Misi ' + i, jenis: 'link', link: 'https://ycs.id/' + i}));
+  assert.equal(m.admin({token: adm, aksi: 'misi-atur', misi: banyak}).error, 'terlalu_banyak');
+  assert.equal(m.admin({token: adm, aksi: 'misi-atur', misi: banyak.slice(0, 50)}).misi.length, 50);
+  // duplikat persis (judul + link sama) dilewati
+  assert.equal(m.admin({token: adm, aksi: 'misi-atur', misi: [banyak[0], banyak[0], banyak[1]]}).misi.length, 2);
+  m.admin({token: adm, aksi: 'misi-atur', misi: []});
+  // pemain lama: hari ini sudah 5 misi & sudah dapat hadiah (aturan lama)
+  const tok = m.masuk({perangkat: 'dev-lama-aaaaaaaaaa', email: 'ani@mail.com'}, '1.1.1.6').token;
+  const LIMA = ['gabung', 'wa', 'latihan', 'ingat', 'bagi'];
+  let r = m.klaimMisi({token: tok, misi: []});
+  const k = Object.keys(m.state.bekal).find((x) => m.state.bekal[x].hari);
+  const b = m.state.bekal[k], hari = b.hari;
+  delete b.selesai; delete b.harian; delete b.petiMisi;
+  b.misi = Object.fromEntries(LIMA.map((id) => [id, jam.now])); b.dapat = {racun: 1}; b.hariDapat = {[hari]: ['racun']};
+  r = m.klaimMisi({token: tok, misi: LIMA});
+  assert.equal(r.bekal.totalSelesai, 5); assert.equal(r.hadiah, null, 'hadiah lama tidak diberikan lagi'); assert.equal(r.bekal.sisa.racun, 1);
+  assert.equal(r.bekal.sisaHariIni, 0);
 });

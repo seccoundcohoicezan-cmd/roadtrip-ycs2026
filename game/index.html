@@ -50,6 +50,7 @@
     <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6Z"/><path d="m8.8 12 2.3 2.3 4.4-4.6"/></g></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
     <symbol id="i-shrink" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+    <symbol id="i-ulang" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></g></symbol>
     <symbol id="i-run" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="2"/><path d="m8 21 3-6 3 2v5M6 11l3-3 4 1 3 4 3 1M11 15l1-5"/></g></symbol>
   </svg>
 
@@ -135,7 +136,7 @@
 
       <!-- Misi + tas pejuang (equipment) -->
       <section class="g-kartu g-tas" id="misi" aria-labelledby="g-misi-judul">
-        <div class="g-kartu__head"><h2 class="t-h2" id="g-misi-judul"><span class="g-kartu__ikon" aria-hidden="true"><svg><use href="#i-trophy"/></svg></span>Misi harian</h2><span class="g-pil g-pil--soft"><svg aria-hidden="true"><use href="#i-calendar"/></svg><span id="g-misi-n">0/0</span></span></div>
+        <div class="g-kartu__head"><h2 class="t-h2" id="g-misi-judul"><span class="g-kartu__ikon" aria-hidden="true"><svg><use href="#i-trophy"/></svg></span>Misi pejuang</h2><span class="g-pil g-pil--soft"><svg aria-hidden="true"><use href="#i-calendar"/></svg><span id="g-misi-n">0/0</span></span></div>
         <div class="g-tas__bekal" aria-labelledby="g-tas-judul">
           <p class="g-tas__judul" id="g-tas-judul">Tas pejuangmu</p>
           <div class="g-tas__nyawa" id="g-tas-nyawa" aria-label="Nyawa karakter"></div>
@@ -144,11 +145,14 @@
         </div>
         <div class="g-tas__peti">
           <span class="g-tas__peti-ikon" id="g-peti-ikon" aria-hidden="true">🎁</span>
-          <div><strong id="g-peti-judul">Selesaikan 5 misi hari ini → dapat potion</strong><small id="g-peti-sub">Misi reset tiap hari 00.00 WIB.</small>
-            <div class="meter g-misi-meter" role="progressbar" aria-label="Misi hari ini" aria-valuemin="0" aria-valuemax="5" id="g-misi-meter"><div class="meter__fill" id="g-misi-fill"></div></div></div>
+          <div><strong id="g-peti-judul">0/5 misi → 1 potion</strong><small id="g-peti-sub">Maks 5 misi per hari; sisanya lanjut besok.</small>
+            <div class="meter g-misi-meter" role="progressbar" aria-label="Progres menuju 1 potion" aria-valuemin="0" aria-valuemax="5" id="g-misi-meter"><div class="meter__fill" id="g-misi-fill"></div></div></div>
         </div>
         <ol class="g-gilir" id="g-gilir" hidden aria-label="Hadiah misi bergilir"></ol>
+        <div class="g-misi-kepala"><p><strong>Misi tersedia</strong> <span id="g-misi-sisa"></span></p><button class="btn btn--light btn--sm g-misi-ganti" type="button" id="g-misi-ganti" hidden><svg aria-hidden="true"><use href="#i-ulang"/></svg>Ganti misi</button></div>
+        <p class="g-misi-kuota" id="g-misi-kuota" role="status" hidden>Kuota 5 misi hari ini sudah habis. Misi lain bisa dikerjakan besok (reset 00.00 WIB).</p>
         <ul class="g-misi" id="g-misi"></ul>
+        <details class="g-misi-selesai" id="g-misi-selesai-wrap" hidden><summary>Misi selesai (<span id="g-misi-selesai-n">0</span>)</summary><ul class="g-misi" id="g-misi-selesai"></ul></details>
         <p class="t-xs g-catatan">Potion dipakai saat Raja Batu muncul: ketuk botolnya di sisi kiri arena. Coba gratis di mode latihan.</p>
       </section>
 
@@ -243,7 +247,7 @@
     </ol>
     <div class="g-cara__top" id="g-cara-top" tabindex="-1">
       <h3><svg aria-hidden="true"><use href="#i-trophy"/></svg>Cara jadi Top Kontributor</h3>
-      <p>Kumpulkan <b>hit</b> terbanyak selama event: tap Raja Batu atau warga, pakai potion dari Misi harian, dan tetap hidup (tekan HINDAR saat jurus). Top kontributor langsung dapat uang tunai, tanpa undian. <b>Syaratnya: Raja Batu harus kalah.</b> Kalau monster menang atau kabur, hadiah Top tidak diberikan.</p>
+      <p>Kumpulkan <b>hit</b> terbanyak selama event: tap Raja Batu atau warga, pakai potion dari Misi pejuang (5 misi = 1 potion), dan tetap hidup (tekan HINDAR saat jurus). Top kontributor langsung dapat uang tunai, tanpa undian. <b>Syaratnya: Raja Batu harus kalah.</b> Kalau monster menang atau kabur, hadiah Top tidak diberikan.</p>
     </div>
     <div class="g-cara__aksi">
       <button class="btn btn--cta btn--block" type="button" data-cara-ke="latihan"><svg aria-hidden="true"><use href="#i-sword"/></svg>Coba latihan dulu</button>
