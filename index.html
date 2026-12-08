@@ -2130,14 +2130,14 @@
             </div>
             <figure class="juara__hp" aria-hidden="true">
               <img src="assets/img/hadiah/hp-260.webp" srcset="assets/img/hadiah/hp-260.webp 260w, assets/img/hadiah/hp.webp 364w" sizes="clamp(7rem, 30vw, 11rem)" width="364" height="443" alt="" loading="lazy" decoding="async">
-              <span class="juara__hp-pita"><small>hingga</small>8 HP</span>
+              <span class="juara__hp-pita"><small>hingga</small><span class="juara__hp-jml"><span data-jml-hp>8</span> HP</span></span>
             </figure>
             <span class="juara__gelombang" aria-hidden="true"></span>
           </div>
           <div class="juara__ringkas">
             <div class="juara__cincin is-kosong" role="img" id="juara-cincin" aria-label="0 dari 8 HP sudah dibawa pulang" style="--p: 0">
               <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" class="juara__cincin-dasar"/><circle cx="32" cy="32" r="28" class="juara__cincin-isi" pathLength="100"/></svg>
-              <p><b id="juara-n">0</b><span>/8</span></p>
+              <p><b id="juara-n">0</b><span>/<span data-jml-hp>8</span></span></p>
             </div>
             <div class="juara__ringkas-isi">
               <strong id="juara-status">8 HP masih menunggu pemiliknya</strong>
@@ -4324,16 +4324,25 @@
           const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
           return `<li class="juara__item${hp ? ' is-hp' : ''}"><span class="juara__ava" aria-hidden="true">${esc((p.nama || '?')[0].toUpperCase())}</span><span class="juara__isi"><strong>${esc(p.nama)}</strong><small>${esc(p.provinsi || 'Indonesia')}</small></span>${p.hadiah ? `<span class="juara__hadiah">${hp ? '📱 ' : ''}${esc(p.hadiah)}</span>` : ''}</li>`;
         }).join('');
-        const nHp = list.filter((p) => HP.test(p.hadiah)).length;
-        const n = Math.min(8, nHp);
-        $('#juara-n').textContent = n;
-        $('#juara-cincin').style.setProperty('--p', String(Math.round(n / 8 * 100)));
-        $('#juara-cincin').classList.toggle('is-kosong', !n);
-        $('#juara-status').textContent = n >= 8 ? 'Semua HP sudah dibawa pulang!' : `${8 - n} HP ${n ? 'lagi' : 'masih'} menunggu pemiliknya`;
-        $('#juara-cincin').setAttribute('aria-label', `${n} dari 8 HP sudah dibawa pulang`);
+        nHpJuara = list.filter((p) => HP.test(p.hadiah)).length;
+        tulisJuaraHp();
         $('#juara-sub').textContent = list.length ? (nHp ? `${nf.format(nHp)} pejuang udah dapat HP. Giliranmu di live berikutnya!` : `${nf.format(list.length)} pemenang spin. Giliranmu di live berikutnya!`) : 'Lawan Raja Batu sebelum live, dapat kode undian, lalu diundi saat live.';
       } catch (e) { /* biarkan tampilan kosong */ }
     }
+    // Jumlah HP hadiah diatur admin (Pengaturan → Hadiah HP); 8 bila konfigurasi belum termuat.
+    let jmlHp = 8, nHpJuara = 0;
+    function tulisJuaraHp() {
+      if (cfg && Number.isFinite(cfg.hadiahHp)) jmlHp = cfg.hadiahHp; // cfg dari /api/config (diperbarui berkala)
+      const tot = jmlHp, n = Math.min(tot, nHpJuara);
+      $$('[data-jml-hp]').forEach((el) => { el.textContent = nf.format(tot); });
+      $('#juara-n').textContent = n;
+      $('#juara-cincin').style.setProperty('--p', String(tot ? Math.round(n / tot * 100) : 0));
+      $('#juara-cincin').classList.toggle('is-kosong', !n);
+      $('#juara-status').textContent = !tot ? 'Hadiah HP segera diumumkan' : n >= tot ? 'Semua HP sudah dibawa pulang!' : `${nf.format(tot - n)} HP ${n ? 'lagi' : 'masih'} menunggu pemiliknya`;
+      $('#juara-cincin').setAttribute('aria-label', `${n} dari ${tot} HP sudah dibawa pulang`);
+    }
+    cfgAwal.then(() => tulisJuaraHp());
+    tulisJuaraHp();
     muatJuara();
     setInterval(() => { if (!document.hidden) muatJuara(); }, 60000);
     $('#juara-panduan').addEventListener('click', (e) => {

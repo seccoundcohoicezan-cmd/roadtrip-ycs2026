@@ -307,3 +307,17 @@ test('Dana Kaget: kode bisa ditentukan panitia, kecuali format tiket wildcard (8
   warga(1, 'w1@mail.com');
   assert.ok(klaim('w1@mail.com', 'livebali2', 1).ok, 'peserta bisa klaim dengan kode buatan panitia (huruf kecil pun)');
 });
+
+test('jumlah HP hadiah: default 8, diatur admin, nilai tidak valid ditolak (MRKT-120)', () => {
+  const app = muat({now: Date.parse('2026-11-10T09:00:00+07:00')});
+  app.get('siapkan');
+  const {token} = app.post({aksi: 'admin-login', sandi: app.sheets.Admin.rows[1][1]});
+  assert.equal(app.get('config').hadiahHp, 8);
+  assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {hadiah_hp_jumlah: '5'}}).ok, true);
+  assert.equal(app.get('config').hadiahHp, 5);
+  assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {hadiah_hp_jumlah: 'lima'}}).error, 'nilai_tidak_valid');
+  assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {hadiah_hp_jumlah: '-3'}}).error, 'nilai_tidak_valid');
+  assert.equal(app.get('config').hadiahHp, 5);
+  assert.equal(app.post({aksi: 'admin-simpan-pengaturan', token, nilai: {hadiah_hp_jumlah: '0'}}).ok, true);
+  assert.equal(app.get('config').hadiahHp, 0);
+});
