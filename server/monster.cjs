@@ -436,13 +436,15 @@ function buatMonster(app, opsi = {}) {
     return nomor;
   }
 
-  /* ---------- Equipment dari Misi Pejuang (misi harian) ---------- */
-  // Misi direset tiap hari (00.00 WIB). Menyelesaikan semua misi hari itu (maks MISI_PER_PETI) = hadiah potion hari itu:
-  // mode "gilir" (bawaan) bergantian tiap hari Racun → Petir → Gempa; "racun"/"petir"/"gempa" = tetap; "semua" = 1 tiap jenis.
-  // Mode diatur admin (monster_hadiah_misi). Potion = tap instan (dikali poin level), dicatat & dibatasi di server.
+  /* ---------- Equipment dari Misi Pejuang ---------- */
+  // MRKT-120: daftar misi (maks MAKS_MISI) diatur admin. Misi yang sudah selesai tersimpan per akun (tidak direset)
+  // dan pindah ke "Misi selesai". Tiap akun maks MISI_PER_HARI misi per hari (00.00 WIB); sisanya lanjut besok.
+  // Setiap MISI_PER_PETI misi selesai = 1 hadiah potion: mode "gilir" (bawaan) jenisnya bergantian tiap hari
+  // Racun → Petir → Gempa; "racun"/"petir"/"gempa" = tetap; "semua" = 1 tiap jenis (monster_hadiah_misi).
+  // Potion = tap instan (dikali poin level), dicatat & dibatasi di server.
   const POTION = {racun: 50, gempa: 150, petir: 200};
   const GILIR = ['racun', 'petir', 'gempa'];
-  const MISI_PER_PETI = 5;
+  const MISI_PER_PETI = 5, MISI_PER_HARI = 5, MAKS_MISI = 50;
   const WIB = 7 * 3600e3, HARI = 86400e3;
   const noHari = (t) => Math.floor((t + WIB) / HARI);
   const tglHari = (t) => new Date(t + WIB).toISOString().slice(0, 10);
@@ -462,17 +464,26 @@ function buatMonster(app, opsi = {}) {
       b.dapat = {}; Object.keys(POTION).forEach((j) => { b.dapat[j] = lama; });
       b.hariDapat = lama ? {[hari]: Object.keys(POTION)} : {}; b.hari = hari; b.misi = b.misi || {}; b.pakai = b.pakai || {}; b.rid = b.rid || [];
     }
-    if (b.hari !== hari) { b.hari = hari; b.misi = {}; } // reset harian
+    if (!b.selesai) { // data sebelum MRKT-120 (misi harian direset): misi hari ini jadi awal daftar selesai
+      b.selesai = b.hari === hari ? {...(b.misi || {})} : {};
+      const n = Object.keys(b.selesai).length;
+      b.harian = n ? {[hari]: n} : {};
+      b.petiMisi = Math.max(Math.floor(n / MISI_PER_PETI), b.hariDapat[hari] ? 1 : 0); // potion yang sudah diberikan tidak diberikan lagi
+    }
+    if (b.hari !== hari) { b.hari = hari; b.misi = {}; }
     return b;
   }
+  const jmlSelesai = (b) => Object.keys(b.selesai).length;
+  const hariIniDari = (b) => b.harian[b.hari] || 0;
   function bekalPublik(kunci) {
     if (!kunci) return null;
     const b = bekalDari(kunci), t = now();
-    const ids = misiPublik().misi.map((x) => x.id), selesai = ids.filter((id) => b.misi[id]), target = Math.max(1, Math.min(MISI_PER_PETI, ids.length));
+    const ids = misiPublik().misi.map((x) => x.id), selesai = ids.filter((id) => b.selesai[id]);
     const sisa = {}; let peti = 0;
     Object.keys(POTION).forEach((j) => { sisa[j] = Math.max(0, (b.dapat[j] || 0) - (b.pakai[j] || 0)); peti += b.dapat[j] || 0; });
-    const c = cfg();
-    return {misi: selesai.length, totalMisi: ids.length, perPeti: target, peti, sisa, tap: POTION, hpMaks: hpMaksDari(mUntuk(c, jadwal(c, t))), selesai,
+    const c = cfg(), total = jmlSelesai(b), hariIni = hariIniDari(b);
+    return {misi: selesai.length, totalMisi: ids.length, perPeti: MISI_PER_PETI, peti, sisa, tap: POTION, hpMaks: hpMaksDari(mUntuk(c, jadwal(c, t))), selesai,
+      totalSelesai: total, menujuPotion: total % MISI_PER_PETI, hariIni, batasHarian: MISI_PER_HARI, sisaHariIni: Math.max(0, MISI_PER_HARI - hariIni),
       hari: b.hari, hadiahHari: hadiahHari(t), sudahDapat: !!b.hariDapat[b.hari], mode: modeHadiah(), besok: hadiahHari(t + HARI), reset: (noHari(t) + 1) * HARI - WIB};
   }
   function klaimMisi(p) {
@@ -480,21 +491,29 @@ function buatMonster(app, opsi = {}) {
     if (!pid) return {ok: false, error: 'sesi_habis'};
     const kunci = kunciPemain(pid);
     if (!kunci) return {ok: false, error: 'sesi_habis'};
-    const daftarId = misiPublik().misi.map((x) => x.id), ids = new Set(daftarId), daftar = Array.isArray(p.misi) ? p.misi.slice(0, 20) : [];
+    const ids = new Set(misiPublik().misi.map((x) => x.id)), daftar = Array.isArray(p.misi) ? p.misi.slice(0, MAKS_MISI) : [];
     const b = bekalDari(kunci); let baru = 0, hadiah = null;
-    daftar.forEach((id) => { if (typeof id === 'string' && ids.has(id) && !b.misi[id]) { b.misi[id] = now(); baru++; } });
-    const target = Math.max(1, Math.min(MISI_PER_PETI, daftarId.length));
-    if (daftarId.filter((id) => b.misi[id]).length >= target && !b.hariDapat[b.hari]) {
-      hadiah = hadiahHari(now());
-      hadiah.forEach((j) => { b.dapat[j] = (b.dapat[j] || 0) + 1; });
-      b.hariDapat[b.hari] = hadiah;
-      const hari = Object.keys(b.hariDapat).sort(); while (hari.length > 14) delete b.hariDapat[hari.shift()];
+    const ditolak = [];
+    daftar.forEach((id) => {
+      if (typeof id !== 'string' || !ids.has(id) || b.selesai[id]) return;
+      if (hariIniDari(b) >= MISI_PER_HARI) { ditolak.push(id); return; } // batas harian: lanjut besok
+      b.selesai[id] = now(); b.harian[b.hari] = hariIniDari(b) + 1; baru++;
+    });
+    const hari = Object.keys(b.harian).sort(); while (hari.length > 14) delete b.harian[hari.shift()];
+    // Tiap MISI_PER_PETI misi selesai = 1 hadiah (jenis mengikuti hari saat kelipatannya tercapai).
+    while (Math.floor(jmlSelesai(b) / MISI_PER_PETI) > b.petiMisi) {
+      const h = hadiahHari(now());
+      h.forEach((j) => { b.dapat[j] = (b.dapat[j] || 0) + 1; });
+      hadiah = (hadiah || []).concat(h);
+      b.petiMisi++;
+      b.hariDapat[b.hari] = (b.hariDapat[b.hari] || []).concat(h);
     }
+    const hd = Object.keys(b.hariDapat).sort(); while (hd.length > 14) delete b.hariDapat[hd.shift()];
     if (baru || hadiah) ubah();
-    return {ok: true, baru, hadiah, bekal: bekalPublik(kunci)};
+    return {ok: true, baru, ditolak, batas: ditolak.length ? 'batas_harian' : null, hadiah, bekal: bekalPublik(kunci)};
   }
   // Info publik hadiah misi (lobi tanpa login): mode, hadiah hari ini & besok, waktu reset.
-  const hadiahMisiPublik = () => { const t = now(); return {mode: modeHadiah(), hariIni: hadiahHari(t), besok: hadiahHari(t + HARI), reset: (noHari(t) + 1) * HARI - WIB, perPeti: MISI_PER_PETI}; };
+  const hadiahMisiPublik = () => { const t = now(); return {mode: modeHadiah(), hariIni: hadiahHari(t), besok: hadiahHari(t + HARI), reset: (noHari(t) + 1) * HARI - WIB, perPeti: MISI_PER_PETI, perHari: MISI_PER_HARI}; };
   function pakaiPotion(p) {
     const pid = cekToken(p.token);
     if (!pid) return {ok: false, error: 'sesi_habis'};
@@ -844,7 +863,7 @@ function buatMonster(app, opsi = {}) {
   const misiLobi = () => ({...misiPublik(), hadiah: hadiahMisiPublik()});
   function aturMisi(p) {
     const daftar = Array.isArray(p.misi) ? p.misi : [];
-    if (daftar.length > 12) return {ok: false, error: 'validation'};
+    if (daftar.length > MAKS_MISI) return {ok: false, error: 'terlalu_banyak', maks: MAKS_MISI};
     const bersih = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
     const baru = [];
     for (const x of daftar) {
@@ -853,7 +872,9 @@ function buatMonster(app, opsi = {}) {
       const jenis = JENIS_MISI.includes(x.jenis) ? x.jenis : 'link';
       const link = bersih(x.link, 300);
       if (jenis === 'link' && !/^(https:\/\/|\/)/.test(link)) return {ok: false, error: 'link_tidak_valid', misi: judul};
-      const id = typeof x.id === 'string' && /^[\w-]{2,24}$/.test(x.id) ? x.id : 'm' + crypto.randomBytes(4).toString('hex');
+      // id tetap dari judul + link (impor Excel ulang tidak menghapus progres pemain); id lama dipertahankan.
+      let id = typeof x.id === 'string' && /^[\w-]{2,24}$/.test(x.id) ? x.id : 'm' + crypto.createHash('sha1').update(judul.toLowerCase() + '|' + link).digest('hex').slice(0, 10);
+      if (baru.some((y) => y.id === id)) { if (!x.id) continue; id = 'm' + crypto.randomBytes(5).toString('hex'); } // duplikat persis dilewati
       baru.push({id, jenis, judul, sub: bersih(x.sub, 90), link: jenis === 'link' || jenis === 'gabung' ? link : ''});
     }
     st.misi = baru.length ? baru : null;

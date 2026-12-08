@@ -95,7 +95,7 @@ const PENGATURAN = [
   ['hadiah_hp_jumlah', '8', 'Jumlah HP hadiah undian yang ditampilkan di beranda & /game/ (papan hadiah, "hingga N HP", cincin N HP dibawa pulang). 0-999.'],
   ['hadiah_hp_dibawa', '', 'Jumlah HP yang sudah dibawa pulang (cincin "N/total" di beranda). Kosong = dihitung otomatis dari pemenang undian HP.'],
   ['monster_hadiah_top', '100000,50000,50000', 'Hadiah otomatis Top kontributor tiap event (Rp, urut peringkat 1,2,3,…; dipisah koma; kosong = tanpa hadiah).'],
-  ['monster_hadiah_misi', 'gilir', 'Hadiah menyelesaikan 5 Misi Pejuang (misi reset tiap hari 00.00 WIB): gilir = bergantian tiap hari Racun → Petir → Gempa; racun / petir / gempa = selalu potion itu; semua = 1 Racun + 1 Gempa + 1 Petir.'],
+  ['monster_hadiah_misi', 'gilir', 'Hadiah tiap 5 Misi Pejuang selesai (pemain maks 5 misi per hari; misi selesai tidak diulang): gilir = bergantian tiap hari Racun → Petir → Gempa; racun / petir / gempa = selalu potion itu; semua = 1 Racun + 1 Gempa + 1 Petir.'],
   ['monster_hadiah_top_syarat', 'menang', 'Tetap: hadiah Top kontributor hanya bila bos tumbang (monster menang / kabur = tidak ada hadiah).'],
   ['monster_klaim_wa', '6287848775292', 'Nomor WhatsApp panitia untuk klaim hadiah undian (format 62…). Pemenang menekan tombol Klaim di /game/ → wa.me/nomor ini. Batas klaim 2×24 jam setelah diundi.'],
   ['monster_wujud', 'raja_batu', 'raja_batu = ilustrasi Raja Batu dari panitia; lucu = monster kartun gambar kode (lebih ramah anak).']

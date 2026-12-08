@@ -595,7 +595,7 @@
               <div class="set-grid">
                 <div class="field"><label for="m-monster_hadiah_top">Nominal hadiah per peringkat (Rp)</label><input class="input" id="m-monster_hadiah_top" data-key="monster_hadiah_top" inputmode="numeric" placeholder="100000,50000,50000"><p class="field__hint">Urut Top 1, Top 2, Top 3, … dipisah koma (maks 5). Kosongkan untuk mematikan.</p></div>
                 <div class="field"><p class="field__hint"><strong>Syarat:</strong> hadiah Top hanya diberikan bila Raja Batu tumbang. Monster menang atau kabur = tidak ada hadiah Top.</p></div>
-                <div class="field"><label for="m-monster_hadiah_misi">Hadiah Misi Pejuang harian</label><select class="select" id="m-monster_hadiah_misi" data-key="monster_hadiah_misi"><option value="gilir">Bergilir tiap hari: Racun → Petir → Gempa</option><option value="racun">Tetap: Racun (50 tap)</option><option value="petir">Tetap: Petir (200 tap)</option><option value="gempa">Tetap: Gempa (150 tap)</option><option value="semua">Semua: 1 Racun + 1 Gempa + 1 Petir</option></select><p class="field__hint">Misi direset tiap hari 00.00 WIB. Hadiah diberikan sekali per hari setelah 5 misi selesai.</p></div>
+                <div class="field"><label for="m-monster_hadiah_misi">Hadiah tiap 5 Misi Pejuang</label><select class="select" id="m-monster_hadiah_misi" data-key="monster_hadiah_misi"><option value="gilir">Bergilir tiap hari: Racun → Petir → Gempa</option><option value="racun">Tetap: Racun (50 tap)</option><option value="petir">Tetap: Petir (200 tap)</option><option value="gempa">Tetap: Gempa (150 tap)</option><option value="semua">Semua: 1 Racun + 1 Gempa + 1 Petir</option></select><p class="field__hint">Setiap 5 misi selesai = 1 hadiah (pemain maks 5 misi per hari, jadi maks 1 hadiah per hari). Mode bergilir memakai jenis potion hari saat misi ke-5 selesai.</p></div>
               </div>
             </section>
             <section class="set-card" aria-labelledby="g-mon-klaim">
@@ -629,8 +629,10 @@
             <p class="field__hint" id="curang-info"></p>
           </section>
           <section class="set-card" aria-labelledby="g-mon-misi">
-            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-gear"/></svg></span><div><h2 id="g-mon-misi">Misi pejuang</h2><p>Daftar misi di lobi game (/game/). Jenis bawaan dicek otomatis; jenis "Link" selesai saat pemain membuka link-nya.</p></div></header>
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-gear"/></svg></span><div><h2 id="g-mon-misi">Misi pejuang</h2><p>Daftar misi di lobi game (/game/), maks <b>50 misi</b>. Pemain mengerjakan maks <b>5 misi per hari</b> (sisanya lanjut besok); misi yang selesai pindah ke "Misi selesai". <b>Setiap 5 misi selesai = 1 potion.</b> Jenis bawaan (latihan, pengingat, gabung, tantang) dicek otomatis; jenis "Buka link" (follow, komen, like, subscribe, …) selesai saat pemain membuka link-nya.</p></div></header>
             <div class="table-wrap"><table class="hadiah-tabel misi-tabel"><thead><tr><th>Judul</th><th>Keterangan</th><th>Jenis</th><th>Link</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="misi-body"></tbody></table></div>
+            <div class="mon-adm-aksi"><button class="btn btn--soft btn--sm" type="button" id="misi-template" title="Unduh file Excel berisi misi saat ini (atau contoh) + petunjuk pengisian">Unduh template Excel</button><label class="btn btn--soft btn--sm" for="misi-file" title="Impor daftar misi dari Excel (.xlsx) atau CSV">Impor dari Excel<input type="file" id="misi-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden"></label><span id="misi-jumlah" class="muted small"></span></div>
+            <div class="alert" id="misi-impor-status" role="status" hidden style="white-space:pre-line"></div>
             <div class="mon-adm-aksi"><button class="btn btn--soft btn--sm" type="button" id="misi-tambah">+ Tambah misi</button><button class="btn btn--ghost btn--sm" type="button" id="misi-bawaan">Kembalikan bawaan</button><button class="btn btn--cta btn--sm" type="button" id="misi-simpan">Simpan misi</button></div>
             <p class="field__hint" id="misi-status"></p>
           </section>
@@ -889,6 +891,7 @@
   <script src="/assets/js/halaman.js"></script>
   <script src="/assets/js/monster-aturan.js"></script>
   <script src="/assets/js/jadwal-excel.js?v=110b"></script>
+  <script src="/assets/js/misi-excel.js?v=120"></script>
   <script>
   (() => {
     'use strict';
@@ -1756,14 +1759,14 @@
     $('#dt-lagi').addEventListener('click', () => { dtBatas += 300; renderDataTersimpan(); });
     $('#dt-rapikan').addEventListener('click', async (e) => {
       if (!dtData || !confirm(`Hapus ${dtData.duplikat} baris ganda? Satu baris per ${dtData.jenis === 'kode' ? 'email' : 'orang'} tetap disimpan.`)) return;
-      sibuk(e.currentTarget, true); const d = await monAdmin({aksi: 'data-rapikan', jenis: dtJenis()}); sibuk(e.currentTarget, false);
+      const tombol = e.currentTarget; sibuk(tombol, true); const d = await monAdmin({aksi: 'data-rapikan', jenis: dtJenis()}); sibuk(tombol, false);
       if (!d.ok) { $('#dt-status').textContent = pesan(d); return; }
       dtData = d; renderDataTersimpan(); $('#dt-status').textContent = `${nf.format(d.dihapus)} baris ganda dihapus.`;
     });
     $('#dt-kosongkan').addEventListener('click', async (e) => {
       const label = dtJenis() === 'kode' ? 'kode wildcard' : 'finalis';
       if (!dtData || !confirm(`Semua ${nf.format(dtData.total)} data ${label} akan DIHAPUS. Lanjutkan?`)) return;
-      sibuk(e.currentTarget, true); const d = await monAdmin({aksi: 'data-kosongkan', jenis: dtJenis()}); sibuk(e.currentTarget, false);
+      const tombol = e.currentTarget; sibuk(tombol, true); const d = await monAdmin({aksi: 'data-kosongkan', jenis: dtJenis()}); sibuk(tombol, false);
       if (!d.ok) { $('#dt-status').textContent = pesan(d); return; }
       dtData = d; renderDataTersimpan(); $('#dt-status').textContent = `${nf.format(d.dihapus)} baris dihapus.`;
     });
@@ -1778,6 +1781,7 @@
         <td><select class="select" data-f="jenis" aria-label="Jenis">${JENIS_MISI.map(([v, l]) => `<option value="${v}"${v === m.jenis ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
         <td><input class="input" data-f="link" maxlength="300" value="${esc(m.link || '')}" placeholder="${m.jenis === 'link' ? 'https://…' : '—'}"${m.jenis === 'link' || m.jenis === 'gabung' ? '' : ' disabled'} aria-label="Link"></td>
         <td><button class="icon-btn" type="button" data-naik="${i}" aria-label="Naikkan">↑</button><button class="icon-btn" type="button" data-hapus-misi="${i}" aria-label="Hapus misi">✕</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted small">Belum ada misi.</td></tr>';
+      const jm = $('#misi-jumlah'); if (jm) jm.textContent = `${misiEdit.length}/${window.YCS_MISI_EXCEL ? window.YCS_MISI_EXCEL.MAKS : 50} misi`;
     }
     $('#misi-body').addEventListener('input', (e) => { const tr = e.target.closest('tr[data-i]'); if (!tr || !e.target.dataset.f) return; misiEdit[+tr.dataset.i][e.target.dataset.f] = e.target.value; if (e.target.dataset.f === 'jenis') renderMisi(); $('#misi-status').textContent = 'Ada perubahan yang belum disimpan.'; });
     $('#misi-body').addEventListener('change', (e) => { if (e.target.dataset.f === 'jenis') { const tr = e.target.closest('tr[data-i]'); misiEdit[+tr.dataset.i].jenis = e.target.value; renderMisi(); } });
@@ -1786,11 +1790,40 @@
       if (h) { misiEdit.splice(+h.dataset.hapusMisi, 1); renderMisi(); $('#misi-status').textContent = 'Ada perubahan yang belum disimpan.'; }
       if (n && +n.dataset.naik > 0) { const i = +n.dataset.naik; [misiEdit[i - 1], misiEdit[i]] = [misiEdit[i], misiEdit[i - 1]]; renderMisi(); $('#misi-status').textContent = 'Ada perubahan yang belum disimpan.'; }
     });
-    $('#misi-tambah').addEventListener('click', () => { misiEdit.push({judul: '', sub: '', jenis: 'link', link: ''}); renderMisi(); });
+    $('#misi-tambah').addEventListener('click', () => { if (misiEdit.length >= MAKS_MISI) { $('#misi-status').textContent = `Maks. ${MAKS_MISI} misi.`; return; } misiEdit.push({judul: '', sub: '', jenis: 'link', link: ''}); renderMisi(); });
+    /* ---------- Misi pejuang: Excel (MRKT-120) ---------- */
+    const MX = window.YCS_MISI_EXCEL, MAKS_MISI = MX ? MX.MAKS : 50;
+    function statusImporMisi(teks, err) { const el = $('#misi-impor-status'); el.hidden = !teks; el.className = 'alert ' + (err ? 'alert--warn' : 'alert--ok'); el.textContent = teks || ''; }
+    $('#misi-template').addEventListener('click', () => {
+      const xlsx = MX.templateXlsx(misiEdit.filter((m) => m.judul));
+      const url = URL.createObjectURL(new Blob([xlsx], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      const a = Object.assign(document.createElement('a'), {href: url, download: 'template-misi-pejuang-ycs2026.xlsx'});
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    $('#misi-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      statusImporMisi('');
+      if (file.size > 3.5e6) { statusImporMisi('File terlalu besar (maks. 3,5 MB).', true); return; }
+      let rows;
+      try { rows = /\.csv$/i.test(file.name) ? parseCsv(await file.text()) : await window.YCS_JADWAL_EXCEL.bacaXlsx(await file.arrayBuffer()); }
+      catch (err) { statusImporMisi('File tidak terbaca. Simpan sebagai Excel Workbook (.xlsx) atau CSV, lalu coba lagi. File .xls lama tidak didukung.', true); return; }
+      const {misi, salah} = MX.misiDariTabel(rows);
+      if (!misi.length) { statusImporMisi('Tidak ada misi yang bisa diimpor.\n' + salah.slice(0, 8).map((x) => (x.no ? `Baris ${x.no}${x.judul ? ` ("${x.judul}")` : ''}: ` : '') + x.alasan).join('\n'), true); return; }
+      if (!confirm(`Ganti daftar misi dengan ${misi.length} misi dari file? Perubahan baru berlaku setelah Simpan misi.`)) return;
+      // Misi yang sama (judul + link) memakai id lama agar progres pemain tidak hilang.
+      const kunci = (m) => String(m.judul || '').trim().toLowerCase() + '|' + String(m.link || '').trim();
+      const lama = new Map(misiEdit.filter((m) => m.id).map((m) => [kunci(m), m.id]));
+      misiEdit = misi.map((m) => (lama.has(kunci(m)) ? {...m, id: lama.get(kunci(m))} : m));
+      renderMisi();
+      $('#misi-status').textContent = 'Ada perubahan yang belum disimpan. Klik Simpan misi.';
+      statusImporMisi(`${misi.length} misi dimuat dari file. Periksa tabel, lalu klik Simpan misi.` + (salah.length ? `\n${salah.length} baris dilewati:\n` + salah.slice(0, 8).map((x) => (x.no ? `Baris ${x.no}${x.judul ? ` ("${x.judul}")` : ''}: ` : '') + x.alasan).join('\n') : ''), !!salah.length);
+    });
     $('#misi-bawaan').addEventListener('click', async () => { if (!confirm('Kembalikan daftar misi bawaan?')) return; const d = await monAdmin({aksi: 'misi-atur', misi: []}); if (d.ok) { misiEdit = d.misi.map((x) => ({...x})); renderMisi(); $('#misi-status').textContent = 'Misi bawaan dipulihkan.'; } });
     $('#misi-simpan').addEventListener('click', async (e) => {
-      sibuk(e.currentTarget, true); const d = await monAdmin({aksi: 'misi-atur', misi: misiEdit}); sibuk(e.currentTarget, false);
-      if (!d.ok) { $('#misi-status').textContent = d.error === 'link_tidak_valid' ? `Link misi "${d.misi}" harus diawali https:// atau /.` : pesan(d); return; }
+      const tombol = e.currentTarget; sibuk(tombol, true); const d = await monAdmin({aksi: 'misi-atur', misi: misiEdit}); sibuk(tombol, false);
+      if (!d.ok) { $('#misi-status').textContent = d.error === 'link_tidak_valid' ? `Link misi "${d.misi}" harus diawali https:// atau /.` : d.error === 'terlalu_banyak' ? `Terlalu banyak misi (maks. ${d.maks}).` : pesan(d); return; }
       misiEdit = d.misi.map((x) => ({...x})); renderMisi(); $('#misi-status').textContent = 'Tersimpan. Tampil di lobi game dalam ±30 detik.';
     });
     async function muatTop(event) {
