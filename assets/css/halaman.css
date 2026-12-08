@@ -115,3 +115,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* MRKT-120: logo Universitas STEKOM (penyelenggara) di footer */
+.stekom-penyelenggara { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; color: inherit; text-decoration: none; }
+.stekom-penyelenggara span { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.stekom-penyelenggara img { display: block; width: 160px; height: auto; padding: 8px 12px; box-sizing: content-box; border-radius: 12px; background: #fff; }
+.p-footer .stekom-penyelenggara { color: color-mix(in srgb, var(--white) 85%, transparent); }
