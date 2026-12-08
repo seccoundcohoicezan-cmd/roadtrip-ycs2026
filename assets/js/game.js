@@ -285,6 +285,7 @@
         cfg ? Promise.resolve(cfg) : fetch('/api/config').then((r) => r.json()),
       ]);
       stMon = m; cfg = c;
+      if (c && Number.isFinite(c.hadiahHp)) ['#g-papan-hp', '#g-papan-hp2'].forEach((s) => { const el = document.querySelector(s); if (el) el.textContent = c.hadiahHp.toLocaleString('id-ID'); });
       akhiriEvent(m);
       tulisPapan();
       tampilKode();
