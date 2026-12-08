@@ -222,11 +222,17 @@
   }
   const atlas = Array.from({ length: TINGKAT }, (_, i) => buatAtlas(SPR_W >> i, Math.round(SPR_T / (1 << i))));
   const cacheSprite = new Map();
+  // MRKT-120: membuat sprite baru (gambar vektor + rasterisasi ke atlas) mahal. Saat plaza baru dimuat, ratusan
+  // kombinasi ciri dibutuhkan sekaligus sehingga satu frame bisa membeku ±1 dtk di HP. Kini tiap frame hanya boleh
+  // membuat beberapa sel sprite; warga yang spritenya belum siap muncul di frame berikutnya (perlahan, tanpa lag).
+  const jatah = { sisa: Infinity, batas: Infinity };
+  const spriteSiap = (c, langkah) => cacheSprite.get(kunciCiri(c) + '|' + langkah) || null;
   // Entri sprite = [sel tingkat 0..3]; tingkat kecil dibuat saat pertama dibutuhkan dari tingkat di atasnya (halus).
   function sprite(c, langkah) {
     const k = kunciCiri(c) + '|' + langkah;
     let s = cacheSprite.get(k);
     if (s) return s;
+    jatah.sisa -= 2;
     const sel = atlas[0]();
     const x = sel.cv.getContext('2d');
     x.save(); x.beginPath(); x.rect(sel.x, sel.y, sel.w, sel.h); x.clip();
@@ -240,16 +246,18 @@
   function selTingkat(s, i) {
     if (s[i]) return s[i];
     const atas = selTingkat(s, i - 1), sel = atlas[i]();
+    jatah.sisa -= 1;
     const x = sel.cv.getContext('2d');
     x.imageSmoothingQuality = 'high';
     x.drawImage(atas.cv, atas.x, atas.y, atas.w, atas.h, sel.x, sel.y, sel.w, sel.h);
     return (s[i] = sel);
   }
   // Gambar sprite ke kotak (dx, dy, dw, dh) dari tingkat terkecil yang masih ≥ tinggi badan di layar (pxH, px perangkat).
+  const tingkatUntuk = (pxH) => { let i = 0; while (i < TINGKAT - 1 && (SPR_H >> (i + 1)) >= pxH) i++; return i; };
+  // Sprite + tingkat ukurannya sudah ada (tidak perlu membuat apa pun) atau jatah frame ini masih cukup.
+  const bisaGambar = (c, langkah, pxH) => { const s = spriteSiap(c, langkah); return (s && s[tingkatUntuk(pxH)]) || (jatah.sisa > 0 && performance.now() < jatah.batas); };
   function gambarSprite(ctx, s, pxH, dx, dy, dw, dh) {
-    let i = 0;
-    while (i < TINGKAT - 1 && (SPR_H >> (i + 1)) >= pxH) i++;
-    const sel = selTingkat(s, i);
+    const sel = selTingkat(s, tingkatUntuk(pxH));
     ctx.drawImage(sel.cv, sel.x, sel.y, sel.w, sel.h, dx, dy, dw, dh);
   }
   const cacheAvatar = new Map();
@@ -269,6 +277,7 @@
     const hematPerangkat = document.documentElement.classList.contains('hemat');
     let anggaran = hematPerangkat ? 350 : 700, ukurMs = 0, ukurN = 0, ukurT = 0, urutPrio = null, urutKunci = '';
     const ANGGARAN_MIN = 150, ANGGARAN_MAKS = 2500;
+    const SPRITE_PER_FRAME = hematPerangkat ? 6 : 10; // satuan: sel atlas baru (sprite penuh = 2, tingkat kecil = 1)
     const pentingW = (w) => w === wargaSaya || w.tetap || w.sasaran || w.kenaT || w.hp != null || w.mati || balon.some((b) => b.w === w);
     function pilihTampil() {
       if (warga.length <= anggaran) { warga.forEach((w) => { w.tampil = true; }); return warga; }
@@ -284,22 +293,41 @@
       out.forEach((w) => { w.tampil = true; });
       return out;
     }
-    const lapis = { cv: null, kunci: '', t: 0 };
+    // MRKT-120: lapisan warga diam (ratusan–ribuan warga di luar anggaran) dulu digambar sekaligus dalam satu frame.
+    // Kini dibangun bertahap (±120 warga per frame) di kanvas kerja; setelah lengkap ditukar dan dipudarkan masuk.
+    const lapis = { cv: null, kerja: null, antri: null, i: 0, kunci: '', t: 0, tTukar: 0 };
+    const LAPIS_PER_FRAME = 120;
     function gambarLapisDiam(b) {
       const kunci = urutKunci + '|' + anggaran + '|' + W + '|' + H + '|' + dpr;
       const kini = performance.now();
-      if (lapis.kunci !== kunci && kini - lapis.t > 1500) {
-        lapis.kunci = kunci; lapis.t = kini; lapis.baru = true;
-        if (!lapis.cv) lapis.cv = document.createElement('canvas');
-        lapis.cv.width = Math.round(W * dpr); lapis.cv.height = Math.round(H * dpr);
-        const x = lapis.cv.getContext('2d');
-        const diam = warga.filter((w) => w.tampil === false && !w.mati).sort((p, q) => p.y - q.y);
-        for (const w of diam) {
-          const py = area.y0 + w.y * (area.y1 - area.y0), h = b * skalaY(py), k = h / SPR_H;
+      if (!lapis.antri && lapis.kunci !== kunci && kini - lapis.t > 1500) {
+        lapis.kunci = kunci; lapis.t = kini;
+        if (!lapis.kerja) lapis.kerja = document.createElement('canvas');
+        lapis.kerja.width = Math.round(W * dpr); lapis.kerja.height = Math.round(H * dpr);
+        lapis.antri = warga.filter((w) => w.tampil === false && !w.mati).sort((p, q) => p.y - q.y);
+        lapis.i = 0; lapis.b = b;
+      }
+      if (lapis.antri) {
+        const x = lapis.kerja.getContext('2d'), bb = lapis.b;
+        let n = 0;
+        const batasLapis = performance.now() + 5; // maks ±5 ms per frame untuk lapisan ini
+        while (lapis.i < lapis.antri.length && n < LAPIS_PER_FRAME && (n % 8 || performance.now() < batasLapis)) {
+          const w = lapis.antri[lapis.i];
+          const py = area.y0 + w.y * (area.y1 - area.y0), h = bb * skalaY(py), k = h / SPR_H;
+          if (!bisaGambar(w.c, 0, h * dpr)) break; // jatah sprite frame ini habis: lanjut di frame berikutnya
           gambarSprite(x, sprite(w.c, 0), h * dpr, (w.x * W - SPR_W * k / 2) * dpr, (py - (SPR_H + SPR_ATAS) * k) * dpr, SPR_W * k * dpr, SPR_T * k * dpr);
+          lapis.i++; n++;
+        }
+        lapis.baru = true;
+        if (lapis.i >= lapis.antri.length) { // lengkap: tukar kanvas kerja ↔ tampil
+          const lama = lapis.cv; lapis.cv = lapis.kerja; lapis.kerja = lama; lapis.antri = null; lapis.tTukar = kini;
         }
       }
-      if (lapis.cv) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(lapis.cv, 0, 0); ctx.restore(); }
+      if (lapis.cv) {
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = gerakMinim ? 1 : Math.min(1, (kini - lapis.tTukar) / 600);
+        ctx.drawImage(lapis.cv, 0, 0); ctx.restore();
+      }
     }
     function setelAnggaran(ms) {
       ukurMs += ms; ukurN++;
@@ -489,6 +517,7 @@
       if (lantaiHook) { ctx.save(); try { lantaiHook(ctx, t); } catch (e) { lantaiHook = null; } ctx.restore(); }
       const b = tinggiDasar();
       const t0Kerumunan = performance.now();
+      jatah.sisa = SPRITE_PER_FRAME; jatah.batas = t0Kerumunan + 8;
       const tampil = pilihTampil();
       if (tampil !== warga) { for (const w of warga) if (!w.tampil) w.layar = null; gambarLapisDiam(b); }
       const urut = tampil.slice().sort((p, q) => p.y - q.y);
@@ -498,12 +527,17 @@
         const px = w.x * W;
         const langkah = w.jalan ? (Math.floor(w.langkahT) % 2) + 1 : 0;
         const naik = w.jalan ? Math.abs(Math.sin(w.langkahT * Math.PI)) * h * 0.03 : 0;
+        if (!bisaGambar(w.c, langkah, h * dpr)) { w.layar = null; continue; } // muncul di frame berikutnya
         const sp = sprite(w.c, langkah);
         const k = h / SPR_H, sw = SPR_W * k, sh = SPR_T * k;
         if (w.mati) { gambarTumbang(w, sp, px, py, h, sw, sh, k, t); continue; }
+        if (!w.muncul) w.muncul = t;
+        const pudar = gerakMinim ? 1 : Math.min(1, (t - w.muncul) / 450);
         const dekat = panik && zona && Math.abs(px - zona.x) < zona.lebar * 1.4;
         const getar = dekat ? Math.sin(t / 26 + px) * Math.max(1, h * 0.03) : cemas > 0.6 && !gerakMinim ? Math.sin(t / 40 + px) * h * 0.012 * (cemas - 0.6) / 0.4 : 0;
+        if (pudar < 1) ctx.globalAlpha = pudar;
         gambarSprite(ctx, sp, h * dpr, px - sw / 2 + getar, py - (SPR_H + SPR_ATAS) * k - naik, sw, sh);
+        if (pudar < 1) ctx.globalAlpha = 1;
         w.layar = { x: px, y: py - h - naik, kaki: py, h };
         if (cemas > 0 && !panik && h > 12) gambarKhawatir(px + getar, py - h * 0.83 - naik, h * 0.13, t, w);
         if (w.sasaran || w.kenaT || w.hp != null) gambarStatusTempur(w, px, py, h, t);
@@ -519,10 +553,11 @@
         ctx.strokeStyle = '#FFC93C'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(l.x, l.kaki + l.h * 0.02, l.h * 0.32 * k, l.h * 0.09 * k, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      if (lapis.baru) lapis.baru = false; // frame pembuatan lapisan tidak dihitung (agar anggaran tidak turun-naik)
+      if (lapis.baru || jatah.sisa < SPRITE_PER_FRAME) lapis.baru = false; // frame pembuatan lapisan/sprite tidak dihitung (agar anggaran tidak turun-naik)
       else setelAnggaran(performance.now() - t0Kerumunan);
       gambarCahaya(t);
       aturBalon(t);
+      jatah.sisa = Infinity; jatah.batas = Infinity;
       if (opsi.onFrame) opsi.onFrame();
     }
 
