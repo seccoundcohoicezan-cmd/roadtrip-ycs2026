@@ -260,14 +260,16 @@
     .kode-dialog__close { background: var(--surface-soft); color: var(--primary); box-shadow: none; }
     .kode-kotak { position: relative; margin-top: var(--space-2); }
     .kode-dialog__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; font-size: var(--fs-body); text-transform: uppercase; cursor: text; }
-    .kode-kotak__isi { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
+    .kode-kotak__isi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto repeat(4, minmax(0, 1fr)); align-items: center; gap: 6px; }
+    .kode-kotak__isi i { font: 800 var(--fs-h2)/1 var(--font-sans); font-style: normal; color: var(--text-2); }
+    .kode-contoh { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 16px; border-radius: var(--r-lg); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text-2); font-size: var(--fs-sm); line-height: 1.4; }
+    .kode-contoh .ico { flex: none; }
+    .kode-contoh strong { color: var(--heading); letter-spacing: .08em; white-space: nowrap; }
     .kode-kotak__isi span { display: grid; place-items: center; aspect-ratio: 1 / 1.1; min-height: var(--tap); border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); font: 800 var(--fs-h2)/1 var(--font-sans); color: var(--heading); }
     .kode-kotak__isi span.is-aktif { box-shadow: inset 0 0 0 2px var(--blue-500), var(--ring); }
     .kode-kotak:has(.kode-dialog__input[aria-invalid="true"]) .kode-kotak__isi span { box-shadow: inset 0 0 0 1.5px var(--error); }
-    .kode-jenis { list-style: none; margin: 0; padding: 4px 0; border-radius: var(--r-lg); box-shadow: inset 0 0 0 1.5px var(--line); }
-    .kode-jenis a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 16px; color: var(--heading); text-decoration: none; border-radius: var(--r-lg); }
-    .kode-jenis a:focus-visible { outline: none; box-shadow: inset var(--ring); }
-    .kode-jenis .badge { margin-left: auto; }
+    .kode-kotak__isi span { min-width: 0; }
+    @media (max-width: 400px) { .kode-kotak__isi { gap: 4px; } .kode-kotak__isi span { aspect-ratio: auto; height: 3.25rem; font-size: 1.25rem; } }
 
     /* ============ Beranda (m01 · d01) ============ */
     .hero { position: relative; padding-block: var(--space-2) var(--space-7); }
@@ -2708,7 +2710,7 @@
       </div>
     </div>
     <ul class="menu-list">
-      <li><button type="button" class="lainnya__kode" data-kode-open><span class="ico ico--wildcard"><svg aria-hidden="true"><use href="#i-key"/></svg></span><span class="menu-list__txt"><strong>Punya kode?</strong><small>Kode wildcard dari email atau kode Dana Kaget</small></span><svg class="menu-list__go" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></li>
+      <li><button type="button" class="lainnya__kode" data-kode-open><span class="ico ico--wildcard"><svg aria-hidden="true"><use href="#i-key"/></svg></span><span class="menu-list__txt"><strong>Punya kode?</strong><small>Masukkan kode wildcard dari email</small></span><svg class="menu-list__go" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></li>
       <li><a href="#dana"><span class="ico ico--dana"><img src="assets/img/dana/dana-ikon.svg" alt="" width="24" height="24"></span><span class="menu-list__txt"><strong>Dana Kaget</strong><small id="lain-dana-sub">Klaim pakai kode akses</small></span><span class="badge badge--open" id="lain-dana-badge" hidden>Buka</span><svg class="menu-list__go" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
       <li><a href="game/"><span class="ico ico--game"><svg aria-hidden="true"><use href="#i-game"/></svg></span><span class="menu-list__txt"><strong>Game: Lawan Raja Batu</strong><small>Kalahkan bos, dapat kode undian HP</small></span><svg class="menu-list__go" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
       <li><a href="klaim/"><span class="ico ico--wildcard"><svg aria-hidden="true"><use href="#i-ticket"/></svg></span><span class="menu-list__txt"><strong>Tiket Wildcard</strong><small id="lain-wild-sub">Untuk yang belum lolos</small></span><svg class="menu-list__go" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
@@ -2738,21 +2740,18 @@
     <div class="sheet__grab" aria-hidden="true"></div>
     <form id="kode-form" novalidate>
       <div class="sheet__head">
-        <h2 class="t-h1" id="kode-title">Punya kode?</h2>
+        <h2 class="t-h1" id="kode-title">Punya kode wildcard?</h2>
         <button class="icon-btn kode-dialog__close" type="button" data-kode-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
-      <p class="t-body kode-dialog__sub">Ketik kode dari live, WhatsApp, atau email. Kami arahkan ke tempat yang tepat.</p>
-      <label class="visually-hidden" for="kode-input">Kode</label>
+      <p class="t-body kode-dialog__sub">Ketik kode wildcard 8 karakter yang dikirim ke email kamu.</p>
+      <label class="visually-hidden" for="kode-input">Kode wildcard</label>
       <div class="kode-kotak">
-        <input class="kode-dialog__input" id="kode-input" maxlength="40" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="YCS-XXXXX" aria-describedby="kode-error kode-jenis">
+        <input class="kode-dialog__input" id="kode-input" maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="kode-error kode-contoh">
         <div class="kode-kotak__isi" id="kode-kotak" aria-hidden="true"></div>
       </div>
       <p class="field-error" id="kode-error" role="alert"></p>
-      <ul class="kode-jenis" id="kode-jenis">
-        <li data-jenis="dana"><a href="dana-kaget/"><span class="ico ico--dana"><img src="assets/img/dana/dana-ikon.svg" alt="" width="24" height="24"></span><span class="menu-list__txt"><strong>YCS-XXXXX</strong><small>Kode Dana Kaget</small></span><span class="badge badge--open" hidden>Cocok</span></a></li>
-        <li data-jenis="wild"><a href="klaim/"><span class="ico ico--wildcard"><svg aria-hidden="true"><use href="#i-ticket"/></svg></span><span class="menu-list__txt"><strong>8 karakter</strong><small>Tiket wildcard dari email</small></span><span class="badge badge--open" hidden>Cocok</span></a></li>
-      </ul>
-      <button class="btn btn--primary btn--lg btn--block" type="submit"><span id="kode-lanjut">Lanjut</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <p class="kode-contoh" id="kode-contoh"><span class="ico ico--wildcard"><svg aria-hidden="true"><use href="#i-ticket"/></svg></span><span>Format <strong>XXXX-XXXX</strong> (8 huruf/angka dari email). Tanda strip terisi otomatis.</span></p>
+      <button class="btn btn--primary btn--lg btn--block" type="submit"><span id="kode-lanjut">Aktifkan kode wildcard</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
     </form>
   </dialog>
 
@@ -2915,7 +2914,7 @@
     });
 
     /* ---------- Dialog "Punya kode?" ---------- */
-    // Satu kolom untuk dua jenis kode: format YCS-XXXXX → Dana Kaget, 8 huruf/angka → klaim wildcard.
+    // Khusus kode wildcard (MRKT-120): 8 huruf/angka, tampil XXXX-XXXX. Kode Dana Kaget lewat kartu Dana Kaget.
     const kodeDlg = $('#kode-dialog');
     $$('[data-kode-open]').forEach((b) => b.addEventListener('click', () => {
       setMenu(false);
@@ -2924,37 +2923,28 @@
       $('#kode-input').focus();
     }));
     $('[data-kode-close]').addEventListener('click', () => kodeDlg.close());
-    // Tampilan kotak per karakter (m09) dari satu input sungguhan; jenis kode ditandai "Cocok" saat diketik.
+    // Tampilan 4 kotak - 4 kotak dari satu input sungguhan.
     const kodeIn = $('#kode-input'), kodeKotak = $('#kode-kotak');
-    function jenisKode(v) {
-      const m = v.trim().toUpperCase(), b = m.replace(/[^A-Z0-9]/g, '');
-      if (/^YCS-?[A-Z0-9]{0,5}$/.test(m) && m.length >= 3) return 'dana';
-      if (b.length === 8 && !/^YCS/.test(m)) return 'wild';
-      if (b.length > 8) return 'dana'; // kode Dana Kaget buatan panitia (bebas, 3–20 karakter)
-      return '';
-    }
-    function syncKode() {
-      const v = kodeIn.value.toUpperCase();
-      const n = Math.max(9, Math.min(v.length + 1, 12));
-      const aktif = document.activeElement === kodeIn ? Math.min(v.length, n - 1) : -1;
-      kodeKotak.innerHTML = Array.from({ length: n }, (_, i) => `<span class="${i === aktif ? 'is-aktif' : ''}">${v[i] ? v[i].replace(/[<&]/g, '') : ''}</span>`).join('');
-      const j = jenisKode(v);
-      $$('#kode-jenis li').forEach((li) => { li.querySelector('.badge').hidden = li.dataset.jenis !== j; li.classList.toggle('is-cocok', li.dataset.jenis === j); });
-      $('#kode-lanjut').textContent = j === 'dana' ? 'Lanjut ke Dana Kaget' : j === 'wild' ? 'Lanjut ke klaim wildcard' : 'Lanjut';
+    const bersihKode = (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    const fmtKodeWild = (k) => (k.length > 4 ? k.slice(0, 4) + '-' + k.slice(4) : k);
+    function syncKode(ev) {
+      const k = bersihKode(kodeIn.value), f = fmtKodeWild(k);
+      if (kodeIn.value !== f) kodeIn.value = f;
+      if (ev && ev.type === 'input') { kodeIn.removeAttribute('aria-invalid'); $('#kode-error').textContent = ''; }
+      const aktif = document.activeElement === kodeIn ? Math.min(k.length, 7) : -1;
+      const kotak = Array.from({ length: 8 }, (_, i) => `<span class="${i === aktif ? 'is-aktif' : ''}">${k[i] || ''}</span>`);
+      kotak.splice(4, 0, '<i>-</i>');
+      kodeKotak.innerHTML = kotak.join('');
     }
     ['input', 'focus', 'blur'].forEach((ev) => kodeIn.addEventListener(ev, syncKode));
-    kodeDlg.addEventListener('close', () => { kodeIn.value = ''; syncKode(); });
+    kodeDlg.addEventListener('close', () => { kodeIn.value = ''; kodeIn.removeAttribute('aria-invalid'); $('#kode-error').textContent = ''; syncKode(); });
     syncKode();
     kodeDlg.addEventListener('click', (e) => { if (e.target === kodeDlg) kodeDlg.close(); });
     $('#kode-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const mentah = $('#kode-input').value.trim().toUpperCase();
-      const bersih = mentah.replace(/[^A-Z0-9]/g, '');
-      if (bersih.length < 3) { $('#kode-error').textContent = 'Kode terlalu pendek. Periksa lagi kode dari email atau panitia.'; return; }
-      // Tiket wildcard selalu tepat 8 huruf/angka; selain itu = kode Dana Kaget (termasuk kode yang ditentukan panitia).
-      const dana = /^YCS-?[A-Z0-9]{5}$/.test(mentah) || bersih.length !== 8;
-      if (dana) { kodeDlg.close(); bukaDanaDenganKode(mentah); return; }
-      location.href = 'klaim/?kode=' + encodeURIComponent(bersih);
+      const k = bersihKode(kodeIn.value);
+      if (k.length !== 8) { kodeIn.setAttribute('aria-invalid', 'true'); $('#kode-error').textContent = 'Kode wildcard terdiri dari 8 huruf/angka dengan format XXXX-XXXX. Periksa lagi email kamu.'; return; }
+      location.href = 'klaim/?kode=' + encodeURIComponent(k);
     });
 
     /* ---------- Carousel hero (3 titik): geser/scroll-snap, titik bisa diklik, ganti otomatis bila gerak tidak dibatasi ---------- */
