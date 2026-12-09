@@ -158,6 +158,80 @@ function buatApi(data, o = {}) {
     return jawab({ok: true, terdaftar: true, email: g.email, foto: g.foto, entri: {...app().ctx.entriKata_(r)},
       identitas: {nama: String(r[6] || '').replace(/^'/, ''), sekolah: String(r[7] || '').replace(/^'/, ''), provinsi: String(r[3] || ''), email: g.email, wa: /^62\d+$/.test(wa) ? wa : ''}});
   }
+  /* ---------- Masuk dengan kode email (MRKT-120) ---------- */
+  // "Sudah isi festival di HP lain?": dulu cukup mengetik email/WA yang terdaftar → siapa pun bisa memakai identitas
+  // orang lain. Kini pemilik email harus membuktikan aksesnya: kode 6 angka dikirim ke email terdaftar (berlaku 10
+  // menit, maks 5 kali coba). Kode hanya disimpan sebagai hash di memori; berhasil → identitas dipulihkan seperti
+  // Masuk dengan Google.
+  const MASUK = {berlaku: 10 * 60e3, coba: 5, jedaKirim: 60e3, kirimPerJam: 5, ipPerJam: 30};
+  const now = o.now || Date.now;
+  const kodeMasuk = new Map(); // email → {hash, exp, coba}
+  const jejakMasuk = new Map(); // 'e:'+email | 'i:'+ipHash → [waktu kirim]
+  const hashKode = (email, kode) => crypto.createHash('sha256').update('masuk|' + email + '|' + kode).digest('base64url');
+  function bolehKirim(kunci, maks) {
+    const t = now(), arr = (jejakMasuk.get(kunci) || []).filter((x) => t - x < 3600e3);
+    jejakMasuk.set(kunci, arr);
+    return arr.length < maks;
+  }
+  function bersihMasuk() {
+    const t = now();
+    for (const [k, v] of kodeMasuk) if (v.exp < t) kodeMasuk.delete(k);
+    for (const [k, v] of jejakMasuk) if (!v.some((x) => t - x < 3600e3)) jejakMasuk.delete(k);
+  }
+  const jawabWarga = (r, email) => {
+    const wa = String(r[11] || '').replace(/^'/, '');
+    return {ok: true, terdaftar: true, email, entri: {...app().ctx.entriKata_(r)},
+      identitas: {nama: String(r[6] || '').replace(/^'/, ''), sekolah: String(r[7] || '').replace(/^'/, ''), provinsi: String(r[3] || ''), email, wa: /^62\d+$/.test(wa) ? wa : ''}};
+  };
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  function emailKode(email, nama, kode) {
+    const teks = `Halo ${nama || 'Sobat YCS'},\n\nKode masuk Festival Satu Kata YCS 2026 kamu:\n\n    ${kode}\n\nMasukkan kode ini di ycs.topstar.id dalam 10 menit. Jangan berikan kode ini ke siapa pun, termasuk yang mengaku panitia.\n\nBila kamu tidak meminta kode ini, abaikan email ini.\n\nPanitia Youth Character Summit 2026`;
+    const html = `<!doctype html><html><body style="margin:0;background:#eef4ff;font-family:Arial,Helvetica,sans-serif;color:#0B2A6B">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;padding:28px">
+<tr><td style="font-size:14px;color:#3b4a6b">Halo ${esc(nama || 'Sobat YCS')},</td></tr>
+<tr><td style="padding-top:8px;font-size:18px;font-weight:bold">Kode masuk Festival Satu Kata</td></tr>
+<tr><td align="center" style="padding:20px 0"><div style="display:inline-block;padding:14px 22px;border-radius:12px;background:#FFC93C;font-size:32px;font-weight:bold;letter-spacing:8px;color:#0B2A6B">${kode}</div></td></tr>
+<tr><td style="font-size:14px;line-height:1.5;color:#3b4a6b">Masukkan kode ini di <b>ycs.topstar.id</b> dalam 10 menit. Jangan berikan kode ini ke siapa pun, termasuk yang mengaku panitia.</td></tr>
+<tr><td style="padding-top:14px;font-size:12px;color:#7a86a3">Bila kamu tidak meminta kode ini, abaikan email ini.<br>Panitia Youth Character Summit 2026</td></tr>
+</table></td></tr></table></body></html>`;
+    return {ke: email, subjek: `${kode} adalah kode masuk Festival YCS 2026`, teks, html};
+  }
+  async function masukEmail(p, ip) {
+    bersihMasuk();
+    const email = String((p && p.email) || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) return jawab({ok: false, error: 'validation'});
+    if (p.aksi === 'kode') {
+      const r = wargaEmail(email);
+      if (!r) return jawab({ok: true, terdaftar: false});
+      if (!smtp || !smtp.siap()) return jawab({ok: false, error: 'email_mati'}, CACHE.tidak, 503);
+      const lalu = kodeMasuk.get(email);
+      if (lalu && lalu.dibuat && now() - lalu.dibuat < MASUK.jedaKirim) return jawab({ok: false, error: 'tunggu', detik: Math.ceil((MASUK.jedaKirim - (now() - lalu.dibuat)) / 1000)}, CACHE.tidak, 429);
+      const ki = 'i:' + ipHash(ip), ke = 'e:' + email;
+      if (!bolehKirim(ke, MASUK.kirimPerJam) || !bolehKirim(ki, MASUK.ipPerJam)) return jawab({ok: false, error: 'terlalu_banyak'}, CACHE.tidak, 429);
+      const kode = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+      try { await smtp.kirim(emailKode(email, String(r[6] || '').replace(/^'/, '').split(/\s+/)[0], kode)); }
+      catch (e) { return jawab({ok: false, error: 'email_gagal'}, CACHE.tidak, 502); }
+      kodeMasuk.set(email, {hash: hashKode(email, kode), exp: now() + MASUK.berlaku, coba: 0, dibuat: now()});
+      jejakMasuk.get(ke).push(now()); jejakMasuk.get(ki).push(now());
+      return jawab({ok: true, terdaftar: true, terkirim: true, berlaku: MASUK.berlaku / 60e3});
+    }
+    if (p.aksi === 'cek') {
+      const kode = String(p.kode || '').replace(/\D/g, '');
+      const k = kodeMasuk.get(email);
+      if (!k || k.exp < now()) return jawab({ok: false, error: 'kode_kedaluwarsa'}, CACHE.tidak, 410);
+      if (kode.length !== 6 || hashKode(email, kode) !== k.hash) {
+        k.coba++;
+        if (k.coba >= MASUK.coba) { kodeMasuk.delete(email); return jawab({ok: false, error: 'kode_kedaluwarsa'}, CACHE.tidak, 410); }
+        return jawab({ok: false, error: 'kode_salah', sisa: MASUK.coba - k.coba});
+      }
+      kodeMasuk.delete(email);
+      const r = wargaEmail(email);
+      if (!r) return jawab({ok: false, error: 'belum_festival'});
+      return jawab(jawabWarga(r, email));
+    }
+    return jawab({ok: false, error: 'validation'});
+  }
   // Gabung festival lewat Google: email diambil dari token yang sudah diverifikasi, bukan dari isian.
   async function kataKirim(p, ip) {
     if (p && p.google !== undefined && p.aksi === 'kirim') {
@@ -208,6 +282,7 @@ function buatApi(data, o = {}) {
     }},
     'POST kata': {maks: FORMULIR.kata.maks, fn: kataKirim},
     'POST google': {maks: 8192, fn: googleMasuk},
+    'POST masuk': {maks: 1024, fn: masukEmail},
     'GET dana': {fn: () => { const d = baca('dana'); return d.ok === true ? jawab(d, 'public, max-age=0, s-maxage=10, stale-while-revalidate=30') : jawab({ok: false, error: 'connection'}); }},
     'POST dana': {maks: FORMULIR.dana.maks, fn: (p, ip) => formulir('dana', p, ip)},
     'POST klaim': {maks: FORMULIR.klaim.maks, fn: (p, ip) => formulir('klaim', p, ip)},

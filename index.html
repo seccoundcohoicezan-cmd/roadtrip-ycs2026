@@ -1526,6 +1526,19 @@
     .dk-fest__cta::before { right: calc(100% + .625rem); transform: scaleX(-1); }
     .dk-fest__cta::after { left: calc(100% + .625rem); }
     .dk-fest .dk-cek { margin-top: 0; }
+    /* MRKT-120: masuk dari HP lain = verifikasi (Google atau kode email), bukan sekadar mengetik email */
+    .dk-masuk { display: grid; gap: var(--space-2); text-align: left; }
+    .dk-masuk__judul { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: #0B2A6B; text-align: center; }
+    .dk-masuk__google { display: flex; justify-content: center; min-height: 44px; }
+    .dk-masuk__atau { margin: 0; font-size: var(--fs-xs); color: #5a6b91; text-align: center; }
+    .dk-masuk__atau::before, .dk-masuk__atau::after { content: " — "; opacity: .6; }
+    .dk-otp { letter-spacing: .4em; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+    .dk-masuk__aksi { margin: 0; font-size: var(--fs-xs); color: #5a6b91; text-align: center; }
+    .dk-link { padding: 4px; border: 0; background: none; color: #1446D8; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .dk-masuk__catatan { margin: 4px 0 0; font-size: var(--fs-xs); line-height: 1.45; color: #5a6b91; text-align: center; }
+    .dk-masuk__catatan a { color: #1446D8; font-weight: 700; }
+    .dk-fest .dk-cek summary { white-space: nowrap; }
+    @media (max-width: 22rem) { .dk-fest .dk-cek summary { white-space: normal; } }
     .dk-fest .dk-cek summary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-inline: auto; color: #1446D8; font-size: var(--fs-body); font-weight: 800; text-decoration: underline; text-decoration-color: rgb(20 70 216 / .45); text-decoration-thickness: 2px; text-underline-offset: 5px; list-style: none; }
     .dk-fest .dk-cek summary::-webkit-details-marker { display: none; }
     .dk-fest .dk-cek summary svg { width: 1.1rem; height: 1.1rem; transition: transform .2s; }
@@ -2335,11 +2348,23 @@
             <a class="btn btn--primary dk-fest__cta" href="#satu-kata" id="dk-ke-fest">Isi Festival Satu Kata <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <details class="dk-cek" id="dk-cek">
               <summary>Sudah isi festival di HP lain? <svg aria-hidden="true"><use href="#i-arrow"/></svg></summary>
-              <form id="dk-cek-form" novalidate>
-                <label for="dk-kontak" class="t-sm">Email atau nomor WhatsApp yang kamu pakai di festival</label>
-                <div class="dk-cek__row"><input class="input" id="dk-kontak" maxlength="254" autocomplete="email" placeholder="nama@email.com / 0812…"><button class="btn btn--soft" type="submit" id="dk-cek-btn">Cek</button></div>
-                <p class="field__error" id="dk-kontak-error" role="alert"></p>
-              </form>
+              <div class="dk-masuk">
+                <p class="dk-masuk__judul">Masuk lagi dengan akun yang sama, karaktermu langsung kembali.</p>
+                <div class="dk-masuk__google" id="dk-masuk-google" hidden></div>
+                <p class="dk-masuk__atau" id="dk-masuk-atau" hidden>atau pakai kode dari email</p>
+                <form id="dk-cek-form" novalidate>
+                  <label for="dk-kontak" class="t-sm">Email yang kamu pakai di Festival Satu Kata</label>
+                  <div class="dk-cek__row"><input class="input" type="email" id="dk-kontak" maxlength="254" autocomplete="email" inputmode="email" placeholder="nama@email.com"><button class="btn btn--soft" type="submit" id="dk-cek-btn">Kirim kode</button></div>
+                  <p class="field__error" id="dk-kontak-error" role="alert"></p>
+                </form>
+                <form id="dk-otp-form" novalidate hidden>
+                  <label for="dk-otp" class="t-sm">Kode 6 angka dikirim ke <b id="dk-otp-email"></b>. Cek juga folder Spam/Promosi.</label>
+                  <div class="dk-cek__row"><input class="input dk-otp" id="dk-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••"><button class="btn btn--primary" type="submit" id="dk-otp-btn">Masuk</button></div>
+                  <p class="field__error" id="dk-otp-error" role="alert"></p>
+                  <p class="dk-masuk__aksi"><button class="dk-link" type="button" id="dk-otp-ulang">Kirim ulang kode</button> · <button class="dk-link" type="button" id="dk-otp-ganti">Ganti email</button></p>
+                </form>
+                <p class="dk-masuk__catatan">Daftar pakai nomor WhatsApp atau belum pernah ikut? <a href="#satu-kata" id="dk-ke-fest-isi">Isi Festival Satu Kata</a> lengkap (data, kata &amp; karakter).</p>
+              </div>
             </details>
             </div>
           </div>
@@ -3883,8 +3908,8 @@
     const bacaLokal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
     function kontakFestival() {
       try {
-        const c = localStorage.getItem('ycs_dana_kontak');
-        if (c) return c;
+        // MRKT-120: kontak hasil "cek email" lama (tanpa verifikasi) tidak dipakai lagi → harus masuk ulang.
+        localStorage.removeItem('ycs_dana_kontak');
         if (!localStorage.getItem('ycs_fest')) return '';
         const d = JSON.parse(localStorage.getItem('ycs_identitas') || 'null');
         return d ? (d.email || (d.wa ? '0' + String(d.wa).slice(2) : '')) : '';
@@ -4063,19 +4088,83 @@
       if (dkWarga && !$('#dk-siap').hidden) bukaKartu(kode);
       else if (!$('#dk-fest').hidden) toast('Kodemu sudah tersimpan. Isi Festival Satu Kata dulu, ya.');
     }
-    $('#dk-cek-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const v = $('#dk-kontak').value.trim();
-      if (!kontakOk(v)) { $('#dk-kontak-error').textContent = PESAN_KONTAK; $('#dk-kontak').focus(); return; }
+    // MRKT-120: "Sudah isi festival di HP lain?" = masuk ulang terverifikasi. Kode 6 angka dikirim ke email terdaftar
+    // (atau Masuk dengan Google). Berhasil → identitas & karakter festival dipulihkan di HP ini, Dana Kaget terbuka.
+    const MASUK_PESAN = {
+      terlalu_banyak: 'Terlalu banyak permintaan kode. Coba lagi dalam 1 jam.',
+      email_mati: 'Kode email sedang tidak tersedia. Pakai Masuk dengan Google atau isi Festival Satu Kata.',
+      email_gagal: 'Email kode gagal dikirim. Coba lagi sebentar lagi.',
+      kode_kedaluwarsa: 'Kode sudah tidak berlaku. Tekan "Kirim ulang kode".',
+      belum_festival: 'Email ini belum terdaftar di Festival Satu Kata.',
+      connection: 'Koneksi bermasalah. Periksa internetmu lalu coba lagi.',
+      validation: 'Tulis email yang valid, contoh: nama@email.com.',
+    };
+    let masukEmailKe = '';
+    async function mintaKode(email) {
       const btn = $('#dk-cek-btn');
       sibuk(btn, true);
-      const d = await cekWarga(emailOk(v) ? v : hpNorm(v));
+      const d = await kirimJson('/api/masuk', { aksi: 'kode', email });
       sibuk(btn, false);
-      if (!d.ok) { $('#dk-kontak-error').textContent = d.error === 'belum_festival' ? 'Belum ketemu di festival. Pastikan sama persis dengan yang kamu isi di Festival Satu Kata, atau isi festival dulu.' : (DK_PESAN[d.error] || DK_PESAN.connection); return; }
+      if (d.ok && d.terdaftar === false) {
+        $('#dk-kontak-error').innerHTML = 'Email ini belum terdaftar di Festival Satu Kata. <a href="#satu-kata" data-ke-fest>Isi festival dulu</a> (data, kata &amp; karakter).';
+        return false;
+      }
+      if (!d.ok) { $('#dk-kontak-error').textContent = d.error === 'tunggu' ? `Kode baru saja dikirim. Tunggu ${d.detik} detik untuk kirim ulang.` : MASUK_PESAN[d.error] || MASUK_PESAN.connection; return d.error === 'tunggu'; }
+      return true;
+    }
+    function tampilOtp(email) {
+      masukEmailKe = email;
+      $('#dk-otp-email').textContent = email;
+      $('#dk-cek-form').hidden = true;
+      $('#dk-otp-form').hidden = false;
+      $('#dk-otp').value = ''; $('#dk-otp-error').textContent = '';
+      $('#dk-otp').focus();
+    }
+    $('#dk-cek-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = $('#dk-kontak').value.trim().toLowerCase();
+      if (!emailOk(v)) { $('#dk-kontak-error').textContent = waNorm(v) ? 'Masuk dengan kode hanya bisa lewat email (lihat catatan di bawah untuk nomor WhatsApp).' : MASUK_PESAN.validation; $('#dk-kontak').focus(); return; }
       $('#dk-kontak-error').textContent = '';
-      try { localStorage.setItem('ycs_dana_kontak', dkWarga.kontak); } catch (er) {}
-      tampilSiap();
-      bukaKartu();
+      if (await mintaKode(v)) { tampilOtp(v); toast('Kode dikirim ke email kamu.'); }
+    });
+    $('#dk-otp-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const kode = $('#dk-otp').value.replace(/\D/g, '');
+      if (kode.length !== 6) { $('#dk-otp-error').textContent = 'Masukkan 6 angka dari email.'; $('#dk-otp').focus(); return; }
+      const btn = $('#dk-otp-btn');
+      sibuk(btn, true);
+      const d = await kirimJson('/api/masuk', { aksi: 'cek', email: masukEmailKe, kode });
+      sibuk(btn, false);
+      if (!d.ok) { $('#dk-otp-error').textContent = d.error === 'kode_salah' ? `Kode salah. Sisa ${d.sisa} kali coba.` : MASUK_PESAN[d.error] || MASUK_PESAN.connection; $('#dk-otp').select(); return; }
+      $('#dk-cek').open = false;
+      $('#dk-otp-form').hidden = true; $('#dk-cek-form').hidden = false;
+      pulihkanWarga(d, true);
+    });
+    $('#dk-otp').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6) $('#dk-otp-form').requestSubmit(); });
+    $('#dk-otp-ulang').addEventListener('click', async () => { $('#dk-otp-error').textContent = ''; if (await mintaKode(masukEmailKe)) toast('Kode baru dikirim.'); else $('#dk-otp-error').textContent = $('#dk-kontak-error').textContent; });
+    $('#dk-otp-ganti').addEventListener('click', () => { $('#dk-otp-form').hidden = true; $('#dk-cek-form').hidden = false; $('#dk-kontak').focus(); });
+    // Ke formulir festival lengkap (belum terdaftar / daftar pakai WA)
+    $('#dk-cek').addEventListener('click', (e) => {
+      if (!e.target.closest('[data-ke-fest], #dk-ke-fest-isi')) return;
+      e.preventDefault();
+      const v = $('#dk-kontak').value.trim();
+      if (v && kontakOk(v) && !$('#fk-email').value.trim()) $('#fk-email').value = v; // email yang belum terdaftar langsung terisi di formulir
+      $('#dk-cek').open = false;
+      $('#dk-ke-fest').click();
+    });
+    // Tombol Masuk dengan Google di panel ini (skrip Google dimuat saat panel dibuka)
+    $('#dk-cek').addEventListener('toggle', () => {
+      if (!$('#dk-cek').open) return;
+      cfgAwal.then((c) => {
+        const clientId = c && c.google;
+        if (!clientId) return;
+        muatGoogle(clientId).then(() => {
+          const el = $('#dk-masuk-google');
+          if (el.dataset.siap) return;
+          el.dataset.siap = '1'; el.hidden = false; $('#dk-masuk-atau').hidden = false;
+          window.google.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: Math.min(320, el.clientWidth || 300) });
+        }).catch(() => {});
+      });
     });
     $('#dk-board-sel').addEventListener('change', (e) => { papanPilih = Number(e.target.value) || 0; renderPapan(); });
     $('#dk-detail').addEventListener('click', (e) => {
@@ -4087,6 +4176,7 @@
       dkWarga = null;
       try { localStorage.removeItem('ycs_dana_kontak'); } catch (e) {}
       $('#dk-cek').open = true;
+      $('#dk-otp-form').hidden = true; $('#dk-cek-form').hidden = false;
       dkShow('dk-fest');
       $('#dk-kontak').focus();
     });
@@ -4662,7 +4752,7 @@
       $('#fk-email').value = '';
       syncKarakter();
     });
-    function pulihkanWarga(d) {
+    function pulihkanWarga(d, dariDana) {
       saya = d.entri;
       kataSaya = saya.k;
       try { localStorage.setItem('ycs_fest', JSON.stringify(saya)); } catch (er) {}
@@ -4676,6 +4766,7 @@
       danaSetelahFestival();
       if (new URLSearchParams(location.search).get('ke') === 'game') { toast('Masuk berhasil. Kembali ke arena…'); setTimeout(() => { location.href = '/game/'; }, 1200); return; }
       toast(`Masuk sebagai ${saya.n}`);
+      if (dariDana || (!$('#dk-fest').hidden && $('#dk-cek').open)) { $('#dk-cek').open = false; document.getElementById('dana').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); return; }
       $('.fest__stage').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
       setTimeout(() => { const w = festApi && festApi.tandaiSaya ? festApi.tandaiSaya(saya) : null; if (w) festApi.sorot(w, 9000, 'Ini kamu!'); }, 1500);
     }
@@ -4686,6 +4777,7 @@
       const d = await kirimJson('/api/google', { credential: resp.credential });
       if (!d.ok) { $('#fk-alert').textContent = G_PESAN[d.error] || 'Gagal masuk dengan Google. Coba lagi atau isi manual.'; return; }
       if (d.terdaftar && d.entri) { pulihkanWarga(d); return; }
+      const dariDana = !$('#dk-fest').hidden && $('#dk-cek').open;
       gCred = resp.credential;
       gTerhubung(d.email, d.nama, d.foto);
       if (d.nama && !$('#fk-nama').value.trim()) $('#fk-nama').value = d.nama;
@@ -4693,6 +4785,7 @@
       const kosong = ['#fk-nama', '#fk-sekolah', '#fk-prov'].map((x) => $(x)).find((el) => !el.value.trim());
       if (kosong) kosong.focus();
       toast('Terhubung Google. Lengkapi sisanya, ya!');
+      if (dariDana) { toast('Akun ini belum ikut festival. Lengkapi data, kata & karaktermu dulu, ya!'); $('#dk-cek').open = false; $('#dk-ke-fest').click(); }
     }
     // Skrip Google dimuat hanya bila Client ID diatur & form festival hampir terlihat (tidak membebani LCP beranda).
     let gMuat = null;
