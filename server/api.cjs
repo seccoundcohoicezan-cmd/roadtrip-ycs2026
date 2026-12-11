@@ -9,6 +9,7 @@ const {buatGambar} = require('./gambar.cjs');
 const {buatPopupTampil} = require('./popup-tampil.cjs');
 const {buatBlast, smtpDariEnv} = require('./blast.cjs');
 const {buatGoogle} = require('./google.cjs');
+const {buatKartuMisi} = require('./kartu-misi.cjs');
 
 // Kode galat → status HTTP (galat lain → 422).
 const STATUS = {google_tidak_sah: 401, google_mati: 404, belum_festival: 404, sudah_klaim: 409, habis: 409, kode_salah: 422, kata_ditolak: 422, nama_ditolak: 422, validation: 400, sesi_habis: 401, sandi_salah: 401, terlalu_banyak: 429, rate_limit: 429, busy: 503, server: 502, save_failed: 502, connection: 502};
@@ -39,6 +40,8 @@ const opsional = (v, max, re) => v === undefined || v === '' || (typeof v === 's
 function buatApi(data, o = {}) {
   const app = () => data.app;
   const duta = buatDuta(app, {state: () => data.monster.state, ubah: () => data.tandai()});
+  // Kartu Misi peserta lolos (MRKT-124): peserta = duta; PIN diturunkan dari PRIMARY_SECRET.
+  const kartuMisi = buatKartuMisi({duta: () => duta, state: () => data.monster.state, ubah: () => data.tandai(), rahasia: o.rahasia, now: o.now});
   const dummy = buatDummy({state: () => data.monster.state, ubah: () => data.tandai()});
   const plaza = buatPlaza();
   const gambar = buatGambar(data.dataDir);
@@ -120,6 +123,7 @@ function buatApi(data, o = {}) {
     if (!sah) return jawab({ok: false, error: 'sesi_habis'});
     if (p.perintah === 'monster' && p.data && /^dummy-/.test(p.data.aksi)) { const d = dummy.admin(p.data, nAsli(), kataDiblokir); if (d.ok) app().ctx.logAdmin_('warga dummy', `${d.aktif ? 'aktif' : 'nonaktif'} ${d.jumlah}`); return jawab(d); }
     if (p.perintah === 'monster') return jawab(data.monster.admin({...p.data, token: p.token}));
+    if (p.perintah === 'kartu-misi') { const d = kartuMisi.admin(p.data); if (d.ok && p.data && p.data.aksi && p.data.aksi !== 'daftar') app().ctx.logAdmin_('kartu misi ' + p.data.aksi, String(p.data.kode || (p.data.kunci ? 'kunci' : 'buka'))); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 404); }
     if (p.perintah === 'blast') { const d = await blast.admin(p.data || {}); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 422); }
     if (p.perintah === 'popup-gambar') { const d = gambar.simpan(p.data && p.data.gambar); if (d.ok) app().ctx.logAdmin_('unggah gambar pop-up', d.url); return jawab(d); }
     if (p.perintah === 'tarik-sheet') {
@@ -297,6 +301,8 @@ function buatApi(data, o = {}) {
     'GET pemenang': {fn: () => jawab(data.monster.pemenangPublik(), CACHE.pemenang)},
     'GET misi': {fn: () => jawab(data.monster.misiLobi(), 'public, max-age=0, s-maxage=30, stale-while-revalidate=30')},
     'POST duta': {maks: 2048, fn: (p, ip) => { const d = p && p.aksi === 'kata' ? duta.tulisKata(p, ipHash(ip) || 'x') : {ok: false, error: 'validation'}; return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'terlalu_banyak' ? 429 : d.error === 'tidak_ditemukan' ? 404 : 422); }},
+    'GET kartu-misi': {fn: () => jawab(kartuMisi.publik(), 'public, max-age=0, s-maxage=15, stale-while-revalidate=60')},
+    'POST kartu-misi': {maks: 1024, fn: (p, ip) => { const d = kartuMisi.post(p, ipHash(ip) || 'x'); return jawab(d, CACHE.tidak, d.ok ? 200 : ({validation: 400, pin_salah: 401, tidak_ditemukan: 404, terkunci: 423, terlalu_banyak: 429}[d.error] || 422)); }},
     'GET duta': {fn: (p, ip, url) => { const d = duta.lihat(url.searchParams.get('kode') || ''); return jawab(d, 'public, max-age=0, s-maxage=20, stale-while-revalidate=60', d.ok ? 200 : 404); }},
   };
   return {rute, STATUS, blast};

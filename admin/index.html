@@ -128,6 +128,14 @@
     .mon-adm-mode { margin-top: var(--space-2); font-weight: 700; }
     .mon-adm-jadwal { margin: .25rem 0 0; padding-left: 1.1rem; font-size: .9375rem; }
     .mon-adm-jadwal li + li { margin-top: .25rem; }
+    .km-adm td { vertical-align: top; }
+    .km-adm small { display: block; color: var(--text-2); }
+    .km-adm .km-s { font-family: var(--font-mono); letter-spacing: .08em; white-space: nowrap; }
+    .km-adm .km-pin { font-family: var(--font-mono); font-weight: 800; letter-spacing: .12em; }
+    .km-adm .km-aksi { display: flex; flex-wrap: wrap; gap: 4px; }
+    .km-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 6px; margin-top: 6px; }
+    .km-edit label { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: .8125rem; }
+    .km-edit select { min-height: 32px; }
     .mon-adm-tabel { width: 100%; min-width: 30rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
     #p-monster .panel-grid { margin-bottom: var(--space-4); }
     [data-pemicu][hidden], [data-target-mode][hidden] { display: none; }
@@ -342,6 +350,7 @@
           <button role="tab" id="t-live" aria-controls="p-live" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-play"/></svg>Jadwal Live</button>
           <button role="tab" id="t-monster" aria-controls="p-monster" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-bolt"/></svg>Lawan Monster</button>
           <button role="tab" id="t-warga" aria-controls="p-warga" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-users"/></svg>Warga Festival</button>
+          <button role="tab" id="t-kartu" aria-controls="p-kartu" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-ticket"/></svg>Kartu Misi</button>
           <button role="tab" id="t-spin" aria-controls="p-spin" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-ticket"/></svg>Spin Undian</button>
           <button role="tab" id="t-data" aria-controls="p-data" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-db"/></svg>Impor &amp; Ekspor</button>
           <button role="tab" id="t-keamanan" aria-controls="p-keamanan" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-lock"/></svg>Keamanan</button>
@@ -669,6 +678,21 @@
           </form>
         </section>
 
+        <section role="tabpanel" id="p-kartu" aria-labelledby="t-kartu" tabindex="0" hidden>
+          <div class="content__head"><div><h1>Kartu Misi</h1><p class="muted small">10 misi × 3 tingkat. Peserta lolos mencatat stempelnya sendiri di <a href="/kartu-misi/" target="_blank" rel="noopener">/kartu-misi/</a> memakai PIN pribadi di bawah; progresnya tampil saat kartu finalis di beranda diklik. Peserta = baris tab Finalis yang tampil.</p></div></div>
+          <section class="set-card" aria-labelledby="g-km-atur">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-lock"/></svg></span><div><h2 id="g-km-atur">Pencatatan</h2><p id="km-ringkas">Memuat…</p></div></header>
+            <label class="switch field--full" for="km-kunci"><span>Kunci pencatatan stempel<small>Nyalakan setelah acara selesai / saat penjurian: peserta tetap bisa melihat kartunya tetapi tidak bisa mengubah.</small></span><input type="checkbox" id="km-kunci"></label>
+            <div class="mon-adm-aksi"><button class="btn btn--soft btn--sm" type="button" id="km-unduh">Unduh daftar PIN &amp; poin (CSV)</button><button class="btn btn--ghost btn--sm" type="button" id="km-segarkan">Muat ulang</button></div>
+          </section>
+          <section class="set-card" aria-labelledby="g-km-daftar">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><div><h2 id="g-km-daftar">Peserta, PIN &amp; stempel</h2><p>Bagikan PIN hanya ke peserta yang bersangkutan (tombol <b>Salin pesan</b> berisi link + PIN). <b>Ganti PIN</b> bila PIN bocor — PIN lama langsung tidak berlaku. <b>Ubah</b> untuk mengoreksi stempel sesuai kartu fisik.</p></div></header>
+            <div class="field"><label for="km-cari">Cari nama / sekolah</label><input class="input" id="km-cari" type="search" placeholder="cth. Anna"></div>
+            <div class="table-wrap" style="margin-top:.75rem;max-height:34rem;overflow:auto"><table class="mon-adm-tabel km-adm"><thead><tr><th>#</th><th>Peserta</th><th>Stempel per misi</th><th>Poin</th><th>PIN</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="km-tabel"></tbody></table></div>
+            <p class="field__hint" id="km-info"></p>
+          </section>
+        </section>
+
         <section role="tabpanel" id="p-spin" aria-labelledby="t-spin" tabindex="0" hidden>
           <div class="content__head"><div><h1>Spin Undian</h1><p class="muted small">Dua tahap saat live: putar <b>nama</b> pemenang dulu, lalu putar <b>hadiah</b>-nya. Yang diundi: pemegang tiket Lawan Monster atau wild card. Peserta lolos (data Finalis) <b>tidak ikut undian</b> — mereka duta yang mengajak warga lewat link referral di <a href="/duta/" target="_blank" rel="noopener">/duta/</a>.</p></div></div>
           <section class="set-card spin-card" id="spin-card" aria-label="Spin undian">
@@ -963,6 +987,7 @@
       if (tab.id === 't-monster' && typeof statusMon === 'function') { statusMon(); muatUji(); muatMisi(); muatTop(); }
       if (tab.id === 't-spin') { muatPeserta(); muatHadiah(); }
       if (tab.id === 't-warga') muatWarga();
+      if (tab.id === 't-kartu') muatKartu();
       if (tab.id === 't-dana') muatDana();
       if (tab.id === 't-data') { muatDataTersimpan(); muatBlast(); }
       if (tab.id === 't-keamanan') statusPrimer();
@@ -2322,6 +2347,61 @@
       sibuk(b, false);
       unduh(`ycs2026-${j}-${new Date().toISOString().slice(0, 10)}.csv`, [header, ...rows]);
       st.textContent = `${nf.format(rows.length)} baris ${j} diunduh.`;
+    });
+
+    /* ---------- Kartu Misi (MRKT-124) ---------- */
+    const kmApi = (d) => api('admin-primer', {perintah: 'kartu-misi', data: d});
+    let km = null, kmBuka = '';
+    const kmLink = (p) => `${location.origin}/kartu-misi/?kode=${encodeURIComponent(p.kode)}`;
+    const kmPesan = (p) => `Halo ${p.nama.split(/\s+/)[0]}! Ini akses Kartu Misi YCS 2026 kamu.\nLink: ${kmLink(p)}\nPIN: ${p.pin}\nCatat stempel setiap kali Kakak Pembimbing menstempel kartumu. Jangan bagikan PIN ini ke orang lain ya.`;
+    function kmTerapkan(d) {
+      if (!d.ok) { $('#km-ringkas').textContent = pesan(d); return; }
+      km = d;
+      $('#km-kunci').checked = !!d.kunci;
+      const ada = d.peserta.filter((p) => p.stempel).length, total = d.peserta.reduce((a, p) => a + p.stempel, 0);
+      $('#km-ringkas').textContent = `${nf.format(d.peserta.length)} peserta · ${nf.format(ada)} sudah mencatat stempel · ${nf.format(total)} stempel total · pencatatan ${d.kunci ? 'DIKUNCI' : 'terbuka'}.`;
+      renderKartu();
+    }
+    async function muatKartu() { kmTerapkan(await kmApi({aksi: 'daftar'})); }
+    function renderKartu() {
+      if (!km) return;
+      const q = $('#km-cari').value.trim().toLowerCase();
+      const list = km.peserta.filter((p) => !q || (p.nama + ' ' + p.sekolah + ' ' + p.kota).toLowerCase().includes(q));
+      $('#km-tabel').innerHTML = list.map((p) => {
+        const log = p.log && p.log[0] ? `<small>Terakhir: ${esc(waktu(new Date(p.log[0][0]).toISOString()))} oleh ${esc(p.log[0][4])}</small>` : '';
+        const edit = kmBuka === p.kode ? `<div class="km-edit" data-edit="${esc(p.kode)}">${km.misi.map((m, i) => `<label>${esc(m.judul)}<select data-i="${i}">${[0, 1, 2, 3].map((n) => `<option${n === p.s[i] ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}<div class="km-aksi"><button class="btn btn--cta btn--sm" type="button" data-km="simpan" data-kode="${esc(p.kode)}">Simpan</button><button class="btn btn--ghost btn--sm" type="button" data-km="batal">Batal</button></div></div>` : '';
+        return `<tr><td>${p.peringkat || '–'}</td><td><strong>${esc(p.nama)}</strong><small>${esc([p.sekolah, p.kota].filter(Boolean).join(' · '))}</small>${log}${edit}</td><td class="km-s" title="${esc(km.misi.map((m, i) => m.judul + ': ' + p.s[i]).join('\n'))}">${p.s.join(' ')}</td><td><b>${nf.format(p.poin)}</b><small>${p.stempel}/30</small></td><td class="km-pin">${esc(p.pin)}</td><td><div class="km-aksi"><button class="btn btn--soft btn--sm" type="button" data-km="salin" data-kode="${esc(p.kode)}">Salin pesan</button><button class="btn btn--ghost btn--sm" type="button" data-km="ubah" data-kode="${esc(p.kode)}">Ubah</button><button class="btn btn--ghost btn--sm" type="button" data-km="pin" data-kode="${esc(p.kode)}">Ganti PIN</button></div></td></tr>`;
+      }).join('') || '<tr><td colspan="6">Belum ada peserta (impor data Finalis dulu) atau tidak cocok dengan pencarian.</td></tr>';
+      $('#km-info').textContent = `Kolom "Stempel per misi" berurutan: ${km.misi.map((m) => m.judul).join(', ')}.`;
+    }
+    $('#km-cari').addEventListener('input', renderKartu);
+    $('#km-segarkan').addEventListener('click', muatKartu);
+    $('#km-kunci').addEventListener('change', async (e) => {
+      const d = await kmApi({aksi: 'kunci', kunci: e.target.checked});
+      kmTerapkan(d);
+      if (d.ok) toast(d.kunci ? 'Pencatatan stempel dikunci.' : 'Pencatatan stempel dibuka.');
+    });
+    $('#km-tabel').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-km]');
+      if (!b || !km) return;
+      const p = km.peserta.find((x) => x.kode === b.dataset.kode);
+      if (b.dataset.km === 'salin' && p) { try { await navigator.clipboard.writeText(kmPesan(p)); toast('Pesan berisi link + PIN disalin.'); } catch (err) { prompt('Salin pesan ini:', kmPesan(p)); } }
+      if (b.dataset.km === 'ubah' && p) { kmBuka = kmBuka === p.kode ? '' : p.kode; renderKartu(); }
+      if (b.dataset.km === 'batal') { kmBuka = ''; renderKartu(); }
+      if (b.dataset.km === 'simpan' && p) {
+        const s = [...b.closest('[data-edit]').querySelectorAll('select')].map((x) => Number(x.value));
+        sibuk(b, true); const d = await kmApi({aksi: 'atur', kode: p.kode, s}); sibuk(b, false);
+        if (d.ok) { kmBuka = ''; kmTerapkan(d); toast('Stempel ' + p.nama + ' disimpan.'); } else toast(pesan(d));
+      }
+      if (b.dataset.km === 'pin' && p && confirm(`Ganti PIN ${p.nama}? PIN lama (${p.pin}) langsung tidak berlaku dan peserta perlu PIN baru.`)) {
+        const d = await kmApi({aksi: 'pin-baru', kode: p.kode});
+        if (d.ok) { kmTerapkan(d); toast('PIN baru dibuat. Salin pesan untuk dikirim ke peserta.'); } else toast(pesan(d));
+      }
+    });
+    $('#km-unduh').addEventListener('click', () => {
+      if (!km) return;
+      unduh(`ycs2026-kartu-misi-${new Date().toISOString().slice(0, 10)}.csv`, [['peringkat', 'nama', 'sekolah', 'kota', 'provinsi', 'pin', 'link', ...km.misi.map((m) => m.judul), 'stempel', 'poin'],
+        ...km.peserta.map((p) => [p.peringkat || '', p.nama, p.sekolah, p.kota, p.provinsi, p.pin, kmLink(p), ...p.s, p.stempel, p.poin])]);
     });
 
     /* ---------- Ganti password ---------- */
