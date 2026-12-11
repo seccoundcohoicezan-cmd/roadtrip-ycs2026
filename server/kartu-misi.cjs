@@ -20,6 +20,12 @@ const MISI = [
   {id: 'kenalan', judul: 'Kenalan', nama: 'Menghafal Nama Panitia & Peserta', ikon: '💬', waktu: '23 Des 2026 – 1 Jan 2027', tempat: '', ket: '', tingkat: ['Menghafal nama seluruh panitia', 'Menghafal nama 50 peserta', 'Menghafal nama 150 peserta']},
 ];
 const N = MISI.length;
+// Foto finalis (kolom "Foto (URL)") → URL gambar langsung, sama seperti reveal di Code.gs (urlFoto_). Dipakai papan poin.
+function urlFoto(u) {
+  u = String(u || '').trim();
+  const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
+  return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w480' : (/^https:\/\//.test(u) ? u : '');
+}
 const PIN_HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I/L agar tidak tertukar saat dibacakan
 
 function buatKartuMisi(o) {
@@ -39,10 +45,9 @@ function buatKartuMisi(o) {
 
   // Semua peserta + stempel + peringkat (seri = peringkat sama). Peserta tanpa stempel tidak diberi peringkat.
   function daftar() {
-    const dl = o.duta().lihat();
-    const ps = (dl.ok ? dl.duta : []).map((d) => {
+    const ps = o.duta().semua().map((d) => {
       const s = stempelDari(d.kode), stempel = jumlah(s);
-      return {kode: d.kode, nama: d.nama, sekolah: d.sekolah, kota: d.kota, provinsi: d.provinsi, s, stempel, poin: stempel * POIN_STEMPEL, selesai: s.filter((x) => x === MAKS_TINGKAT).length, t: (st().p[d.kode] || {}).t || null};
+      return {kode: d.kode, nama: d.nama, sekolah: d.sekolah, kota: d.kota, provinsi: d.provinsi, foto: urlFoto(d.foto), s, stempel, poin: stempel * POIN_STEMPEL, selesai: s.filter((x) => x === MAKS_TINGKAT).length, t: (st().p[d.kode] || {}).t || null};
     });
     const urut = ps.slice().sort((a, b) => b.stempel - a.stempel || (a.t || 0) - (b.t || 0) || a.nama.localeCompare(b.nama, 'id'));
     let rank = 0, lalu = -1;

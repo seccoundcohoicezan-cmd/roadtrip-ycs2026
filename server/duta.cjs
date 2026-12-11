@@ -27,7 +27,7 @@ function buatDuta(appFn, opsi = {}) {
     fin.forEach((r) => {
       if (!String(r[0] || '').trim() || tidakTampil(r[6])) return;
       const kode = kodeDuta(r[0], r[1]);
-      if (!duta.has(kode)) duta.set(kode, {kode, nama: String(r[0]).trim(), sekolah: String(r[1] || ''), kota: String(r[2] || ''), provinsi: String(r[3] || ''), kata: (simpanan()[kode] || {}).kata || '', karakter: karakterDari(r[0], r[1]), warga: 0, terbaru: []});
+      if (!duta.has(kode)) duta.set(kode, {kode, nama: String(r[0]).trim(), sekolah: String(r[1] || ''), kota: String(r[2] || ''), provinsi: String(r[3] || ''), kata: (simpanan()[kode] || {}).kata || '', karakter: karakterDari(r[0], r[1]), foto: String(r[5] || '').trim(), warga: 0, terbaru: []});
     });
     let totalWarga = 0;
     kata.forEach((r) => {
@@ -79,7 +79,7 @@ function buatDuta(appFn, opsi = {}) {
   }
   // Duta sebagai warga plaza: [nama tampil, kata (atau "duta" bila belum menulis), provinsi, karakter].
   const orangPlaza = () => hitung().daftar.map((d) => [namaTampil(d.nama), d.kata || 'duta', d.provinsi, d.karakter]);
-  return {lihat, tulisKata, orangPlaza, segarkan: () => { memo.t = 0; }, kodeDuta};
+  return {lihat, tulisKata, orangPlaza, semua: () => hitung().daftar, segarkan: () => { memo.t = 0; }, kodeDuta};
 }
 
 module.exports = {buatDuta, kodeDuta};

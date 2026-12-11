@@ -56,3 +56,47 @@ button.km-tk[aria-busy="true"] { opacity: .55; pointer-events: none; }
 
 /* Ringkasan di kartu daftar finalis (beranda) */
 .km-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); background: var(--navy-900); color: var(--sun-400); font-size: .75rem; font-weight: 800; box-shadow: 0 0 0 2px rgb(255 255 255 / .85); }
+
+/* Papan poin ala leaderboard (MRKT-124) */
+.lb { --emas: #FFC21A; --emas-2: #F59E0B; --perak: #C7D2E0; --perak-2: #8A9BB3; --perunggu: #E7A16B; --perunggu-2: #B8642E; display: grid; gap: var(--space-3); }
+.lb-podium { list-style: none; margin: 0; padding: var(--space-6) var(--space-2) 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--space-2); border-radius: var(--r-lg);
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--emas) 28%, transparent), transparent 60%), linear-gradient(180deg, #0B2A6B, #1B3F99); overflow: hidden; }
+.lb-kursi { position: relative; display: grid; justify-items: center; gap: 4px; text-align: center; color: var(--white); min-width: 0; }
+.lb-kursi__nama { max-width: 100%; font-weight: 800; font-size: .8125rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.lb-kursi__nama em, .lb-baris em { font-style: normal; color: var(--sun-400); font-size: .75em; }
+.lb-baris em { color: var(--primary); }
+.lb-kursi__poin { font-size: .75rem; opacity: .9; }
+.lb-kursi__poin b { font-size: 1rem; color: var(--sun-400); font-variant-numeric: tabular-nums; }
+.lb-kursi__balok { display: grid; place-items: center; align-content: center; width: 100%; margin-top: 4px; border-radius: 10px 10px 0 0; color: #0B2A6B; box-shadow: inset 0 3px 0 rgb(255 255 255 / .55); }
+.lb-kursi__balok b { font-size: 1.75rem; line-height: 1; font-weight: 800; }
+.lb-kursi__balok small { font-size: .625rem; font-weight: 800; opacity: .8; }
+.lb-kursi--emas .lb-kursi__balok { height: 5.5rem; background: linear-gradient(180deg, var(--emas), var(--emas-2)); }
+.lb-kursi--perak .lb-kursi__balok { height: 4rem; background: linear-gradient(180deg, var(--perak), var(--perak-2)); }
+.lb-kursi--perunggu .lb-kursi__balok { height: 3rem; background: linear-gradient(180deg, var(--perunggu), var(--perunggu-2)); }
+.lb-kursi.is-kosong { opacity: .55; }
+.lb-mahkota { position: absolute; top: -1.35rem; font-size: 1.35rem; animation: lb-goyang 2.4s ease-in-out infinite; }
+@keyframes lb-goyang { 50% { transform: translateY(-3px) rotate(-8deg); } }
+.lb-av { position: relative; flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; overflow: hidden; background: var(--blue-100); color: var(--blue-700); font-weight: 800; font-size: .8125rem; }
+.lb-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lb-av--besar { width: 3.25rem; height: 3.25rem; font-size: 1rem; border: 3px solid var(--perak); box-shadow: 0 6px 14px -6px rgb(0 0 0 / .6); }
+.lb-kursi--emas .lb-av--besar { width: 3.9rem; height: 3.9rem; border-color: var(--emas); box-shadow: 0 0 0 4px color-mix(in srgb, var(--emas) 30%, transparent), 0 8px 18px -6px rgb(0 0 0 / .6); }
+.lb-kursi--perunggu .lb-av--besar { border-color: var(--perunggu); }
+.lb-kursi.is-saya .lb-av--besar { outline: 3px solid var(--white); outline-offset: 2px; }
+.lb-daftar { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lb-baris { display: grid; grid-template-columns: 1.75rem auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: 8px var(--space-3); border-radius: var(--r-md); background: var(--surface-soft); transition: transform var(--dur) var(--ease); }
+.lb-baris:hover { transform: translateX(2px); }
+.lb-baris.is-saya { background: color-mix(in srgb, var(--sun-400) 18%, var(--surface)); box-shadow: inset 0 0 0 2px var(--sun-400); }
+.lb-no { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--navy-900); color: var(--white); font-size: .75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lb-baris__isi { min-width: 0; display: grid; gap: 1px; }
+.lb-baris__isi strong { font-size: .875rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); }
+.lb-baris__isi small { font-size: .6875rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-mini { height: 4px; margin-top: 3px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.lb-mini span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--blue-500), var(--sun-400)); }
+.lb-poin { display: grid; justify-items: end; line-height: 1.1; }
+.lb-poin b { font-size: 1rem; color: var(--heading); font-variant-numeric: tabular-nums; }
+.lb-poin small { font-size: .625rem; color: var(--text-2); font-weight: 700; }
+.lb-pisah { text-align: center; color: var(--text-3); letter-spacing: .3em; font-size: .75rem; }
+.lb-kosong { padding: var(--space-3); border-radius: var(--r-md); background: var(--surface-soft); text-align: center; font-size: var(--fs-sm); color: var(--text-2); }
+.lb-kosong b { color: var(--heading); }
+.lb-catatan { padding: 8px var(--space-3); border-radius: var(--r-md); background: color-mix(in srgb, var(--blue-500) 10%, var(--surface)); font-size: .8125rem; color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .lb-mahkota { animation: none; } .lb-baris { transition: none; } }
