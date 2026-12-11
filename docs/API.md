@@ -138,9 +138,10 @@ Halaman `/klaim/` mengisi kode (query) dan email (fragmen `#email=`, tidak terki
 ### Kartu Misi peserta lolos (MRKT-124) — `server/kartu-misi.cjs`
 10 misi × 3 tingkat; 1 tingkat = 1 stempel = 10 poin (maks 30 stempel / 300 poin). Peserta = baris tab **Finalis** yang tampil (kode sama dengan duta, `duta-xxxxxx`). Stempel disimpan di state server (`primer.json`), tidak diteruskan ke Sheet.
 - `GET /api/kartu-misi` (cache 15 dtk) → `{misi[{id, judul, nama, ikon, waktu, tempat, ket, tingkat[3]}], poinStempel, maksTingkat, kunci, peserta[{kode, nama, sekolah, kota, provinsi, s[10] (0–3), stempel, poin, selesai, peringkat|null, t}], diperbarui}`. Tanpa PIN. Beranda mencocokkan peserta ke kartu finalis lewat nama+sekolah.
-- `POST /api/kartu-misi`:
-  - `{aksi:'masuk', kode, pin}` → `{peserta, kunci}`
-  - `{aksi:'simpan', kode, pin, misi (0–9), stempel (0–3)}` → `{peserta}`. Stempel = jumlah tingkat tercapai (otomatis berurutan T1→T2→T3); boleh turun untuk koreksi.
-  - Galat: `validation` 400, `pin_salah` 401, `tidak_ditemukan` 404, `terkunci` 423 (dikunci admin), `terlalu_banyak` 429 (8 PIN salah/peserta atau 30/IP per 15 menit).
-- PIN 6 karakter = HMAC(`PRIMARY_SECRET`, kode + versi) — tidak disimpan; ganti PIN = versi naik.
-- Admin `admin-primer` + `perintah: 'kartu-misi'`, `data.aksi`: `daftar` (+PIN, 10 log terakhir), `atur {kode, s[10]}`, `pin-baru {kode}`, `kunci {kunci}`. Halaman peserta: `/kartu-misi/` (noindex).
+- `POST /api/kartu-misi` — kredensial: `token` (sesi perangkat) **atau** `pin` (= PIN panitia bila belum punya sandi, atau sandi pribadi):
+  - `{aksi:'masuk', kode, pin|token}` → `{peserta, kunci, perluSandi, token}`. `perluSandi: true` = masuk pertama dengan PIN → wajib `sandi` dulu.
+  - `{aksi:'sandi', kode, pin|token, sandiBaru (6–40 karakter)}` → buat/ganti sandi pribadi (scrypt + salt); PIN tidak berlaku lagi; token lama batal → `{token}` baru.
+  - `{aksi:'simpan', kode, token, misi (0–9), stempel (0–3)}` → `{peserta}`. Ditolak `perlu_sandi` (403) sebelum sandi dibuat. Stempel = jumlah tingkat tercapai (otomatis berurutan T1→T2→T3); boleh turun untuk koreksi.
+  - Galat: `validation`/`sandi_lemah` 400, `pin_salah`/`sandi_salah`/`sesi_habis` 401, `perlu_sandi` 403, `tidak_ditemukan` 404, `terkunci` 423 (dikunci admin), `terlalu_banyak` 429 (8 salah/peserta atau 30/IP per 15 menit).
+- PIN 6 karakter = HMAC(`PRIMARY_SECRET`, kode + versi) — tidak disimpan. Token = HMAC(kode + versi + hash sandi) → batal otomatis saat sandi diganti / di-reset.
+- Admin `admin-primer` + `perintah: 'kartu-misi'`, `data.aksi`: `daftar` (+PIN, `sandi` bool, 10 log terakhir per peserta, dan `log[]` = 200 pembaruan terbaru semua peserta `{t, kode, nama, sekolah, misi (0–9 | 'sandi' | 'reset'), dari, ke, oleh}`), `atur {kode, s[10]}`, `pin-baru {kode}` (= reset: PIN baru + sandi dihapus), `kunci {kunci}`. Halaman peserta: `/kartu-misi/` (noindex).

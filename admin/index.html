@@ -136,6 +136,21 @@
     .km-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 6px; margin-top: 6px; }
     .km-edit label { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: .8125rem; }
     .km-edit select { min-height: 32px; }
+    .km-sandi { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--success-bg, #e6f6ec); color: var(--success, #157a3d); font-weight: 800; font-size: .75rem; white-space: nowrap; }
+    .km-adm .km-pin .km-sandi, .km-adm .km-pin small { font-family: var(--font-sans); letter-spacing: 0; }
+    .km-pin del { color: var(--text-3); font-weight: 600; font-family: var(--font-mono); }
+    .km-log-alat { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+    .km-log-alat .field { flex: 1; min-width: 12rem; }
+    .km-log { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: 6px; max-height: 30rem; overflow: auto; }
+    .km-log li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .5rem .75rem; border-radius: var(--r-md); background: var(--surface-soft); font-size: .875rem; }
+    .km-log li.is-baru { box-shadow: inset 3px 0 0 var(--sun-400); }
+    .km-log time { color: var(--text-2); font-variant-numeric: tabular-nums; font-size: .8125rem; }
+    .km-log small { display: block; color: var(--text-2); }
+    .km-log .naik { color: var(--success, #157a3d); font-weight: 800; }
+    .km-log .turun { color: var(--error, #c0392b); font-weight: 800; }
+    .km-oleh { padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 800; background: var(--blue-100); color: var(--blue-700); white-space: nowrap; }
+    .km-oleh--admin { background: var(--sun-100); color: var(--sun-700); }
+    @media (max-width: 40rem) { .km-log li { grid-template-columns: minmax(0, 1fr) auto; } .km-log time { grid-column: 1 / -1; } }
     .mon-adm-tabel { width: 100%; min-width: 30rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
     #p-monster .panel-grid { margin-bottom: var(--space-4); }
     [data-pemicu][hidden], [data-target-mode][hidden] { display: none; }
@@ -686,10 +701,16 @@
             <div class="mon-adm-aksi"><button class="btn btn--soft btn--sm" type="button" id="km-unduh">Unduh daftar PIN &amp; poin (CSV)</button><button class="btn btn--ghost btn--sm" type="button" id="km-segarkan">Muat ulang</button></div>
           </section>
           <section class="set-card" aria-labelledby="g-km-daftar">
-            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><div><h2 id="g-km-daftar">Peserta, PIN &amp; stempel</h2><p>Bagikan PIN hanya ke peserta yang bersangkutan (tombol <b>Salin pesan</b> berisi link + PIN). <b>Ganti PIN</b> bila PIN bocor — PIN lama langsung tidak berlaku. <b>Ubah</b> untuk mengoreksi stempel sesuai kartu fisik.</p></div></header>
-            <div class="field"><label for="km-cari">Cari nama / sekolah</label><input class="input" id="km-cari" type="search" placeholder="cth. Anna"></div>
-            <div class="table-wrap" style="margin-top:.75rem;max-height:34rem;overflow:auto"><table class="mon-adm-tabel km-adm"><thead><tr><th>#</th><th>Peserta</th><th>Stempel per misi</th><th>Poin</th><th>PIN</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="km-tabel"></tbody></table></div>
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><div><h2 id="g-km-daftar">Peserta, PIN &amp; stempel</h2><p>Bagikan PIN hanya ke peserta yang bersangkutan (tombol <b>Salin pesan</b> berisi link + PIN). Setelah masuk pertama kali, peserta <b>wajib membuat sandi pribadi</b> dan PIN tidak berlaku lagi (kolom PIN bertanda <b>Sandi pribadi</b>). Lupa sandi / PIN bocor → <b>Reset</b>: sandi dihapus, PIN baru dibuat. <b>Ubah</b> untuk mengoreksi stempel sesuai kartu fisik.</p></div></header>
+            <div class="km-log-alat"><div class="field"><label for="km-cari">Cari nama / sekolah</label><input class="input" id="km-cari" type="search" placeholder="cth. Anna"></div><div class="field" style="flex:0 1 14rem"><label for="km-urut">Urutkan</label><select class="input" id="km-urut"><option value="peringkat">Peringkat poin</option><option value="baru">Terakhir update</option><option value="nama">Nama A–Z</option><option value="belum">Belum buat sandi dulu</option></select></div></div>
+            <div class="table-wrap" style="margin-top:.75rem;max-height:34rem;overflow:auto"><table class="mon-adm-tabel km-adm"><thead><tr><th>#</th><th>Peserta</th><th>Stempel per misi</th><th>Poin</th><th>PIN / sandi</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="km-tabel"></tbody></table></div>
             <p class="field__hint" id="km-info"></p>
+          </section>
+          <section class="set-card" aria-labelledby="g-km-log">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-bell"/></svg></span><div><h2 id="g-km-log">Log pembaruan</h2><p id="km-log-ringkas">Siapa yang baru mencatat / mengubah stempel, membuat sandi, atau di-reset admin — terbaru di atas. Diperbarui otomatis tiap 30 detik saat tab ini terbuka.</p></div></header>
+            <div class="km-log-alat"><div class="field"><label for="km-log-cari">Cari nama / sekolah / misi</label><input class="input" id="km-log-cari" type="search" placeholder="cth. Stone Tower"></div><div class="field" style="flex:0 1 14rem"><label for="km-log-jenis">Tampilkan</label><select class="input" id="km-log-jenis"><option value="">Semua</option><option value="stempel">Perubahan stempel</option><option value="turun">Stempel dikurangi</option><option value="peserta">Oleh peserta</option><option value="admin">Oleh admin</option><option value="sandi">Sandi &amp; reset</option></select></div></div>
+            <ol class="km-log" id="km-log"></ol>
+            <p class="field__hint" id="km-log-info"></p>
           </section>
         </section>
 
@@ -2359,7 +2380,8 @@
       km = d;
       $('#km-kunci').checked = !!d.kunci;
       const ada = d.peserta.filter((p) => p.stempel).length, total = d.peserta.reduce((a, p) => a + p.stempel, 0);
-      $('#km-ringkas').textContent = `${nf.format(d.peserta.length)} peserta · ${nf.format(ada)} sudah mencatat stempel · ${nf.format(total)} stempel total · pencatatan ${d.kunci ? 'DIKUNCI' : 'terbuka'}.`;
+      $('#km-ringkas').textContent = `${nf.format(d.peserta.length)} peserta · ${nf.format(d.peserta.filter((p) => p.sandi).length)} sudah membuat sandi · ${nf.format(ada)} sudah mencatat stempel · ${nf.format(total)} stempel total · pencatatan ${d.kunci ? 'DIKUNCI' : 'terbuka'}.`;
+      renderLogKm();
       renderKartu();
     }
     async function muatKartu() { kmTerapkan(await kmApi({aksi: 'daftar'})); }
@@ -2367,14 +2389,48 @@
       if (!km) return;
       const q = $('#km-cari').value.trim().toLowerCase();
       const list = km.peserta.filter((p) => !q || (p.nama + ' ' + p.sekolah + ' ' + p.kota).toLowerCase().includes(q));
+      const urut = $('#km-urut').value;
+      if (urut === 'baru') list.sort((a, b) => ((b.log[0] || [])[0] || 0) - ((a.log[0] || [])[0] || 0));
+      if (urut === 'nama') list.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+      if (urut === 'belum') list.sort((a, b) => (a.sandi ? 1 : 0) - (b.sandi ? 1 : 0));
       $('#km-tabel').innerHTML = list.map((p) => {
         const log = p.log && p.log[0] ? `<small>Terakhir: ${esc(waktu(new Date(p.log[0][0]).toISOString()))} oleh ${esc(p.log[0][4])}</small>` : '';
         const edit = kmBuka === p.kode ? `<div class="km-edit" data-edit="${esc(p.kode)}">${km.misi.map((m, i) => `<label>${esc(m.judul)}<select data-i="${i}">${[0, 1, 2, 3].map((n) => `<option${n === p.s[i] ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}<div class="km-aksi"><button class="btn btn--cta btn--sm" type="button" data-km="simpan" data-kode="${esc(p.kode)}">Simpan</button><button class="btn btn--ghost btn--sm" type="button" data-km="batal">Batal</button></div></div>` : '';
-        return `<tr><td>${p.peringkat || '–'}</td><td><strong>${esc(p.nama)}</strong><small>${esc([p.sekolah, p.kota].filter(Boolean).join(' · '))}</small>${log}${edit}</td><td class="km-s" title="${esc(km.misi.map((m, i) => m.judul + ': ' + p.s[i]).join('\n'))}">${p.s.join(' ')}</td><td><b>${nf.format(p.poin)}</b><small>${p.stempel}/30</small></td><td class="km-pin">${esc(p.pin)}</td><td><div class="km-aksi"><button class="btn btn--soft btn--sm" type="button" data-km="salin" data-kode="${esc(p.kode)}">Salin pesan</button><button class="btn btn--ghost btn--sm" type="button" data-km="ubah" data-kode="${esc(p.kode)}">Ubah</button><button class="btn btn--ghost btn--sm" type="button" data-km="pin" data-kode="${esc(p.kode)}">Ganti PIN</button></div></td></tr>`;
+        return `<tr><td>${p.peringkat || '–'}</td><td><strong>${esc(p.nama)}</strong><small>${esc([p.sekolah, p.kota].filter(Boolean).join(' · '))}</small>${log}${edit}</td><td class="km-s" title="${esc(km.misi.map((m, i) => m.judul + ': ' + p.s[i]).join('\n'))}">${p.s.join(' ')}</td><td><b>${nf.format(p.poin)}</b><small>${p.stempel}/30</small></td><td class="km-pin">${p.sandi ? `<span class="km-sandi" title="Dibuat ${esc(waktu(new Date(p.sandiT).toISOString()))}">✓ Sandi pribadi</span><small><del>${esc(p.pin)}</del> tidak berlaku</small>` : esc(p.pin)}</td><td><div class="km-aksi">${p.sandi ? '' : `<button class="btn btn--soft btn--sm" type="button" data-km="salin" data-kode="${esc(p.kode)}">Salin pesan</button>`}<button class="btn btn--ghost btn--sm" type="button" data-km="ubah" data-kode="${esc(p.kode)}">Ubah</button><button class="btn btn--ghost btn--sm" type="button" data-km="pin" data-kode="${esc(p.kode)}">${p.sandi ? 'Reset sandi' : 'Ganti PIN'}</button></div></td></tr>`;
       }).join('') || '<tr><td colspan="6">Belum ada peserta (impor data Finalis dulu) atau tidak cocok dengan pencarian.</td></tr>';
       $('#km-info').textContent = `Kolom "Stempel per misi" berurutan: ${km.misi.map((m) => m.judul).join(', ')}.`;
     }
     $('#km-cari').addEventListener('input', renderKartu);
+    $('#km-urut').addEventListener('change', renderKartu);
+    // Log pembaruan (gabungan log semua peserta dari server, 200 terbaru). Entri baru sejak muat sebelumnya ditandai.
+    let kmLogLihat = 0, kmLogSebelum = 0;
+    function teksLog(l) {
+      if (l.misi === 'sandi') return l.oleh === 'peserta ganti sandi' ? 'mengganti sandi pribadi' : 'membuat sandi pribadi (pertama masuk)';
+      if (l.misi === 'reset') return 'sandi / PIN di-reset admin';
+      const m = km.misi[l.misi], selisih = (l.ke - l.dari) * 10;
+      return `<b>${esc(m ? m.judul : 'Misi ' + (l.misi + 1))}</b>: ${l.dari} → ${l.ke} stempel <span class="${selisih > 0 ? 'naik' : 'turun'}">${selisih > 0 ? '+' : ''}${selisih} poin</span>`;
+    }
+    function renderLogKm() {
+      if (!km || !km.log) return;
+      const q = $('#km-log-cari').value.trim().toLowerCase(), j = $('#km-log-jenis').value;
+      const list = km.log.filter((l) => {
+        const stp = typeof l.misi === 'number', siapa = String(l.oleh).startsWith('admin') ? 'admin' : 'peserta';
+        if (j === 'stempel' && !stp) return false;
+        if (j === 'turun' && !(stp && l.ke < l.dari)) return false;
+        if ((j === 'peserta' || j === 'admin') && siapa !== j) return false;
+        if (j === 'sandi' && stp) return false;
+        const misi = stp && km.misi[l.misi] ? km.misi[l.misi].judul : '';
+        return !q || (l.nama + ' ' + l.sekolah + ' ' + misi).toLowerCase().includes(q);
+      });
+      $('#km-log').innerHTML = list.map((l) => `<li class="${kmLogSebelum && l.t > kmLogSebelum ? 'is-baru' : ''}"><time datetime="${new Date(l.t).toISOString()}">${esc(waktu(new Date(l.t).toISOString()))}</time><span><strong>${esc(l.nama)}</strong> ${teksLog(l)}<small>${esc(l.sekolah)}</small></span><span class="km-oleh${String(l.oleh).startsWith('admin') ? ' km-oleh--admin' : ''}">${String(l.oleh).startsWith('admin') ? 'admin' : 'peserta'}</span></li>`).join('')
+        || '<li><span></span><span>Belum ada pembaruan' + (q || j ? ' yang cocok.' : '. Log muncul begitu peserta mencatat stempel atau membuat sandi.') + '</span><span></span></li>';
+      const sejam = km.log.filter((l) => Date.now() - l.t < 3600e3), orang = new Set(sejam.map((l) => l.kode)).size;
+      $('#km-log-info').textContent = `${nf.format(km.log.length)} pembaruan terbaru ditampilkan (maks 200) · 1 jam terakhir: ${nf.format(sejam.length)} pembaruan dari ${nf.format(orang)} peserta.`;
+      if (km.log[0]) kmLogLihat = Math.max(kmLogLihat, km.log[0].t);
+    }
+    $('#km-log-cari').addEventListener('input', renderLogKm);
+    $('#km-log-jenis').addEventListener('change', renderLogKm);
+    setInterval(() => { if (!document.hidden && token && !$('#p-kartu').hidden && !kmBuka) { kmLogSebelum = kmLogLihat; muatKartu(); } }, 30000);
     $('#km-segarkan').addEventListener('click', muatKartu);
     $('#km-kunci').addEventListener('change', async (e) => {
       const d = await kmApi({aksi: 'kunci', kunci: e.target.checked});
@@ -2393,7 +2449,7 @@
         sibuk(b, true); const d = await kmApi({aksi: 'atur', kode: p.kode, s}); sibuk(b, false);
         if (d.ok) { kmBuka = ''; kmTerapkan(d); toast('Stempel ' + p.nama + ' disimpan.'); } else toast(pesan(d));
       }
-      if (b.dataset.km === 'pin' && p && confirm(`Ganti PIN ${p.nama}? PIN lama (${p.pin}) langsung tidak berlaku dan peserta perlu PIN baru.`)) {
+      if (b.dataset.km === 'pin' && p && confirm(p.sandi ? `Reset sandi ${p.nama}? Sandi pribadinya dihapus, perangkat yang sedang masuk ikut keluar, dan PIN baru dibuat. Peserta masuk dengan PIN baru lalu membuat sandi lagi.` : `Ganti PIN ${p.nama}? PIN lama (${p.pin}) langsung tidak berlaku dan peserta perlu PIN baru.`)) {
         const d = await kmApi({aksi: 'pin-baru', kode: p.kode});
         if (d.ok) { kmTerapkan(d); toast('PIN baru dibuat. Salin pesan untuk dikirim ke peserta.'); } else toast(pesan(d));
       }

@@ -44,7 +44,10 @@
     .cari-hasil button:hover, .cari-hasil button:focus-visible { border-color: var(--blue-500); outline: none; box-shadow: var(--ring); }
     .cari-hasil small { display: block; color: var(--text-2); }
     .pin-baris { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
-    .pin-baris .input { flex: 1; min-width: 9rem; font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; }
+    .pin-baris .input { flex: 1; min-width: 9rem; font-size: 1.125rem; font-weight: 700; }
+    .lihat-sandi { display: inline-flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; }
+    .sandi-info { display: grid; gap: 4px; padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--success-bg, var(--surface-soft)); }
+    .sandi-info span { font-size: var(--fs-sm); color: var(--text-2); }
     .pilih-nama { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--surface-soft); }
     .pilih-nama small { display: block; color: var(--text-2); }
     .link-btn { border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: var(--tap); }
@@ -105,14 +108,25 @@
           </div>
           <form id="f-pin" hidden novalidate>
             <div class="pilih-nama"><span><strong id="pin-nama"></strong><small id="pin-sekolah"></small></span><button class="link-btn" type="button" id="pin-ganti">Bukan saya</button></div>
-            <label for="pin" style="display:block;margin-top:var(--space-4);font-weight:700">PIN kartu misi (6 karakter dari panitia)</label>
-            <div class="pin-baris"><input class="input" id="pin" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="••••••" aria-describedby="pin-status"><button class="btn btn--cta" type="submit" id="pin-masuk">Masuk</button></div>
-            <p class="small" id="pin-status" role="status" style="margin-top:var(--space-2)">Belum punya PIN? Minta ke Kakak Pembimbing / panitia.</p>
+            <label for="pin" style="display:block;margin-top:var(--space-4);font-weight:700">Sandi pribadimu, atau PIN dari panitia (masuk pertama kali)</label>
+            <div class="pin-baris"><input class="input" id="pin" type="password" maxlength="40" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="sandi / PIN" aria-describedby="pin-status"><button class="btn btn--cta" type="submit" id="pin-masuk">Masuk</button></div>
+            <label class="lihat-sandi"><input type="checkbox" id="pin-lihat"> Tampilkan</label>
+            <p class="small" id="pin-status" role="status" style="margin-top:var(--space-2)">Belum punya PIN? Minta ke Kakak Pembimbing / panitia. Lupa sandi? Minta panitia reset, kamu akan diberi PIN baru.</p>
+          </form>
+          <form id="f-sandi" hidden novalidate>
+            <div class="sandi-info"><strong>Buat sandi pribadimu</strong><span id="sandi-sub">Masuk berhasil! Sekarang ganti PIN dengan sandi yang mudah kamu ingat. Setelah ini PIN dari panitia tidak berlaku lagi.</span></div>
+            <label for="sandi-baru" style="display:block;margin-top:var(--space-4);font-weight:700">Sandi baru (minimal 6 karakter)</label>
+            <input class="input" id="sandi-baru" type="password" maxlength="40" autocomplete="new-password" autocapitalize="none" spellcheck="false" style="margin-top:var(--space-2)" aria-describedby="sandi-status">
+            <label for="sandi-ulang" style="display:block;margin-top:var(--space-3);font-weight:700">Ulangi sandi baru</label>
+            <input class="input" id="sandi-ulang" type="password" maxlength="40" autocomplete="new-password" autocapitalize="none" spellcheck="false" style="margin-top:var(--space-2)">
+            <label class="lihat-sandi"><input type="checkbox" id="sandi-lihat"> Tampilkan sandi</label>
+            <div class="pin-baris"><button class="btn btn--cta" type="submit" id="sandi-simpan">Simpan sandi &amp; buka kartu</button><button class="btn btn--ghost" type="button" id="sandi-batal" hidden>Batal</button></div>
+            <p class="small" id="sandi-status" role="status" style="margin-top:var(--space-2)">Contoh: gabungan nama panggilan + angka favorit. Jangan beri tahu siapa pun.</p>
           </form>
         </section>
 
         <section id="v-kartu" hidden aria-label="Kartu misi saya">
-          <div class="km-alat"><p class="small muted" id="kartu-info">Ketuk tingkat yang sudah distempel Kakak Pembimbing. Ketuk lagi tingkat terakhir untuk membatalkan.</p><button class="btn btn--soft btn--sm" type="button" id="keluar">Keluar</button></div>
+          <div class="km-alat"><p class="small muted" id="kartu-info">Ketuk tingkat yang sudah distempel Kakak Pembimbing. Ketuk lagi tingkat terakhir untuk membatalkan.</p><span style="display:flex;gap:var(--space-2)"><button class="btn btn--ghost btn--sm" type="button" id="ganti-sandi">Ganti sandi</button><button class="btn btn--soft btn--sm" type="button" id="keluar">Keluar</button></span></div>
           <p class="km-kunci" id="kartu-kunci" hidden>Pencatatan stempel sedang dikunci panitia. Kartumu tetap bisa dilihat.</p>
           <div id="kartu"></div>
         </section>

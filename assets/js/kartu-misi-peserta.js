@@ -1,12 +1,13 @@
-/* Halaman /kartu-misi/ (MRKT-124): peserta lolos mencari namanya, masuk dengan PIN dari panitia, lalu mencatat
-   stempel yang sudah diberikan Kakak Pembimbing. PIN disimpan di perangkat ini agar tidak perlu diketik ulang. */
+/* Halaman /kartu-misi/ (MRKT-124): peserta lolos mencari namanya, masuk pertama kali dengan PIN dari panitia, lalu
+   langsung diminta membuat sandi pribadi yang mudah diingat (PIN tidak berlaku lagi). Setelah itu mencatat stempel yang
+   sudah diberikan Kakak Pembimbing. Perangkat hanya menyimpan token sesi (bukan PIN/sandi). */
 (() => {
   'use strict';
   const {$, toast, post, nf} = window.YCS;
   const API = '/api/kartu-misi', KUNCI = 'ycs_kartu_misi';
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
-  const PESAN = {pin_salah: 'PIN salah. Periksa lagi huruf & angkanya.', terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.', tidak_ditemukan: 'Data peserta tidak ditemukan. Hubungi panitia.', terkunci: 'Pencatatan stempel sedang dikunci panitia.', validation: 'Data tidak valid.', connection: 'Koneksi bermasalah. Coba lagi.'};
+  const PESAN = {pin_salah: 'PIN salah. Periksa lagi huruf & angkanya.', sandi_salah: 'Sandi salah. Lupa? Minta panitia reset, kamu akan diberi PIN baru.', sandi_lemah: 'Sandi minimal 6 karakter.', sesi_habis: 'Sesi berakhir. Silakan masuk lagi.', perlu_sandi: 'Buat sandi pribadi dulu.', terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.', tidak_ditemukan: 'Data peserta tidak ditemukan. Hubungi panitia.', terkunci: 'Pencatatan stempel sedang dikunci panitia.', validation: 'Data tidak valid.', connection: 'Koneksi bermasalah. Coba lagi.'};
   let data = null, pilihan = null, sesi = null, timer = 0;
 
   async function muat() {
@@ -48,25 +49,43 @@
     window.YCSKartuMisi.render($('#kartu'), {misi: data.misi, peserta, total: total || null, edit: !sesi.kunci, baru, onUbah: ubah});
     renderPapan();
   }
-  async function masuk(kode, pin, diam) {
-    const d = await post(API, {aksi: 'masuk', kode, pin});
+  const simpanSesi = () => { try { localStorage.setItem(KUNCI, JSON.stringify({kode: sesi.kode, token: sesi.token})); } catch (e) {} };
+  const hapusSesi = () => { try { localStorage.removeItem(KUNCI); } catch (e) {} };
+  // Setelah masuk: belum punya sandi pribadi → wajib buat dulu; sudah → buka kartu.
+  function lanjut(d, kode) {
+    sesi = {kode, token: d.token, kunci: d.kunci, peserta: d.peserta};
+    simpanSesi();
+    if (d.perluSandi) return mintaSandi(true);
+    tampilKartu(d.peserta);
+    clearInterval(timer); timer = setInterval(segarkan, 60000);
+  }
+  async function masuk(kode, kredensial, diam) {
+    const d = await post(API, {aksi: 'masuk', kode, ...kredensial});
     if (!d.ok) {
-      if (diam) { try { localStorage.removeItem(KUNCI); } catch (e) {} return false; }
+      if (diam) { hapusSesi(); return false; }
       $('#pin-status').textContent = PESAN[d.error] || 'Gagal masuk. Coba lagi.';
       $('#pin').setAttribute('aria-invalid', 'true');
       return false;
     }
-    sesi = {kode, pin, kunci: d.kunci};
-    try { localStorage.setItem(KUNCI, JSON.stringify({kode, pin})); } catch (e) {}
-    tampilKartu(d.peserta);
-    clearInterval(timer); timer = setInterval(segarkan, 60000);
+    lanjut(d, kode);
     return true;
   }
+  function mintaSandi(wajib) {
+    $('#v-kartu').hidden = true; $('#v-masuk').hidden = false;
+    $('#langkah-cari').hidden = true; $('#f-pin').hidden = true; $('#f-sandi').hidden = false;
+    $('#masuk-judul').textContent = wajib ? 'Satu langkah lagi' : 'Ganti sandi';
+    $('#sandi-sub').textContent = wajib ? `Halo ${sesi.peserta.nama.split(/\s+/)[0]}! Sekarang ganti PIN dengan sandi yang mudah kamu ingat. Setelah ini PIN dari panitia tidak berlaku lagi.` : 'Sandi lama langsung tidak berlaku setelah sandi baru disimpan.';
+    $('#sandi-batal').hidden = wajib;
+    $('#sandi-baru').value = ''; $('#sandi-ulang').value = '';
+    $('#sandi-status').textContent = 'Contoh: gabungan nama panggilan + angka favorit. Jangan beri tahu siapa pun.';
+    $('#sandi-baru').focus();
+  }
+  function tutupSandi() { $('#f-sandi').hidden = true; $('#masuk-judul').textContent = 'Masuk ke kartu misimu'; }
   // Muat ulang data publik (peringkat, status kunci) tanpa mengganggu yang sedang mengetuk.
   async function segarkan() {
-    if (!sesi || document.hidden) return;
-    const d = await post(API, {aksi: 'masuk', kode: sesi.kode, pin: sesi.pin});
-    if (!d.ok) return;
+    if (!sesi || document.hidden || !$('#v-kartu').offsetParent) return;
+    const d = await post(API, {aksi: 'masuk', kode: sesi.kode, token: sesi.token});
+    if (!d.ok) { if (d.error === 'sesi_habis') keluar('Sesi berakhir (sandi diganti/di-reset). Silakan masuk lagi.'); return; }
     try { await muat(); } catch (e) {}
     sesi.kunci = d.kunci;
     tampilKartu(d.peserta);
@@ -75,10 +94,12 @@
     if (!sesi) return;
     const lama = sesi.peserta.s[misi];
     tombol.setAttribute('aria-busy', 'true');
-    const d = await post(API, {aksi: 'simpan', kode: sesi.kode, pin: sesi.pin, misi, stempel: ke});
+    const d = await post(API, {aksi: 'simpan', kode: sesi.kode, token: sesi.token, misi, stempel: ke});
     tombol.removeAttribute('aria-busy');
     if (!d.ok) {
       if (d.error === 'terkunci') { sesi.kunci = true; tampilKartu(sesi.peserta); }
+      if (d.error === 'perlu_sandi') return mintaSandi(true);
+      if (d.error === 'sesi_habis') return keluar(PESAN.sesi_habis);
       toast(PESAN[d.error] || 'Gagal menyimpan. Coba lagi.');
       return;
     }
@@ -90,29 +111,49 @@
     const m = data.misi[misi];
     toast(ke > lama ? `Stempel ${m.judul} Tingkat ${ke} tercatat! +${(ke - lama) * data.poinStempel} poin` : `Stempel ${m.judul} dikurangi jadi ${ke}.`);
   }
+  function keluar(pesan) {
+    clearInterval(timer); sesi = null; hapusSesi();
+    tutupSandi();
+    $('#v-kartu').hidden = true; $('#v-masuk').hidden = false; kembaliCari(); renderPapan();
+    if (pesan) toast(pesan);
+  }
 
   $('#cari').addEventListener('input', cari);
   $('#cari-hasil').addEventListener('click', (e) => { const b = e.target.closest('[data-kode]'); if (b) pilih(b.dataset.kode); });
   $('#pin-ganti').addEventListener('click', kembaliCari);
-  $('#pin').addEventListener('input', () => { $('#pin').value = $('#pin').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('#pin').removeAttribute('aria-invalid'); });
+  $('#pin').addEventListener('input', () => { $('#pin').removeAttribute('aria-invalid'); });
+  $('#pin-lihat').addEventListener('change', (e) => { $('#pin').type = e.target.checked ? 'text' : 'password'; });
+  $('#sandi-lihat').addEventListener('change', (e) => { $('#sandi-baru').type = $('#sandi-ulang').type = e.target.checked ? 'text' : 'password'; });
   $('#f-pin').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const pin = $('#pin').value.trim();
-    if (pin.length !== 6) { $('#pin-status').textContent = 'PIN terdiri dari 6 huruf/angka.'; return; }
+    const pin = $('#pin').value;
+    if (pin.trim().length < 6) { $('#pin-status').textContent = 'Masukkan PIN (6 karakter) atau sandi pribadimu.'; return; }
     const b = $('#pin-masuk'); b.disabled = true;
-    try { await masuk(pilihan.kode, pin); } finally { b.disabled = false; }
+    try { await masuk(pilihan.kode, {pin}); } finally { b.disabled = false; }
   });
-  $('#keluar').addEventListener('click', () => {
-    clearInterval(timer); sesi = null;
-    try { localStorage.removeItem(KUNCI); } catch (e) {}
-    $('#v-kartu').hidden = true; $('#v-masuk').hidden = false; kembaliCari(); renderPapan();
+  $('#f-sandi').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const baru = $('#sandi-baru').value, st = $('#sandi-status');
+    if (baru.length < 6 || !baru.trim()) { st.textContent = PESAN.sandi_lemah; $('#sandi-baru').focus(); return; }
+    if (baru !== $('#sandi-ulang').value) { st.textContent = 'Kedua sandi tidak sama. Ketik ulang.'; $('#sandi-ulang').focus(); return; }
+    const b = $('#sandi-simpan'); b.disabled = true;
+    const d = await post(API, {aksi: 'sandi', kode: sesi.kode, token: sesi.token, sandiBaru: baru});
+    b.disabled = false;
+    if (!d.ok) { if (d.error === 'sesi_habis') return keluar(PESAN.sesi_habis); st.textContent = PESAN[d.error] || 'Gagal menyimpan sandi. Coba lagi.'; return; }
+    tutupSandi();
+    lanjut(d, sesi.kode);
+    toast('Sandi tersimpan! Mulai sekarang masuk pakai sandi ini.');
   });
+  $('#sandi-batal').addEventListener('click', () => { tutupSandi(); tampilKartu(sesi.peserta); });
+  $('#ganti-sandi').addEventListener('click', () => mintaSandi(false));
+  $('#keluar').addEventListener('click', () => keluar());
 
   (async () => {
     try { await muat(); } catch (e) { $('#cari-info').textContent = 'Gagal memuat daftar peserta. Muat ulang halaman.'; return; }
     $('#cari-info').textContent = data.peserta.length ? `${nf.format(data.peserta.length)} peserta terdaftar. Ketik minimal 3 huruf.` : 'Daftar peserta lolos belum diunggah panitia.';
     let simpanan = null; try { simpanan = JSON.parse(localStorage.getItem(KUNCI) || 'null'); } catch (e) {}
-    if (simpanan && simpanan.kode && await masuk(simpanan.kode, simpanan.pin, true)) return;
+    // simpanan lama (versi awal menyimpan PIN) tetap bisa dipakai sekali untuk masuk lalu diarahkan membuat sandi
+    if (simpanan && simpanan.kode && (simpanan.token || simpanan.pin) && await masuk(simpanan.kode, simpanan.token ? {token: simpanan.token} : {pin: simpanan.pin}, true)) return;
     const qs = new URLSearchParams(location.search).get('kode');
     if (qs) pilih(qs.toLowerCase());
   })();

@@ -25,7 +25,7 @@ const PIN_HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I/L agar tid
 function buatKartuMisi(o) {
   const now = o.now || Date.now;
   const rahasia = o.rahasia || crypto.randomBytes(32).toString('hex'); // tanpa rahasia (uji): PIN berubah tiap restart
-  const st = () => { const s = o.state(); s.kartuMisi = s.kartuMisi || {}; const k = s.kartuMisi; k.p = k.p || {}; k.ver = k.ver || {}; return k; };
+  const st = () => { const s = o.state(); s.kartuMisi = s.kartuMisi || {}; const k = s.kartuMisi; k.p = k.p || {}; k.ver = k.ver || {}; k.sandi = k.sandi || {}; return k; };
   const gagal = new Map(); // 'k:'+kode | 'i:'+ip → {n, sampai}
 
   const pinDari = (kode) => {
@@ -53,15 +53,30 @@ function buatKartuMisi(o) {
 
   function batas(kunci) { const g = gagal.get(kunci); return g && g.sampai > now() ? g.n : 0; }
   function catatGagal(kunci) { const g = gagal.get(kunci); const baru = g && g.sampai > now() ? g : {n: 0, sampai: now() + 15 * 60e3}; baru.n++; gagal.set(kunci, baru); }
-  // Verifikasi kode + PIN: maks 8 salah per peserta & 30 salah per IP dalam 15 menit.
+
+  // Sandi pribadi (MRKT-124 lanjutan): setelah masuk pertama dengan PIN dari panitia, peserta wajib membuat sandi
+  // sendiri yang mudah diingat. Sejak itu PIN tidak berlaku lagi; admin "Reset sandi" = PIN baru + sandi dihapus.
+  // Disimpan sebagai scrypt(salt) — sandi asli tidak pernah disimpan.
+  const sandiDari = (kode) => st().sandi[kode] || null;
+  const hashSandi = (sandi, salt) => crypto.scryptSync(String(sandi), Buffer.from(salt, 'base64'), 32, {N: 8192}).toString('base64');
+  // Token sesi di perangkat peserta: turunan rahasia + versi PIN + hash sandi → otomatis batal saat sandi/PIN berubah.
+  const tokenDari = (kode) => 's1.' + crypto.createHmac('sha256', rahasia).update('sesi|' + kode + '|' + (st().ver[kode] || 0) + '|' + ((sandiDari(kode) || {}).h || '')).digest('base64url').slice(0, 32);
+  function catat(kode, entri) {
+    const k = st(), r = k.p[kode] || {s: stempelDari(kode), log: []};
+    r.log = [entri, ...(r.log || [])].slice(0, 40);
+    k.p[kode] = r;
+  }
+  // Verifikasi kode + (token | sandi pribadi | PIN bila belum punya sandi): maks 8 salah per peserta & 30 per IP / 15 menit.
   function sahkan(p, ip) {
     const kode = String((p && p.kode) || '').trim().toLowerCase();
     if (!/^duta-[a-z0-9]{6}$/.test(kode)) return {error: 'validation'};
-    if (batas('k:' + kode) >= 8 || batas('i:' + ip) >= 30) return {error: 'terlalu_banyak'};
     const peserta = daftar().find((x) => x.kode === kode);
     if (!peserta) return {error: 'tidak_ditemukan'};
-    const pin = String(p.pin || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!samaPin(pin, pinDari(kode))) { catatGagal('k:' + kode); catatGagal('i:' + ip); return {error: 'pin_salah'}; }
+    if (typeof p.token === 'string' && p.token) return samaPin(p.token, tokenDari(kode)) ? {peserta} : {error: 'sesi_habis'};
+    if (batas('k:' + kode) >= 8 || batas('i:' + ip) >= 30) return {error: 'terlalu_banyak'};
+    const sd = sandiDari(kode), isian = String(p.pin || '');
+    const sah = sd ? samaPin(hashSandi(isian, sd.salt), sd.h) : samaPin(isian.toUpperCase().replace(/[^A-Z0-9]/g, ''), pinDari(kode));
+    if (!sah) { catatGagal('k:' + kode); catatGagal('i:' + ip); return {error: sd ? 'sandi_salah' : 'pin_salah'}; }
     return {peserta};
   }
   function ubah(kode, misi, nilai, oleh) {
@@ -70,41 +85,59 @@ function buatKartuMisi(o) {
     const dari = r.s[misi];
     if (dari === nilai) return false;
     r.s[misi] = nilai; r.t = now();
-    r.log = [[now(), misi, dari, nilai, oleh], ...(r.log || [])].slice(0, 40);
     k.p[kode] = r;
+    catat(kode, [now(), misi, dari, nilai, oleh]);
     o.ubah();
     return true;
   }
+  const sandiValid = (x) => typeof x === 'string' && x.length >= 6 && x.length <= 40 && /\S/.test(x);
 
-  // POST publik: masuk (cek PIN) · simpan (misi 0–9, stempel 0–3). Stempel = jumlah tingkat yang sudah dicapai,
-  // jadi otomatis berurutan (Tingkat 1 → 2 → 3) sesuai aturan kartu.
+  // POST publik: masuk · sandi (buat/ganti sandi pribadi) · simpan (misi 0–9, stempel 0–3). Stempel = jumlah tingkat
+  // yang sudah dicapai, jadi otomatis berurutan (Tingkat 1 → 2 → 3) sesuai aturan kartu.
   function post(p, ip) {
-    if (!p || !['masuk', 'simpan'].includes(p.aksi)) return {ok: false, error: 'validation'};
+    if (!p || !['masuk', 'sandi', 'simpan'].includes(p.aksi)) return {ok: false, error: 'validation'};
     const v = sahkan(p, ip || 'x');
     if (v.error) return {ok: false, error: v.error};
-    if (p.aksi === 'masuk') return {ok: true, peserta: v.peserta, kunci: !!st().kunci};
+    const kode = v.peserta.kode;
+    if (p.aksi === 'masuk') return {ok: true, peserta: v.peserta, kunci: !!st().kunci, perluSandi: !sandiDari(kode), token: tokenDari(kode)};
+    if (p.aksi === 'sandi') {
+      if (!sandiValid(p.sandiBaru)) return {ok: false, error: 'sandi_lemah'};
+      const salt = crypto.randomBytes(16).toString('base64');
+      const lama = !!sandiDari(kode);
+      st().sandi[kode] = {h: hashSandi(p.sandiBaru, salt), salt, t: now()};
+      catat(kode, [now(), 'sandi', 0, 0, lama ? 'peserta ganti sandi' : 'peserta buat sandi']);
+      o.ubah();
+      return {ok: true, peserta: v.peserta, kunci: !!st().kunci, perluSandi: false, token: tokenDari(kode)};
+    }
+    if (!sandiDari(kode)) return {ok: false, error: 'perlu_sandi'};
     if (st().kunci) return {ok: false, error: 'terkunci'};
     const misi = Number(p.misi), nilai = Number(p.stempel);
     if (!Number.isInteger(misi) || misi < 0 || misi >= N || !Number.isInteger(nilai) || nilai < 0 || nilai > MAKS_TINGKAT) return {ok: false, error: 'validation'};
-    ubah(v.peserta.kode, misi, nilai, 'peserta');
-    return {ok: true, peserta: daftar().find((x) => x.kode === v.peserta.kode)};
+    ubah(kode, misi, nilai, 'peserta');
+    return {ok: true, peserta: daftar().find((x) => x.kode === kode)};
   }
 
-  // Admin (POST /api/admin → admin-primer, perintah 'kartu-misi'): daftar + PIN, ubah stempel, ganti PIN, kunci.
+  // Admin (POST /api/admin → admin-primer, perintah 'kartu-misi'): daftar + PIN, ubah stempel, reset sandi/PIN, kunci,
+  // dan `log` = 200 perubahan terbaru semua peserta (siapa, misi apa, dari → ke, oleh peserta/admin, kapan).
   function admin(d) {
     d = d || {};
     const kode = String(d.kode || '').toLowerCase();
     if (d.aksi === 'kunci') { st().kunci = !!d.kunci; o.ubah(); }
     else if (d.aksi === 'pin-baru') {
       if (!daftar().some((x) => x.kode === kode)) return {ok: false, error: 'tidak_ditemukan'};
-      const k = st(); k.ver[kode] = (k.ver[kode] || 0) + 1; o.ubah();
+      const k = st(); k.ver[kode] = (k.ver[kode] || 0) + 1; delete k.sandi[kode];
+      catat(kode, [now(), 'reset', 0, 0, 'admin reset sandi/PIN']);
+      o.ubah();
     } else if (d.aksi === 'atur') {
       if (!daftar().some((x) => x.kode === kode)) return {ok: false, error: 'tidak_ditemukan'};
       if (!Array.isArray(d.s) || d.s.length !== N || !d.s.every((x) => Number.isInteger(x) && x >= 0 && x <= MAKS_TINGKAT)) return {ok: false, error: 'validation'};
       d.s.forEach((x, i) => ubah(kode, i, x, 'admin'));
     } else if (d.aksi && d.aksi !== 'daftar') return {ok: false, error: 'validation'};
-    const ps = daftar().map((x) => ({...x, pin: pinDari(x.kode), log: ((st().p[x.kode] || {}).log || []).slice(0, 10)}));
-    return {ok: true, misi: MISI, kunci: !!st().kunci, peserta: ps};
+    const ps = daftar().map((x) => { const sd = sandiDari(x.kode); return {...x, pin: pinDari(x.kode), sandi: !!sd, sandiT: sd ? sd.t : null, log: ((st().p[x.kode] || {}).log || []).slice(0, 10)}; });
+    const log = [];
+    ps.forEach((x) => ((st().p[x.kode] || {}).log || []).forEach((l) => log.push({t: l[0], kode: x.kode, nama: x.nama, sekolah: x.sekolah, misi: l[1], dari: l[2], ke: l[3], oleh: l[4]})));
+    log.sort((a, b) => b.t - a.t);
+    return {ok: true, misi: MISI, kunci: !!st().kunci, peserta: ps, log: log.slice(0, 200)};
   }
 
   return {publik, post, admin, pinDari, MISI};
