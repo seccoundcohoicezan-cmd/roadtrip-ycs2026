@@ -53,7 +53,54 @@
     </article>`;
     if (o.edit && o.onUbah) el.querySelectorAll('button[data-misi]').forEach((b) => b.addEventListener('click', () => o.onUbah(Number(b.dataset.misi), Number(b.dataset.ke), b)));
   }
+  /* ---------- Papan poin ala leaderboard: podium 3 besar + daftar peringkat + posisi saya ---------- */
+  const inisial = (n) => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const pendek = (n) => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
+  // Thumbnail ringan seperti kartu finalis di beranda (foto asli bisa MB-an).
+  function fotoKecil(u) {
+    const m = /^https:\/\/events\.stekom\.ac\.id\/api\/media\/(\d+)\/view/.exec(u || '');
+    if (m) return '/assets/img/finalis/' + m[1] + '.webp';
+    const g = /^(https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+)(?:=[\w-]*)?$/.exec(u || '');
+    return g ? g[1] + '=w160-rw' : u;
+  }
+  const avatar = (p, cls) => `<span class="lb-av ${cls || ''}" aria-hidden="true"><span>${esc(inisial(p.nama))}</span>${p.foto ? `<img src="${esc(fotoKecil(p.foto))}" data-asli="${esc(p.foto)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}</span>`;
+  const MEDALI = ['emas', 'perak', 'perunggu'];
+  function podium(top) {
+    const kursi = [1, 0, 2].map((i) => {
+      const p = top[i], kelas = 'lb-kursi lb-kursi--' + MEDALI[i];
+      if (!p) return `<li class="${kelas} is-kosong"><span class="lb-av lb-av--besar" aria-hidden="true"><span>?</span></span><span class="lb-kursi__nama">Kursi kosong</span><span class="lb-kursi__poin">– poin</span><span class="lb-kursi__balok"><b>${i + 1}</b></span></li>`;
+      return `<li class="${kelas}${p.saya ? ' is-saya' : ''}">${i === 0 ? '<span class="lb-mahkota" aria-hidden="true">👑</span>' : ''}${avatar(p, 'lb-av--besar')}<span class="lb-kursi__nama" title="${esc(p.nama)}">${esc(pendek(p.nama))}${p.saya ? ' <em>(kamu)</em>' : ''}</span><span class="lb-kursi__poin"><b>${nf.format(p.poin)}</b> poin</span><span class="lb-kursi__balok"><b>${p.peringkat}</b><small>${p.stempel} stempel</small></span><span class="visually-hidden">Peringkat ${p.peringkat}: ${esc(p.nama)}, ${p.poin} poin</span></li>`;
+    }).join('');
+    return `<ol class="lb-podium" aria-label="Tiga besar">${kursi}</ol>`;
+  }
+  function baris(p, maks) {
+    const persen = Math.round(p.stempel / maks * 100);
+    return `<li class="lb-baris${p.saya ? ' is-saya' : ''}"><span class="lb-no">${p.peringkat || '–'}</span>${avatar(p)}<span class="lb-baris__isi"><strong>${esc(p.nama)}${p.saya ? ' <em>(kamu)</em>' : ''}</strong><small>${esc(p.sekolah)}</small><span class="lb-mini" aria-hidden="true"><span style="width:${persen}%"></span></span></span><span class="lb-poin"><b>${nf.format(p.poin)}</b><small>${p.stempel}/${maks}</small></span></li>`;
+  }
+  // o: {peserta (urut peringkat), saya: kode|null, semua: bool, maks: 30}
+  function papan(el, o) {
+    const maks = o.maks || 30;
+    const ada = o.peserta.filter((p) => p.stempel).map((p) => ({...p, saya: p.kode === o.saya}));
+    const saya = o.saya ? (ada.find((p) => p.saya) || null) : null;
+    const top = ada.slice(0, 3), sisa = ada.slice(3, o.semua ? ada.length : 10);
+    let catatan = '';
+    if (o.saya && saya) {
+      const atas = ada[ada.indexOf(saya) - 1];
+      catatan = saya.peringkat === 1 ? '🔥 Kamu memimpin! Pertahankan posisimu.' : atas ? `Kamu peringkat <b>#${saya.peringkat}</b> · butuh <b>${nf.format(atas.poin - saya.poin + 10)} poin</b> lagi untuk menyalip ${esc(pendek(atas.nama))}.` : '';
+    } else if (o.saya) catatan = 'Catat stempel pertamamu untuk masuk papan!';
+    const luar = saya && !top.includes(saya) && !sisa.includes(saya);
+    el.innerHTML = `<div class="lb">
+      ${podium(top)}
+      ${ada.length ? '' : '<p class="lb-kosong">Belum ada stempel tercatat.<br><b>Jadilah yang pertama naik podium!</b></p>'}
+      ${sisa.length ? `<ol class="lb-daftar" start="4">${sisa.map((p) => baris(p, maks)).join('')}</ol>` : ''}
+      ${luar ? `<div class="lb-pisah" aria-hidden="true">• • •</div><ol class="lb-daftar">${baris(saya, maks)}</ol>` : ''}
+      ${catatan ? `<p class="lb-catatan">${catatan}</p>` : ''}
+    </div>`;
+    el.querySelectorAll('.lb-av img').forEach((img) => { img.onerror = () => { if (img.dataset.asli && img.src !== img.dataset.asli) img.src = img.dataset.asli; else img.remove(); }; });
+    return {ada: ada.length, lebih: ada.length > 10};
+  }
+
   // Ringkasan mini untuk kartu daftar finalis: "120 poin".
   const ringkas = (p) => (p && p.stempel ? `<span class="km-badge" title="${p.stempel} stempel kartu misi"><span aria-hidden="true">★</span> ${nf.format(p.poin)} poin</span>` : '');
-  window.YCSKartuMisi = {render, ringkas, MAKS};
+  window.YCSKartuMisi = {render, ringkas, papan, MAKS};
 })();

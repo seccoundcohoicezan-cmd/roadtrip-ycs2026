@@ -17,11 +17,14 @@
     renderPapan();
     return d;
   }
+  let papanSemua = false;
   function renderPapan() {
-    const top = data.peserta.filter((p) => p.stempel).slice(0, 10);
-    $('#papan-ringkas').textContent = `${nf.format(data.peserta.filter((p) => p.stempel).length)} dari ${nf.format(data.peserta.length)} peserta sudah punya stempel.`;
-    $('#papan').innerHTML = top.map((p) => `<li class="${sesi && sesi.kode === p.kode ? 'is-saya' : ''}"><span class="no">${p.peringkat}</span><span><strong>${esc(p.nama)}</strong><small>${esc(p.sekolah)} · ${p.stempel} stempel</small></span><b>${nf.format(p.poin)}</b></li>`).join('')
-      || '<li><span class="no">–</span><span><strong>Belum ada stempel tercatat</strong><small>Jadilah yang pertama!</small></span><b>0</b></li>';
+    const ada = data.peserta.filter((p) => p.stempel).length;
+    $('#papan-ringkas').textContent = ada ? `${nf.format(ada)} dari ${nf.format(data.peserta.length)} peserta sudah mengumpulkan stempel.` : `${nf.format(data.peserta.length)} peserta siap berburu stempel.`;
+    const r = window.YCSKartuMisi.papan($('#papan'), {peserta: data.peserta, saya: sesi && sesi.kode, semua: papanSemua, maks: data.misi.length * data.maksTingkat});
+    $('#papan-semua').hidden = !r.lebih;
+    $('#papan-semua').textContent = papanSemua ? 'Tampilkan 10 besar' : `Lihat semua (${nf.format(r.ada)})`;
+    $('#papan-waktu').textContent = 'Live · ' + new Date(data.diperbarui).toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'}) + ' WIB';
   }
   function cari() {
     const q = norm($('#cari').value);
@@ -119,6 +122,9 @@
   }
 
   $('#cari').addEventListener('input', cari);
+  $('#papan-semua').addEventListener('click', () => { papanSemua = !papanSemua; renderPapan(); });
+  // papan ikut segar tiap menit walau belum masuk
+  setInterval(() => { if (!document.hidden && !sesi) muat().catch(() => {}); }, 60000);
   $('#cari-hasil').addEventListener('click', (e) => { const b = e.target.closest('[data-kode]'); if (b) pilih(b.dataset.kode); });
   $('#pin-ganti').addEventListener('click', kembaliCari);
   $('#pin').addEventListener('input', () => { $('#pin').removeAttribute('aria-invalid'); });

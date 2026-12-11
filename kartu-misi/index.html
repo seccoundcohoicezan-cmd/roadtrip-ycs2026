@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="/assets/css/kartu-misi.css">
   <style>
     .km-hal { display: grid; gap: var(--space-5); align-items: start; }
-    @media (min-width: 64rem) { .km-hal { grid-template-columns: minmax(0, 1fr) 20rem; } }
+    @media (min-width: 64rem) { .km-hal { grid-template-columns: minmax(0, 1fr) 24rem; } }
     .cari-hasil { list-style: none; display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; max-height: 22rem; overflow: auto; }
     .cari-hasil button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
     .cari-hasil button:hover, .cari-hasil button:focus-visible { border-color: var(--blue-500); outline: none; box-shadow: var(--ring); }
@@ -53,13 +53,12 @@
     .link-btn { border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: var(--tap); }
     .km-alat { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
     .km-kunci { padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--warning-bg); color: var(--text); font-weight: 600; margin-bottom: var(--space-3); }
-    .papan { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
-    .papan li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--r-md); background: var(--surface-soft); }
-    .papan li.is-saya { outline: 2px solid var(--sun-400); }
-    .papan .no { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--blue-600); color: var(--white); font-weight: 800; }
-    .papan li:nth-child(1) .no { background: var(--sun-400); color: var(--navy-900); }
-    .papan small { display: block; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .papan b { font-variant-numeric: tabular-nums; }
+    .papan-kepala { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+    .papan-live { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 800; color: var(--text-2); }
+    .papan-live i { width: 8px; height: 8px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 0 rgb(34 197 94 / .6); animation: denyut 1.8s infinite; }
+    @keyframes denyut { 70% { box-shadow: 0 0 0 8px rgb(34 197 94 / 0); } 100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } }
+    @media (prefers-reduced-motion: reduce) { .papan-live i { animation: none; } }
+    .papan-kaki { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
     .tugas { margin: var(--space-3) 0 0; padding-left: 1.25rem; display: grid; gap: var(--space-2); }
   </style>
 </head>
@@ -132,7 +131,13 @@
         </section>
       </div>
       <aside>
-        <section class="card" aria-labelledby="cara-judul">
+        <section class="card" aria-labelledby="papan-judul">
+          <div class="papan-kepala"><h2 id="papan-judul">🏆 Papan Poin</h2><span class="papan-live"><i aria-hidden="true"></i><span id="papan-waktu">Live</span></span></div>
+          <p class="card__sub" id="papan-ringkas"></p>
+          <div id="papan" style="margin-top:var(--space-3)" aria-live="polite"></div>
+          <div class="papan-kaki"><small class="muted" id="papan-info">1 stempel = 10 poin · maks 300 poin</small><button class="btn btn--soft btn--sm" type="button" id="papan-semua" hidden>Lihat semua peringkat</button></div>
+        </section>
+        <section class="card" style="margin-top:var(--space-4)" aria-labelledby="cara-judul">
           <h2 id="cara-judul">Cara pakai</h2>
           <ol class="tugas">
             <li>Kerjakan misi dan tunjukkan buktinya ke <b>Kakak Pembimbing</b>.</li>
@@ -140,11 +145,6 @@
             <li>1 stempel = <b>10 poin</b>, maks 3 stempel per misi (Tingkat 1 → 2 → 3).</li>
             <li>Catat dengan jujur: panitia mencocokkan dengan kartu fisik. Kecurangan = diskualifikasi.</li>
           </ol>
-        </section>
-        <section class="card" style="margin-top:var(--space-4)" aria-labelledby="papan-judul">
-          <h2 id="papan-judul">Papan poin</h2>
-          <p class="card__sub" id="papan-ringkas"></p>
-          <ol class="papan" id="papan"></ol>
         </section>
       </aside>
     </div>
