@@ -302,7 +302,7 @@ function buatApi(data, o = {}) {
     'GET misi': {fn: () => jawab(data.monster.misiLobi(), 'public, max-age=0, s-maxage=30, stale-while-revalidate=30')},
     'POST duta': {maks: 2048, fn: (p, ip) => { const d = p && p.aksi === 'kata' ? duta.tulisKata(p, ipHash(ip) || 'x') : {ok: false, error: 'validation'}; return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'terlalu_banyak' ? 429 : d.error === 'tidak_ditemukan' ? 404 : 422); }},
     'GET kartu-misi': {fn: () => jawab(kartuMisi.publik(), 'public, max-age=0, s-maxage=15, stale-while-revalidate=60')},
-    'POST kartu-misi': {maks: 1024, fn: (p, ip) => { const d = kartuMisi.post(p, ipHash(ip) || 'x'); return jawab(d, CACHE.tidak, d.ok ? 200 : ({validation: 400, pin_salah: 401, tidak_ditemukan: 404, terkunci: 423, terlalu_banyak: 429}[d.error] || 422)); }},
+    'POST kartu-misi': {maks: 1024, fn: (p, ip) => { const d = kartuMisi.post(p, ipHash(ip) || 'x'); return jawab(d, CACHE.tidak, d.ok ? 200 : ({validation: 400, sandi_lemah: 400, pin_salah: 401, sandi_salah: 401, sesi_habis: 401, perlu_sandi: 403, tidak_ditemukan: 404, terkunci: 423, terlalu_banyak: 429}[d.error] || 422)); }},
     'GET duta': {fn: (p, ip, url) => { const d = duta.lihat(url.searchParams.get('kode') || ''); return jawab(d, 'public, max-age=0, s-maxage=20, stale-while-revalidate=60', d.ok ? 200 : 404); }},
   };
   return {rute, STATUS, blast};
