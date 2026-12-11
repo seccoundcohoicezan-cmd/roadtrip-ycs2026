@@ -22,6 +22,7 @@ Browser ──► Vercel (file statis) ──rewrite /api/*──► Server YCS 
 index.html            beranda (HTML + CSS + JS satu file)
 admin/                panel admin (password, sesi 6 jam)
 klaim/ dana-kaget/ survei/ privasi/ harapan/   halaman turunan
+kartu-misi/           peserta lolos mencatat stempel Kartu Misi (PIN dari admin → tab Kartu Misi; MRKT-124)
 assets/js/            festival.js (panggung festival), kartu.js (kartu unduhan piksel Festival 1 Kata, dimuat saat dibutuhkan), monster.js (Lawan Monster), monster-aturan.js, halaman.js
 assets/img|svg|data/  aset gambar & data wilayah
 server/               backend (Dokploy):

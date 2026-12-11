@@ -134,3 +134,13 @@ Halaman `/klaim/` mengisi kode (query) dan email (fragmen `#email=`, tidak terki
 - `bekal` = `{misi, totalMisi, perPeti, peti, sisa: {racun, gempa, petir}, tap, hpMaks, selesai, hari, hadiahHari, besok, sudahDapat, mode, reset}`. Ikut juga di respons `saya`.
 - `GET /api/misi` kini juga berisi `hadiah: {mode, hariIni, besok, reset, perPeti}` untuk lobi.
 - `GET /api/monster` kini selalu menyertakan `hadiahTop` (nominal Top kontributor dari `monster_hadiah_top`) bila diatur, untuk papan hadiah lobi.
+
+### Kartu Misi peserta lolos (MRKT-124) — `server/kartu-misi.cjs`
+10 misi × 3 tingkat; 1 tingkat = 1 stempel = 10 poin (maks 30 stempel / 300 poin). Peserta = baris tab **Finalis** yang tampil (kode sama dengan duta, `duta-xxxxxx`). Stempel disimpan di state server (`primer.json`), tidak diteruskan ke Sheet.
+- `GET /api/kartu-misi` (cache 15 dtk) → `{misi[{id, judul, nama, ikon, waktu, tempat, ket, tingkat[3]}], poinStempel, maksTingkat, kunci, peserta[{kode, nama, sekolah, kota, provinsi, s[10] (0–3), stempel, poin, selesai, peringkat|null, t}], diperbarui}`. Tanpa PIN. Beranda mencocokkan peserta ke kartu finalis lewat nama+sekolah.
+- `POST /api/kartu-misi`:
+  - `{aksi:'masuk', kode, pin}` → `{peserta, kunci}`
+  - `{aksi:'simpan', kode, pin, misi (0–9), stempel (0–3)}` → `{peserta}`. Stempel = jumlah tingkat tercapai (otomatis berurutan T1→T2→T3); boleh turun untuk koreksi.
+  - Galat: `validation` 400, `pin_salah` 401, `tidak_ditemukan` 404, `terkunci` 423 (dikunci admin), `terlalu_banyak` 429 (8 PIN salah/peserta atau 30/IP per 15 menit).
+- PIN 6 karakter = HMAC(`PRIMARY_SECRET`, kode + versi) — tidak disimpan; ganti PIN = versi naik.
+- Admin `admin-primer` + `perintah: 'kartu-misi'`, `data.aksi`: `daftar` (+PIN, 10 log terakhir), `atur {kode, s[10]}`, `pin-baru {kode}`, `kunci {kunci}`. Halaman peserta: `/kartu-misi/` (noindex).

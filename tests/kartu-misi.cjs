@@ -1,0 +1,78 @@
+// Uji Kartu Misi (MRKT-124): daftar publik tanpa PIN, masuk dengan PIN, simpan stempel 0–3, kunci, batas salah PIN, admin.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {muat} = require('../server/gas-memori.cjs');
+const {buatApi} = require('../server/api.cjs');
+const {kodeDuta} = require('../server/duta.cjs');
+
+function siapkan() {
+  const app = muat();
+  app.get('siapkan');
+  app.sheets.Finalis.rows.push(['Ani Lestari', 'SMA 1 Kudus', 'Kudus', 'Jawa Tengah', 'Golden Buzzer', '', 'YA'], ['Budi Santoso', 'SMK 2 Bali', 'Denpasar', 'Bali', 'Umum', '', ''], ['Citra Disembunyikan', 'SMA 3', 'X', 'Y', '', '', 'TIDAK']);
+  let ditandai = 0;
+  const data = {app, tandai() { ditandai++; }, monster: {state: {}, segarkan() {}, lihat: () => ({ok: true, fase: 'mati'}), pemenangPublik: () => ({ok: true, pemenang: []})}, tertunda: () => false, info: {}, adaSheet: false};
+  const {rute} = buatApi(data, {rahasia: 'r'.repeat(40), tanpaTimer: true});
+  const token = app.post({aksi: 'admin-login', sandi: app.sheets.Admin.rows[1][1]}).token;
+  const admin = (d) => rute['POST admin'].fn({aksi: 'admin-primer', token, perintah: 'kartu-misi', data: d}, '9.9.9.9');
+  return {app, rute, data, admin, ditandai: () => ditandai};
+}
+const ani = kodeDuta('Ani Lestari', 'SMA 1 Kudus');
+const kirim = (rute, body, ip = '1.1.1.1') => rute['POST kartu-misi'].fn(body, ip);
+
+test('GET publik: 10 misi, peserta tampil (yang disembunyikan tidak), tanpa PIN, cache singkat', async () => {
+  const {rute} = siapkan();
+  const j = await rute['GET kartu-misi'].fn(null, '', new URL('http://x/api/kartu-misi'));
+  assert.equal(j.kode, 200); assert.match(j.cache, /s-maxage=15/);
+  assert.equal(j.body.misi.length, 10);
+  assert.deepEqual(j.body.peserta.map((p) => p.nama).sort(), ['Ani Lestari', 'Budi Santoso']);
+  const p = j.body.peserta[0];
+  assert.deepEqual(p.s, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); assert.equal(p.poin, 0); assert.equal(p.peringkat, null);
+  assert.ok(!JSON.stringify(j.body).includes('"pin"'));
+});
+
+test('masuk & simpan stempel dengan PIN; poin = stempel × 10; peringkat', async () => {
+  const {rute, admin} = siapkan();
+  const pin = (await admin({aksi: 'daftar'})).body.peserta.find((p) => p.kode === ani).pin;
+  assert.match(pin, /^[A-Z2-9]{6}$/);
+  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin: 'XXXXXX'})).kode, 401);
+  const m = await kirim(rute, {aksi: 'masuk', kode: ani, pin: pin.toLowerCase()});
+  assert.equal(m.kode, 200); assert.equal(m.body.peserta.nama, 'Ani Lestari');
+  let s = await kirim(rute, {aksi: 'simpan', kode: ani, pin, misi: 2, stempel: 3});
+  assert.equal(s.kode, 200); assert.equal(s.body.peserta.s[2], 3); assert.equal(s.body.peserta.poin, 30);
+  s = await kirim(rute, {aksi: 'simpan', kode: ani, pin, misi: 0, stempel: 1});
+  assert.equal(s.body.peserta.poin, 40); assert.equal(s.body.peserta.peringkat, 1);
+  assert.equal((await kirim(rute, {aksi: 'simpan', kode: ani, pin, misi: 10, stempel: 1})).kode, 400);
+  assert.equal((await kirim(rute, {aksi: 'simpan', kode: ani, pin, misi: 1, stempel: 4})).kode, 400);
+  const g = (await rute['GET kartu-misi'].fn(null, '', new URL('http://x'))).body;
+  assert.equal(g.peserta[0].kode, ani); assert.equal(g.peserta[0].stempel, 4); assert.equal(g.peserta[1].peringkat, null);
+  const log = (await admin({aksi: 'daftar'})).body.peserta.find((p) => p.kode === ani).log;
+  assert.equal(log.length, 2); assert.equal(log[0][4], 'peserta');
+});
+
+test('kunci: simpan ditolak 423, masuk tetap bisa; admin bisa ubah & ganti PIN', async () => {
+  const {rute, admin} = siapkan();
+  const pin = (await admin({})).body.peserta.find((p) => p.kode === ani).pin;
+  await admin({aksi: 'kunci', kunci: true});
+  assert.equal((await kirim(rute, {aksi: 'simpan', kode: ani, pin, misi: 0, stempel: 1})).kode, 423);
+  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin})).kode, 200);
+  const a = await admin({aksi: 'atur', kode: ani, s: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]});
+  assert.equal(a.body.peserta.find((p) => p.kode === ani).poin, 300);
+  assert.equal((await admin({aksi: 'atur', kode: ani, s: [1]})).kode, 400);
+  const baru = (await admin({aksi: 'pin-baru', kode: ani})).body.peserta.find((p) => p.kode === ani).pin;
+  assert.notEqual(baru, pin);
+  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin})).kode, 401);
+  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin: baru})).kode, 200);
+});
+
+test('PIN salah berulang dibatasi per peserta', async () => {
+  const {rute, admin} = siapkan();
+  const pin = (await admin({})).body.peserta.find((p) => p.kode === ani).pin;
+  for (let i = 0; i < 8; i++) assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin: 'AAAAAA'}, '2.2.2.' + i)).kode, 401);
+  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin})).kode, 429);
+});
+
+test('admin tanpa sesi ditolak', async () => {
+  const {rute} = siapkan();
+  const j = await rute['POST admin'].fn({aksi: 'admin-primer', token: 'x'.repeat(40), perintah: 'kartu-misi', data: {}}, '1.1.1.1');
+  assert.equal(j.body.error, 'sesi_habis');
+});

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/logo/ycs2026-ikon-192.png">
+  <link rel="apple-touch-icon" href="/assets/img/logo/ycs2026-apple-180.png">
+  <title>Kartu Misi Peserta YCS 2026 — Catat stempelmu</title>
+  <!-- pratinjau link (tools/og-meta.py) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Youth Character Summit 2026">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="Kartu Misi Peserta — YCS 2026">
+  <meta property="og:description" content="Kumpulkan stempel 10 misi Youth Character Summit 2026 dan pantau poinmu.">
+  <meta property="og:url" content="https://ycs.topstar.id/kartu-misi/">
+  <meta property="og:image" content="https://ycs.topstar.id/assets/img/share/ycs2026-og.jpg">
+  <meta property="og:image:secure_url" content="https://ycs.topstar.id/assets/img/share/ycs2026-og.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Youth Character Summit 2026 — delegasi pelajar se-Indonesia berbusana adat Bali">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kartu Misi Peserta — YCS 2026">
+  <meta name="twitter:description" content="Kumpulkan stempel 10 misi Youth Character Summit 2026 dan pantau poinmu.">
+  <meta name="twitter:image" content="https://ycs.topstar.id/assets/img/share/ycs2026-og.jpg">
+  <!-- /pratinjau link -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0A2463">
+  <meta name="color-scheme" content="light dark">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+  <script>(function(){try{var t=localStorage.getItem('ycs-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/komponen.css">
+  <link rel="stylesheet" href="/assets/css/halaman.css">
+  <link rel="stylesheet" href="/assets/css/kartu-misi.css">
+  <style>
+    .km-hal { display: grid; gap: var(--space-5); align-items: start; }
+    @media (min-width: 64rem) { .km-hal { grid-template-columns: minmax(0, 1fr) 20rem; } }
+    .cari-hasil { list-style: none; display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; max-height: 22rem; overflow: auto; }
+    .cari-hasil button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+    .cari-hasil button:hover, .cari-hasil button:focus-visible { border-color: var(--blue-500); outline: none; box-shadow: var(--ring); }
+    .cari-hasil small { display: block; color: var(--text-2); }
+    .pin-baris { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
+    .pin-baris .input { flex: 1; min-width: 9rem; font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; }
+    .pilih-nama { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--surface-soft); }
+    .pilih-nama small { display: block; color: var(--text-2); }
+    .link-btn { border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; min-height: var(--tap); }
+    .km-alat { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+    .km-kunci { padding: var(--space-3) var(--space-4); border-radius: var(--r-md); background: var(--warning-bg); color: var(--text); font-weight: 600; margin-bottom: var(--space-3); }
+    .papan { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+    .papan li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--r-md); background: var(--surface-soft); }
+    .papan li.is-saya { outline: 2px solid var(--sun-400); }
+    .papan .no { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--blue-600); color: var(--white); font-weight: 800; }
+    .papan li:nth-child(1) .no { background: var(--sun-400); color: var(--navy-900); }
+    .papan small { display: block; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .papan b { font-variant-numeric: tabular-nums; }
+    .tugas { margin: var(--space-3) 0 0; padding-left: 1.25rem; display: grid; gap: var(--space-2); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#konten">Langsung ke konten utama</a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  </svg>
+  <header class="p-header">
+    <div class="container p-header__inner">
+      <a class="p-brand" href="/" aria-label="Youth Character Summit 2026, ke beranda">
+        <img class="p-brand__img" src="/assets/img/logo/ycs2026-logo-192.webp" width="65" height="40" alt="YCS 2026" decoding="async">
+        <span><strong>Youth Character Summit</strong></span>
+      </a>
+      <div class="p-header__tools">
+        <a class="p-back" href="/"><svg aria-hidden="true"><use href="#i-arrow"/></svg><span>Beranda</span></a>
+        <button class="icon-btn theme-toggle" type="button" aria-label="Ganti tema terang/gelap" aria-pressed="false" hidden>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+  <section class="p-hero" aria-labelledby="judul">
+    <div class="container">
+      <p class="p-hero__eyebrow">Khusus peserta lolos YCS 2026</p>
+      <h1 id="judul">Kartu <span class="hl">Misi</span> kamu</h1>
+      <p class="p-hero__lead">Setiap kali Kakak Pembimbing memberi stempel di kartu misimu, catat juga di sini. Progres & poinmu langsung tampil di kartu finalis di beranda, bisa dilihat semua orang.</p>
+    </div>
+    <svg class="p-hero__wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C180 60 360 6 560 22s380 38 560 20 240-34 320-26V60H0Z"/></svg>
+  </section>
+
+  <main class="p-main" id="konten" tabindex="-1">
+    <div class="container km-hal">
+      <div>
+        <section class="card" id="v-masuk" aria-labelledby="masuk-judul">
+          <h2 id="masuk-judul">Masuk ke kartu misimu</h2>
+          <div id="langkah-cari">
+            <p class="card__sub">Ketik nama atau sekolahmu sesuai data peserta lolos.</p>
+            <label class="visually-hidden" for="cari">Nama atau sekolah</label>
+            <input class="input" id="cari" type="search" autocomplete="off" placeholder="mis. Anna Althafunnisa atau MAN 1 Sungai Penuh" style="margin-top:var(--space-3)">
+            <ul class="cari-hasil" id="cari-hasil" aria-live="polite"></ul>
+            <p class="small muted" id="cari-info" style="margin-top:var(--space-2)">Memuat daftar peserta…</p>
+          </div>
+          <form id="f-pin" hidden novalidate>
+            <div class="pilih-nama"><span><strong id="pin-nama"></strong><small id="pin-sekolah"></small></span><button class="link-btn" type="button" id="pin-ganti">Bukan saya</button></div>
+            <label for="pin" style="display:block;margin-top:var(--space-4);font-weight:700">PIN kartu misi (6 karakter dari panitia)</label>
+            <div class="pin-baris"><input class="input" id="pin" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="••••••" aria-describedby="pin-status"><button class="btn btn--cta" type="submit" id="pin-masuk">Masuk</button></div>
+            <p class="small" id="pin-status" role="status" style="margin-top:var(--space-2)">Belum punya PIN? Minta ke Kakak Pembimbing / panitia.</p>
+          </form>
+        </section>
+
+        <section id="v-kartu" hidden aria-label="Kartu misi saya">
+          <div class="km-alat"><p class="small muted" id="kartu-info">Ketuk tingkat yang sudah distempel Kakak Pembimbing. Ketuk lagi tingkat terakhir untuk membatalkan.</p><button class="btn btn--soft btn--sm" type="button" id="keluar">Keluar</button></div>
+          <p class="km-kunci" id="kartu-kunci" hidden>Pencatatan stempel sedang dikunci panitia. Kartumu tetap bisa dilihat.</p>
+          <div id="kartu"></div>
+        </section>
+      </div>
+      <aside>
+        <section class="card" aria-labelledby="cara-judul">
+          <h2 id="cara-judul">Cara pakai</h2>
+          <ol class="tugas">
+            <li>Kerjakan misi dan tunjukkan buktinya ke <b>Kakak Pembimbing</b>.</li>
+            <li>Setelah kartumu distempel, <b>ketuk tingkat itu</b> di sini.</li>
+            <li>1 stempel = <b>10 poin</b>, maks 3 stempel per misi (Tingkat 1 → 2 → 3).</li>
+            <li>Catat dengan jujur: panitia mencocokkan dengan kartu fisik. Kecurangan = diskualifikasi.</li>
+          </ol>
+        </section>
+        <section class="card" style="margin-top:var(--space-4)" aria-labelledby="papan-judul">
+          <h2 id="papan-judul">Papan poin</h2>
+          <p class="card__sub" id="papan-ringkas"></p>
+          <ol class="papan" id="papan"></ol>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="p-footer">
+    <div class="container p-footer__inner">
+      <a class="stekom-penyelenggara" href="https://stekom.ac.id" target="_blank" rel="noopener" aria-label="Diselenggarakan oleh Universitas STEKOM (tab baru)"><span>Diselenggarakan oleh</span><img src="/assets/img/logo/stekom-lockup-180.webp" srcset="/assets/img/logo/stekom-lockup-180.webp 180w, /assets/img/logo/stekom-lockup-360.webp 360w" sizes="160px" width="180" height="64" alt="Universitas STEKOM — Kuliahnya Menyenangkan!" loading="lazy" decoding="async"></a>
+      <p>© 2026 Universitas STEKOM · Youth Character Summit</p>
+      <ul><li><a href="/">Beranda</a></li><li><a href="/privasi/">Kebijakan Privasi</a></li><li><a href="https://wa.me/6287848775292" target="_blank" rel="noopener">Kontak CS</a></li></ul>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/assets/js/ycs-config.js"></script>
+  <script src="/assets/js/halaman.js"></script>
+  <script src="/assets/js/kartu-misi.js"></script>
+  <script src="/assets/js/kartu-misi-peserta.js"></script>
+</body>
+</html>

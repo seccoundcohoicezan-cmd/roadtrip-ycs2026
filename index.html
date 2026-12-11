@@ -1286,6 +1286,16 @@
     .finalis__more { display: flex; justify-content: center; margin-top: var(--space-5); }
     .finalis-skel { aspect-ratio: 4 / 5; border-radius: var(--r-lg); background: linear-gradient(90deg, var(--surface-sunk), var(--surface-soft), var(--surface-sunk)) 0 0 / 200% 100%; animation: kilau 1.4s linear infinite; }
     @keyframes kilau { to { background-position: -200% 0; } }
+    /* Kartu Misi (MRKT-124): kartu finalis bisa diklik → progres stempel */
+    .fitem, .fcard { cursor: pointer; }
+    .fitem:focus-visible, .fcard:focus-visible { outline: none; box-shadow: var(--ring), var(--e2); }
+    .fitem__km { position: absolute; left: var(--space-2); bottom: var(--space-2); z-index: 1; }
+    .fitem__lihat { display: inline-flex; align-items: center; gap: 4px; margin-top: var(--space-2); font-size: var(--fs-xs); font-weight: 800; color: var(--primary); }
+    .fcard__lihat { margin-top: 4px; font-size: var(--fs-xs); font-weight: 800; color: var(--blue-600); }
+    dialog.sheet.km-dlg { max-width: 60rem; max-height: 92dvh; }
+    .km-dlg .sheet__head { position: sticky; top: -10px; z-index: 3; margin: -10px -20px var(--space-3); padding: 12px 20px; background: var(--surface); }
+    .km-dlg__kaki { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin-top: var(--space-4); }
+    .km-dlg__kosong { padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-2); }
 
     /* Klaim wildcard (pasca) */
     .section--rapat { padding-top: 0; }
@@ -2558,6 +2568,7 @@
               <button class="chip" type="button" data-jalur="" aria-pressed="true">Semua</button>
               <button class="chip" type="button" data-jalur="Golden Buzzer" aria-pressed="false">Golden Buzzer</button>
               <button class="chip" type="button" data-jalur="Seleksi Umum" aria-pressed="false">Seleksi umum</button>
+              <button class="chip" type="button" id="dl-urut-poin" aria-pressed="false" hidden>★ Poin misi</button>
               <span class="chip chip--select"><svg aria-hidden="true"><use href="#i-filter"/></svg><label class="visually-hidden" for="dl-prov">Filter provinsi</label><select id="dl-prov"><option value="">Provinsi</option></select></span>
             </div>
           </div>
@@ -2910,6 +2921,16 @@
       </div>
       <button class="icon-btn share-dialog__close" value="close" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg></button>
     </form>
+  </dialog>
+
+  <dialog class="sheet km-dlg" id="km-dialog" aria-labelledby="km-title">
+    <div class="sheet__grab" aria-hidden="true"></div>
+    <div class="sheet__head">
+      <h2 class="t-h1" id="km-title">Kartu Misi</h2>
+      <button class="icon-btn" type="button" data-km-close aria-label="Tutup"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="km-isi" aria-live="polite"></div>
+    <div class="km-dlg__kaki"><a class="btn btn--soft btn--sm" id="km-catat" href="kartu-misi/">Ini kamu? Catat stempelmu</a></div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -3649,6 +3670,10 @@
       grid: $('#dl-grid'), search: $('#dl-search'), prov: $('#dl-prov'),
       more: $('#dl-more'), empty: $('#dl-empty'), count: $('#dl-count'),
     };
+    // Kartu Misi (MRKT-124): data /api/kartu-misi, dicocokkan ke finalis lewat nama+sekolah (sama dengan kode duta di server).
+    const km = { data: null, map: new Map(), janji: null, aset: null };
+    const kmKunci = (f) => [f.nama, f.sekolah].map((v) => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ')).join('|');
+    function kmCari(f) { return km.map.get(kmKunci(f)) || null; }
     const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
     const norm = (s) => (s || '').toLocaleLowerCase('id').normalize('NFD').replace(/[̀-ͯ]/g, '');
     // Foto yang gagal dimuat diganti inisial nama agar kartu tetap rapi.
@@ -3691,17 +3716,22 @@
       const p = fin.prov.value;
       const list = fin.all.filter((f) => (!p || f.provinsi === p) && (!fin.jalur || f.jalur === fin.jalur) &&
         (!q || [f.nama, f.sekolah, f.kota, f.provinsi].some((v) => norm(v).includes(q))));
+      if (fin.urutPoin) list.sort((a, b) => ((kmCari(b) || {}).stempel || 0) - ((kmCari(a) || {}).stempel || 0));
       const page = list.slice(0, fin.shown);
       fin.grid.textContent = '';
       page.forEach((f) => {
         const li = document.createElement('li');
         li.className = 'fitem';
-        li.innerHTML = '<div class="fitem__photo"></div><div class="fitem__body"><p class="fitem__name"></p><p class="fitem__meta"></p><p class="fitem__prov"><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></p></div>';
+        li.tabIndex = 0; li.setAttribute('role', 'button'); li.setAttribute('aria-label', 'Lihat kartu misi ' + f.nama);
+        li.kmFinalis = f;
+        li.innerHTML = '<div class="fitem__photo"></div><div class="fitem__body"><p class="fitem__name"></p><p class="fitem__meta"></p><p class="fitem__prov"><svg aria-hidden="true"><use href="#i-pin"/></svg><span></span></p><span class="fitem__lihat">Lihat kartu misi ›</span></div>';
         isiFoto($('.fitem__photo', li), f, 'fitem__mono');
         if (f.jalur === 'Golden Buzzer') $('.fitem__photo', li).insertAdjacentHTML('afterbegin', '<span class="badge badge--sun gb-tag">Golden Buzzer</span>');
         $('.fitem__name', li).textContent = f.nama;
         $('.fitem__meta', li).textContent = [f.sekolah, f.kota].filter(Boolean).join(' · ');
         $('.fitem__prov span', li).textContent = f.provinsi || 'Indonesia';
+        const kmP = kmCari(f);
+        if (kmP && kmP.stempel && window.YCSKartuMisi) $('.fitem__photo', li).insertAdjacentHTML('beforeend', '<span class="fitem__km">' + window.YCSKartuMisi.ringkas(kmP) + '</span>');
         fin.grid.append(li);
       });
       fin.empty.hidden = list.length > 0 || !fin.all.length;
@@ -3724,6 +3754,7 @@
       $('#dl-sub').textContent = list.length ? `${nf.format(list.length)} pelajar terpilih dari ${nf.format(new Set(list.map((f) => f.provinsi).filter(Boolean)).size)} provinsi.` : 'Daftar finalis sedang disiapkan panitia. Muat ulang halaman beberapa saat lagi.';
       renderFinalis();
       bangunStage(list);
+      if (list.length) kmMuat();
     }
     let finTimer;
     fin.search.addEventListener('input', () => { clearTimeout(finTimer); finTimer = setTimeout(() => { fin.shown = CONFIG.finalisPageSize; renderFinalis(); }, 150); });
@@ -3753,7 +3784,7 @@
       const n = stage.cards.length;
       if (!n) return;
       stage.i = (i + n) % n;
-      stage.cards.forEach((c, k) => { c.classList.toggle('is-on', k === stage.i); c.setAttribute('aria-hidden', String(k !== stage.i)); });
+      stage.cards.forEach((c, k) => { const on = k === stage.i; c.classList.toggle('is-on', on); c.setAttribute('aria-hidden', String(!on)); if (c.kmFinalis) { c.tabIndex = on ? 0 : -1; if (on) { c.setAttribute('role', 'button'); c.setAttribute('aria-label', 'Lihat kartu misi ' + c.kmFinalis.nama); } } });
       const cnt = $('#stage-count');
       cnt.setAttribute('aria-live', umumkan ? 'polite' : 'off');
       cnt.textContent = `${stage.i + 1} / ${n}`;
@@ -3775,8 +3806,10 @@
       pilih.forEach((f, k) => {
         const fig = document.createElement('figure');
         fig.className = 'fcard';
+        fig.kmFinalis = f;
+        fig.tabIndex = -1;
         fig.style.setProperty('--tilt', ((k % 3) - 1) * 2.5 + 'deg');
-        fig.innerHTML = '<div class="fcard__photo"></div><figcaption class="fcard__body"><p class="fcard__name"></p><p class="fcard__school"></p><p class="fcard__region"></p></figcaption>';
+        fig.innerHTML = '<div class="fcard__photo"></div><figcaption class="fcard__body"><p class="fcard__name"></p><p class="fcard__school"></p><p class="fcard__region"></p><p class="fcard__lihat">Ketuk untuk lihat kartu misi</p></figcaption>';
         isiFoto($('.fcard__photo', fig), f, 'fcard__mono');
         if (f.jalur === 'Golden Buzzer') $('.fcard__photo', fig).insertAdjacentHTML('afterbegin', '<span class="gb-tag">★ Golden Buzzer</span>');
         $('.fcard__name', fig).textContent = f.nama;
@@ -3804,6 +3837,62 @@
     stageEl.addEventListener('mouseleave', () => { stage.hover = false; putar(); });
     stageEl.addEventListener('focusin', () => { stage.hover = true; putar(); });
     stageEl.addEventListener('focusout', (e) => { if (!stageEl.contains(e.relatedTarget)) { stage.hover = false; putar(); } });
+
+    /* ---------- Kartu Misi (MRKT-124): klik kartu finalis → progres stempel ---------- */
+    // Data /api/kartu-misi dicocokkan ke finalis lewat nama+sekolah (kunci yang sama dengan kode duta di server).
+    // CSS/JS kartu dimuat malas agar tidak membebani muat awal beranda.
+    function kmAset() {
+      if (km.aset) return km.aset;
+      const css = new Promise((ok) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'assets/css/kartu-misi.css'; l.onload = l.onerror = ok; document.head.append(l); });
+      const js = window.YCSKartuMisi ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'assets/js/kartu-misi.js'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+      km.aset = Promise.all([css, js]).catch((e) => { km.aset = null; throw e; });
+      return km.aset;
+    }
+    function kmMuat(paksa) {
+      if (km.janji && !paksa) return km.janji;
+      km.janji = Promise.all([kmAset(), fetch('/api/kartu-misi', { headers: { Accept: 'application/json' } }).then((r) => r.json())]).then(([, d]) => {
+        if (!d || !d.ok) throw new Error('kartu-misi');
+        km.data = d;
+        km.map = new Map(d.peserta.map((p) => [kmKunci(p), p]));
+        $('#dl-urut-poin').hidden = !d.peserta.some((p) => p.stempel);
+        renderFinalis();
+        return d;
+      }).catch((e) => { km.janji = null; throw e; });
+      return km.janji;
+    }
+    const kmDlg = $('#km-dialog');
+    async function kmBuka(f) {
+      $('#km-title').textContent = 'Kartu Misi';
+      $('#km-isi').innerHTML = '<div class="finalis-skel" style="aspect-ratio:auto;height:14rem"></div>';
+      $('#km-catat').hidden = true;
+      if (kmDlg.showModal) { if (!kmDlg.open) kmDlg.showModal(); } else kmDlg.setAttribute('open', '');
+      try {
+        const d = await kmMuat(!!km.data && Date.now() - Date.parse(km.data.diperbarui) > 60000);
+        const p = kmCari(f);
+        if (!p) { $('#km-isi').innerHTML = '<p class="km-dlg__kosong">Kartu misi finalis ini belum tersedia. Coba lagi nanti.</p>'; return; }
+        $('#km-title').textContent = 'Kartu Misi ' + p.nama.split(/\s+/)[0];
+        window.YCSKartuMisi.render($('#km-isi'), { misi: d.misi, peserta: p, total: d.peserta.filter((x) => x.stempel).length || null });
+        $('#km-catat').href = 'kartu-misi/?kode=' + encodeURIComponent(p.kode);
+        $('#km-catat').hidden = false;
+      } catch (e) {
+        $('#km-isi').innerHTML = '<p class="km-dlg__kosong">Kartu misi belum bisa dimuat. Periksa koneksi lalu coba lagi.</p>';
+      }
+    }
+    const kmTutup = () => { if (kmDlg.close) kmDlg.close(); else kmDlg.removeAttribute('open'); };
+    $('[data-km-close]', kmDlg).addEventListener('click', kmTutup);
+    kmDlg.addEventListener('click', (e) => { if (e.target === kmDlg) kmTutup(); });
+    function kmDariKlik(e) {
+      const el = e.target.closest('.fitem, .fcard.is-on');
+      if (!el || !el.kmFinalis) return;
+      if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); }
+      kmBuka(el.kmFinalis);
+    }
+    [fin.grid, $('#stage-deck')].forEach((w) => { w.addEventListener('click', kmDariKlik); w.addEventListener('keydown', kmDariKlik); });
+    $('#dl-urut-poin').addEventListener('click', (e) => {
+      fin.urutPoin = !fin.urutPoin;
+      e.currentTarget.setAttribute('aria-pressed', String(fin.urutPoin));
+      fin.shown = CONFIG.finalisPageSize; renderFinalis();
+    });
 
     /* ---------- Bagikan & pengingat ---------- */
     async function salinTeks(teks, pesan) {
