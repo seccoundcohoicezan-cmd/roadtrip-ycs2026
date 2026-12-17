@@ -24,6 +24,7 @@ function buatData(o = {}) {
   let terkirim = {}; // nama tab → hash baris yang sudah ada di Sheet
   let kotor = true, simpanTimer = 0, sinkronJalan = false, gagalSinkron = 0;
   const info = {sejak: null, sinkronTerakhir: null, galatTerakhir: null, opsTerakhir: 0, impor: null};
+  const jalan = {simpanTerakhir: null, galatSimpan: null}; // tidak ikut disimpan; untuk panel pantau admin
 
   /* ---------- state ---------- */
   function pasang(gas) {
@@ -34,13 +35,14 @@ function buatData(o = {}) {
   const isiFile = () => JSON.stringify({versi: 1, gas: app.serial(), monster: monsterState, terkirim, info});
   function tandai() {
     kotor = true;
-    if (file && !simpanTimer) { simpanTimer = setTimeout(() => simpan().catch((e) => log('simpan gagal:', e.message)), 1500); simpanTimer.unref(); }
+    if (file && !simpanTimer) { simpanTimer = setTimeout(() => simpan().catch((e) => { jalan.galatSimpan = new Date().toISOString() + ' ' + e.message; log('simpan gagal:', e.message); }), 1500); simpanTimer.unref(); }
   }
   async function simpan() {
     simpanTimer = 0;
     if (!file || !siap) return;
     await fs.promises.writeFile(file + '.tmp', isiFile());
     await fs.promises.rename(file + '.tmp', file);
+    jalan.simpanTerakhir = new Date().toISOString();
   }
   function simpanSinkron() { if (file && siap) { fs.writeFileSync(file + '.tmp', isiFile()); fs.renameSync(file + '.tmp', file); } }
 
@@ -142,6 +144,7 @@ function buatData(o = {}) {
     mulai, impor, sinkron, simpanSinkron, tandai, info,
     get siap() { return siap; }, get app() { return app; }, get monster() { return monster; },
     tertunda: () => kotor || sinkronJalan,
+    status: () => ({...info, ...jalan, tertunda: kotor || sinkronJalan, gagalSinkronBeruntun: gagalSinkron, adaSheet: !!o.sheetUrl, adaFile: !!file}),
     adaSheet: !!o.sheetUrl,
     dataDir: o.dataDir || null,
   };

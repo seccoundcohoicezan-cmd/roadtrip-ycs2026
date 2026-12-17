@@ -298,6 +298,25 @@
     .export-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); margin-top: var(--space-4); }
     .export-grid .btn { justify-content: space-between; }
     code { font-family: var(--font-mono); font-size: .875em; background: var(--surface-soft); padding: .1em .35em; border-radius: .3em; }
+    /* Pantau data masuk (MRKT-135) */
+    .pantau { margin-bottom: var(--space-4); }
+    .pantau > .set-card__head { flex-wrap: wrap; }
+    .pantau > .set-card__head > div:not(.pantau__bar) { flex: 1 1 16rem; min-width: 0; }
+    .pantau__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-left: auto; }
+    .pantau__live { display: inline-flex; align-items: center; gap: .4rem; font-size: .8125rem; font-weight: 700; color: var(--text-2); }
+    .pantau__live i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--text-2); }
+    .pantau__live.is-on i { background: #16a34a; box-shadow: 0 0 0 0 rgba(22, 163, 74, .5); animation: pantauDenyut 1.6s infinite; }
+    .pantau__live.is-err i { background: #dc2626; }
+    @keyframes pantauDenyut { to { box-shadow: 0 0 0 .5rem rgba(22, 163, 74, 0); } }
+    @media (prefers-reduced-motion: reduce) { .pantau__live.is-on i { animation: none; } }
+    .pantau .tiles { margin-bottom: var(--space-4); }
+    .pantau__catatan { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+    .pantau__grafik { display: flex; align-items: flex-end; gap: 2px; height: 4.5rem; padding: .25rem 0; border-bottom: 1px solid var(--line); }
+    .pantau__grafik span { flex: 1; min-height: 2px; background: var(--brand-500, #2563eb); border-radius: 2px 2px 0 0; opacity: .85; }
+    .pantau__grafik span.is-0 { background: var(--line); opacity: 1; }
+    .pantau__sumbu { display: flex; justify-content: space-between; font-size: .75rem; color: var(--text-2); margin-top: .25rem; }
+    .pantau h3 { font-size: 1rem; margin: var(--space-4) 0 var(--space-2); }
+    .pantau .table-wrap { max-height: 22rem; overflow: auto; }
   </style>
 </head>
 <body>
@@ -397,6 +416,32 @@
         <!-- Pengaturan -->
         <section role="tabpanel" id="p-pengaturan" aria-labelledby="t-pengaturan" tabindex="0" hidden>
           <div class="content__head"><div><h1>Pengaturan</h1><p class="muted small">Waktu dalam WIB. Perubahan tampil di situs dalam ±1 menit.</p></div></div>
+          <section class="set-card pantau" aria-labelledby="g-pantau" id="pantau">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-bolt"/></svg></span><div><h2 id="g-pantau">Pantau data masuk (realtime)</h2><p>Satu Kata yang masuk, angka "Warga festival" di beranda, sinkron Sheet, dan galat kiriman. Diperbarui otomatis tiap 5 detik selama tab ini terbuka.</p></div>
+              <div class="pantau__bar"><span class="pantau__live" id="pantau-live"><i aria-hidden="true"></i><span>Mati</span></span><label class="switch" for="pantau-auto" style="margin:0"><span>Otomatis</span><input type="checkbox" id="pantau-auto" checked></label><button class="btn btn--soft btn--sm" type="button" id="pantau-segarkan">Segarkan</button></div>
+            </header>
+            <div class="pantau__catatan" id="pantau-catatan" aria-live="polite"></div>
+            <div class="tiles" id="pantau-tiles"></div>
+            <div class="panel-grid">
+              <div>
+                <h3>Satu Kata masuk per menit (60 menit terakhir)</h3>
+                <div class="pantau__grafik" id="pantau-grafik" role="img" aria-label="Grafik kiriman per menit"></div>
+                <div class="pantau__sumbu"><span>−60 mnt</span><span>−30 mnt</span><span>sekarang</span></div>
+                <h3>Rincian angka "Warga festival" di beranda</h3>
+                <dl class="kv" id="pantau-angka"></dl>
+              </div>
+              <div>
+                <h3>Server &amp; cadangan Sheet</h3>
+                <dl class="kv" id="pantau-server"></dl>
+                <h3>Hasil kiriman formulir (sejak server hidup)</h3>
+                <dl class="kv" id="pantau-kiriman"></dl>
+              </div>
+            </div>
+            <h3>Satu Kata terbaru</h3>
+            <div class="table-wrap"><table class="mon-adm-tabel"><thead><tr><th>Waktu (WIB)</th><th>Kata</th><th>Provinsi</th><th>Sumber</th><th>Tampil</th></tr></thead><tbody id="pantau-terbaru"></tbody></table></div>
+            <h3>Galat kiriman terbaru</h3>
+            <div class="table-wrap"><table class="mon-adm-tabel"><thead><tr><th>Waktu</th><th>Formulir</th><th>Aksi</th><th>Galat</th></tr></thead><tbody id="pantau-galat"></tbody></table></div>
+          </section>
           <form id="f-set" novalidate>
             <section class="set-card" aria-labelledby="g-umum">
               <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-play"/></svg></span><div><h2 id="g-umum">Pengumuman &amp; live</h2><p>Jadwal reveal dan link siaran.</p></div></header>
@@ -1012,6 +1057,7 @@
       if (tab.id === 't-dana') muatDana();
       if (tab.id === 't-data') { muatDataTersimpan(); muatBlast(); }
       if (tab.id === 't-keamanan') statusPrimer();
+      pantauAktif(tab.id === 't-pengaturan');
     }
     tabs.forEach((t, i) => {
       t.addEventListener('click', () => pilih(t));
@@ -1976,6 +2022,89 @@
       const d = await monAdmin({aksi: 'lepas-perangkat', email});
       $('#lepas-info').textContent = d.ok ? 'Dilepas. Peserta bisa masuk lagi dari perangkat baru.' : d.error === 'tidak_ditemukan' ? 'Email itu belum terikat ke perangkat mana pun.' : pesan(d);
     });
+
+    /* ---------- Pantau data masuk realtime (MRKT-135) ---------- */
+    const PANTAU_MS = 5000;
+    const GALAT_KIRIM = {validation: 'data tidak valid', terlalu_banyak: 'terlalu sering (batas kirim)', kata_ditolak: 'kata diblokir', nama_ditolak: 'nama diblokir', rate_limit: 'batas percobaan', busy: 'server sibuk', save_failed: 'gagal simpan', google_tidak_sah: 'login Google tidak sah', google_mati: 'login Google mati', belum_festival: 'belum ikut festival', kode_salah: 'kode salah', habis: 'kuota habis', sudah_klaim: 'sudah klaim'};
+    const NAMA_FORM = {kata: 'Satu Kata', dana: 'Dana Kaget', klaim: 'Klaim wildcard', survei: 'Survei'};
+    let pantauTimer = 0, pantauJalan = false, pantauTampil = false, pantauPublik = {t: 0, d: null};
+    const kvHtml = (kv) => kv.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    const umurTeks = (iso, t) => { if (!iso) return '—'; const s = Math.round((t - Date.parse(iso)) / 1000); if (!isFinite(s)) return '—'; if (s < 60) return s + ' dtk lalu'; if (s < 3600) return Math.floor(s / 60) + ' mnt lalu'; if (s < 86400) return Math.floor(s / 3600) + ' jam lalu'; return Math.floor(s / 86400) + ' hari lalu'; };
+    // Cek ujung ke ujung: angka yang benar-benar dilihat pengunjung (lewat cache CDN) dibanding hitungan server. Maks tiap 30 dtk.
+    async function cekPublik() {
+      if (Date.now() - pantauPublik.t < 30000) return pantauPublik.d;
+      pantauPublik.t = Date.now();
+      try { const r = await fetch('/api/kata', {headers: {Accept: 'application/json'}}); const d = await r.json(); pantauPublik.d = d && d.ok ? {total: (d.total || 0) + (d.duta || 0), diperbarui: d.diperbarui, cache: r.headers.get('cf-cache-status') || r.headers.get('x-cache') || ''} : {galat: d && d.error || 'gagal'}; }
+      catch (e) { pantauPublik.d = {galat: 'koneksi'}; }
+      return pantauPublik.d;
+    }
+    function renderPantau(d, pub) {
+      const t = Date.parse(d.sekarang) || Date.now();
+      const sk = d.satuKata, a = d.angka, sv = d.server;
+      const catatan = a.catatan.slice();
+      if (sv.galatTerakhir) catatan.push({level: 'peringatan', teks: 'Sinkron ke Google Sheet gagal: ' + sv.galatTerakhir});
+      if (sv.galatSimpan) catatan.push({level: 'peringatan', teks: 'Simpan ke disk server gagal: ' + sv.galatSimpan});
+      if (sv.gagalSinkronBeruntun > 2) catatan.push({level: 'peringatan', teks: `Sinkron Sheet gagal ${sv.gagalSinkronBeruntun}× beruntun; data aman di server, akan dicoba lagi otomatis.`});
+      if (d.provinsi.tidakBaku.length) catatan.push({level: 'info', teks: `"pelajar dari ${d.provinsi.terhitung} provinsi" ikut menghitung ${d.provinsi.tidakBaku.length} nama provinsi tidak baku: ${d.provinsi.tidakBaku.slice(0, 6).map((x) => `${x.nama} (${x.jumlah})`).join(', ')}. Provinsi resmi yang terisi: ${d.provinsi.baku} dari 38.`});
+      if (pub && pub.galat) catatan.push({level: 'peringatan', teks: 'Gagal membaca /api/kata publik: ' + pub.galat});
+      else if (pub && pub.total !== a.warga) catatan.push({level: 'info', teks: `Pengunjung sekarang masih melihat ${nf.format(pub.total)} (cache CDN, data ${umurTeks(pub.diperbarui, t)}); server sudah ${nf.format(a.warga)}. Beranda menyusul paling lambat ±6 menit.`});
+      const kelas = {peringatan: 'alert--warn', info: 'alert--info', ok: 'alert--ok'};
+      $('#pantau-catatan').innerHTML = catatan.map((c) => `<p class="alert ${kelas[c.level] || ''}">${esc(c.teks)}</p>`).join('');
+      const tiles = [
+        ['Warga festival (beranda)', nf.format(a.warga), a.beku ? 'BEKU — tidak bertambah' : 'bergerak normal'],
+        ['Satu Kata masuk', nf.format(sk.baris), `${nf.format(sk.tampil)} tampil · ${nf.format(sk.disembunyikan)} disembunyikan`],
+        ['Masuk hari ini', nf.format(sk.hariIni), `${nf.format(sk.satuJam)} dalam 1 jam · ${nf.format(sk.sepuluhMenit)} dalam 10 menit`],
+        ['Kiriman terakhir', sk.terakhir ? umurTeks(sk.terakhir, t) : '—', sk.terakhir ? waktu(sk.terakhir) : 'belum ada'],
+      ];
+      $('#pantau-tiles').innerHTML = tiles.map(([l, v, m]) => `<div class="tile"><p class="tile__label">${esc(l)}</p><p class="tile__value">${esc(v)}</p><p class="tile__meta">${esc(m)}</p></div>`).join('');
+      const maks = Math.max(1, ...sk.perMenit);
+      $('#pantau-grafik').innerHTML = sk.perMenit.map((n, i) => `<span class="${n ? '' : 'is-0'}" style="height:${n ? Math.max(6, n / maks * 100) : 3}%" title="${60 - i} mnt lalu: ${n}"></span>`).join('');
+      $('#pantau-grafik').setAttribute('aria-label', `Satu Kata per menit, 60 menit terakhir: total ${sk.satuJam}, puncak ${maks === 1 && !sk.satuJam ? 0 : maks} per menit`);
+      $('#pantau-angka').innerHTML = kvHtml([
+        ['Warga asli (Satu Kata tampil)', nf.format(a.asli)],
+        ['+ Finalis/duta di plaza', nf.format(a.duta)],
+        ['+ Warga pembuka (dummy) tampil', nf.format(a.dummyTampil)],
+        ['= Angka "Warga festival"', nf.format(a.warga)],
+        ['Warga pembuka', a.dummy.aktif ? `aktif · target ${nf.format(a.dummy.jumlah)} · ${a.dummy.kurangi ? 'kurangi otomatis' : 'tetap'}` : 'mati'],
+        ['Digambar di plaza', `${nf.format(a.tampilPlaza)} (maks ${nf.format(a.maksPlaza)})`],
+        ['Angka di beranda (lewat CDN)', pub && !pub.galat ? `${nf.format(pub.total)} · data ${umurTeks(pub.diperbarui, t)}` : 'memeriksa…'],
+      ]);
+      $('#pantau-server').innerHTML = kvHtml([
+        ['Proses server hidup sejak', waktu(sv.hidupSejak)],
+        ['Tersimpan ke disk', sv.adaFile ? umurTeks(sv.simpanTerakhir, t) : 'tanpa file (mode uji)'],
+        ['Terakhir diteruskan ke Sheet', sv.adaSheet ? umurTeks(sv.sinkronTerakhir, t) : 'tanpa Sheet'],
+        ['Menunggu diteruskan', sv.tertunda ? 'ya (beberapa detik)' : 'tidak'],
+        ['Galat sinkron terakhir', sv.galatTerakhir || '—'],
+      ]);
+      const per = d.kiriman.per;
+      const baris = Object.keys(per).map((f) => { const x = per[f]; const kode = Object.entries(x.kode).sort((p, q) => q[1] - p[1]).slice(0, 3).map(([k, n]) => `${GALAT_KIRIM[k] || k} ${n}`).join(', '); return [NAMA_FORM[f] || f, `${x.ok} baru · ${x.sudah} sudah ada · ${x.galat} galat${kode ? ' (' + kode + ')' : ''} — 1 jam: ${x.jamIni.ok}/${x.jamIni.sudah}/${x.jamIni.galat}`]; });
+      $('#pantau-kiriman').innerHTML = baris.length ? kvHtml(baris) : kvHtml([['Belum ada kiriman', 'sejak ' + waktu(d.kiriman.dicatatSejak)]]);
+      $('#pantau-terbaru').innerHTML = sk.terbaru.length ? sk.terbaru.map((r) => `<tr><td>${esc(r.waktu)}</td><td>${esc(r.kata)}</td><td>${esc(r.provinsi)}</td><td>${esc(r.sumber)}</td><td>${r.tampil ? 'YA' : 'TIDAK'}</td></tr>`).join('') : '<tr><td colspan="5">Belum ada data.</td></tr>';
+      $('#pantau-galat').innerHTML = d.kiriman.galatTerbaru.length ? d.kiriman.galatTerbaru.map((g) => `<tr><td>${esc(waktu(g.waktu))}</td><td>${esc(NAMA_FORM[g.form] || g.form)}</td><td>${esc(g.aksi)}</td><td>${esc(GALAT_KIRIM[g.galat] || g.galat)}</td></tr>`).join('') : '<tr><td colspan="4">Tidak ada galat sejak server hidup.</td></tr>';
+    }
+    function lampuPantau(teks, kelas) { const el = $('#pantau-live'); el.className = 'pantau__live' + (kelas ? ' ' + kelas : ''); el.lastElementChild.textContent = teks; }
+    async function muatPantau() {
+      if (pantauJalan || !token) return;
+      pantauJalan = true;
+      try {
+        const [d, pub] = await Promise.all([api('admin-primer', {perintah: 'pantau'}), cekPublik()]);
+        if (!d.ok) { lampuPantau(d.error === 'validation' ? 'Server data belum mendukung' : 'Galat: ' + pesan(d), 'is-err'); return; }
+        renderPantau(d, pub);
+        const jamWib = new Date((Date.parse(d.sekarang) || Date.now()) + 7 * 3600000).toISOString().slice(11, 19).replace(/:/g, '.');
+        lampuPantau('Live · ' + jamWib + ' WIB', $('#pantau-auto').checked ? 'is-on' : '');
+      } catch (e) { lampuPantau('Koneksi gagal', 'is-err'); }
+      finally { pantauJalan = false; }
+    }
+    function pantauAktif(on) {
+      pantauTampil = on;
+      clearInterval(pantauTimer); pantauTimer = 0;
+      if (!on) return;
+      muatPantau();
+      if ($('#pantau-auto').checked) pantauTimer = setInterval(() => { if (!document.hidden) muatPantau(); }, PANTAU_MS);
+      else lampuPantau('Jeda');
+    }
+    $('#pantau-auto').addEventListener('change', () => pantauAktif(pantauTampil));
+    $('#pantau-segarkan').addEventListener('click', () => { pantauPublik.t = 0; muatPantau(); });
 
     /* ---------- Data & cadangan (server Dokploy → Sheet) ---------- */
     async function statusPrimer() {
