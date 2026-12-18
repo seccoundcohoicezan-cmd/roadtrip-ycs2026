@@ -48,3 +48,14 @@ test('plaza: 50.000 warga → tampil 2.000 bergilir; duta & terbaru selalu ada; 
   assert.deepStrictEqual(p.cari('asli49999', asli, duta, dm)[0], asli[49999]);
   assert.deepStrictEqual(p.cari('a'), []);
 });
+
+test('dummy MRKT-135: state lama "kurangi otomatis" dimatikan sekali → total publik = pembuka + warga asli', () => {
+  const st = {dummy: {aktif: true, jumlah: 850, seed: 1, kustom: [], pejuang: 40, kurangi: true}};
+  let ubah = 0;
+  const d = buatDummy({state: () => st, ubah: () => { ubah++; }});
+  assert.strictEqual(d.jumlahTampil(328), 850, 'pembuka tetap 850 walau ada 328 warga asli');
+  assert.strictEqual(d.jumlahTampil(1200), 850);
+  assert.strictEqual(st.dummy.kurangi, false); assert.strictEqual(ubah, 1);
+  d.admin({aksi: 'dummy-atur', aktif: true, jumlah: 850, pejuang: 40, kurangi: true}, 0);
+  assert.strictEqual(d.jumlahTampil(328), 522, 'admin masih bisa menyalakan lagi; migrasi tidak mengulang');
+});

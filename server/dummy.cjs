@@ -35,7 +35,14 @@ function buatOtomatis(n, seed) {
 }
 
 function buatDummy(opsi = {}) {
-  const simpanan = () => { const st = (opsi.state && opsi.state()) || (opsi._st = opsi._st || {}); st.dummy = st.dummy || {aktif: false, jumlah: 0, seed: 20261223, kustom: [], pejuang: 40, kurangi: true}; return st.dummy; };
+  // MRKT-135: warga pembuka TETAP (tidak dikurangi) → angka publik = pembuka + warga asli, naik untuk setiap warga baru.
+  // Sekali jalan: state lama yang masih "kurangi otomatis" dimatikan; admin tetap bisa menyalakannya lagi di tab Warga Festival.
+  const simpanan = () => {
+    const st = (opsi.state && opsi.state()) || (opsi._st = opsi._st || {});
+    st.dummy = st.dummy || {aktif: false, jumlah: 0, seed: 20261223, kustom: [], pejuang: 40, kurangi: false};
+    if (!st.dummy.tetap135) { st.dummy.kurangi = false; st.dummy.tetap135 = true; if (opsi.ubah) opsi.ubah(); }
+    return st.dummy;
+  };
   let memo = {kunci: '', v: null};
   // Daftar lengkap (kustom dulu, sisanya otomatis) sebanyak `jumlah`.
   function daftar() {
