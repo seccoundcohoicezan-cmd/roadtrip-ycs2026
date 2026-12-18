@@ -53,6 +53,7 @@ Admin `admin-dana`: tanpa `sub` = daftar kode + 300 klaim terbaru; `sub: 'buat'`
 `admin-primer` + `perintah`:
 - `status`: status server & sinkron Sheet.
 - `tarik-sheet`: muat ulang isi Sheet.
+- `pantau` (MRKT-135): laporan realtime untuk admin → Pengaturan (di-poll tiap 5 dtk, `no-store`): `satuKata` {baris, tampil, disembunyikan, hariIni, satuJam, sepuluhMenit, terakhir, perMenit[60], terbaru[15] tanpa nama/email}, `angka` {asli, duta, dummyTampil, totalPublik, warga, beku, catatan[]} = rincian angka "Warga festival" beranda, `provinsi` {terhitung, baku, tidakBaku[]}, `kiriman` (hasil POST formulir sejak server hidup: ok/sudah/galat + 15 galat terbaru), `server` (simpan disk, sinkron Sheet, galat).
 - `popup-gambar` + `data.gambar` (data URL JPEG/PNG/WebP, maks 400 KB): simpan gambar pop-up → `{ok, url:"/api/popup-gambar?v=…"}`. URL ini lalu disimpan ke `popup_gambar` lewat `admin-simpan-pengaturan`. `popup_gambar` juga menerima link berbagi Google Drive (diubah otomatis ke URL gambar langsung).
 - `blast` + `data.aksi` (blasting email kode wildcard, MRKT-97 — `server/blast.cjs`):
   - `status` → `{aktif, smtp{siap,host,dari}, hariIni, maksHari, perMenit, kodeBelumKlaim, kampanye[{kampanye, antre, terkirim, gagal, batal, dibuka, diklik, diklaim}], gagalTerakhir[]}`

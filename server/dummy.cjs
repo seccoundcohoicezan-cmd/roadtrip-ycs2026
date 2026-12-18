@@ -111,7 +111,8 @@ function buatDummy(opsi = {}) {
     }
     return {ok: false, error: 'validation'};
   }
-  return {tampil, hitungKata, ramai, admin, jumlahTampil, MAKS};
+  const konfig = () => { const d = simpanan(); return {aktif: !!d.aktif, jumlah: d.jumlah || 0, kurangi: !!d.kurangi}; };
+  return {tampil, hitungKata, ramai, admin, jumlahTampil, konfig, MAKS};
 }
 
 module.exports = {buatDummy, buatOtomatis, namaTampil};

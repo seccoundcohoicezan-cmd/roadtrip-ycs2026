@@ -4512,7 +4512,7 @@
     // Warga berjalan berpindah tempat; banyak balon kata tampil bersamaan tanpa saling menutupi.
     if (window.YCSFestival) festApi = window.YCSFestival($('#fest-canvas'), { wadahBalon: $('.fest__stage'), balonAktif: !!saya, redup: !saya });
 
-    function isiKataRamai(list) {
+    function isiKataRamai(list, jumlah) {
       const hit = new Map();
       list.forEach((e) => { const k = (e.k || '').toLowerCase(); if (k) hit.set(k, (hit.get(k) || 0) + 1); });
       const top = [...hit.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
@@ -4524,8 +4524,9 @@
         wadah.append(b);
       });
       $('#fk-ramai-wrap').hidden = !top.length;
-      // Ringkasan samping (desktop d02)
-      $('#fs-total').textContent = nf.format(list.length);
+      // Ringkasan samping (desktop d02). Pakai hitungan server (warga + finalis), bukan panjang daftar yang digambar:
+      // plaza hanya menggambar maks 2.000 warga sekaligus, jadi list.length berhenti di 2.000 (MRKT-135).
+      $('#fs-total').textContent = nf.format(Math.max(jumlah || 0, list.length));
       const prov = new Set(list.map((e) => e.p).filter(Boolean)).size;
       $('#fs-prov').textContent = prov ? `pelajar dari ${prov} provinsi` : 'pelajar se-Indonesia';
       $('#fs-terdaftar').hidden = !saya;
@@ -4554,8 +4555,9 @@
         if (festApi) festApi.setWarga(list);
         if (festApi && saya && festApi.tandaiSaya) festApi.tandaiSaya(saya); // karaktermu selalu bertanda KAMU
         $('#fest-findme').hidden = !saya;
-        isiKataRamai(list);
-        $('#fest-total').textContent = nf.format(Math.max(d.total || 0, list.length));
+        const jumlah = (d.total || 0) + (d.duta || 0);
+        isiKataRamai(list, jumlah);
+        $('#fest-total').textContent = nf.format(Math.max(jumlah, list.length));
       } catch (e) { /* tetap tampil latar festival */ }
     }
     muatFestival();

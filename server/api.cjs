@@ -10,6 +10,7 @@ const {buatPopupTampil} = require('./popup-tampil.cjs');
 const {buatBlast, smtpDariEnv} = require('./blast.cjs');
 const {buatGoogle} = require('./google.cjs');
 const {buatKartuMisi} = require('./kartu-misi.cjs');
+const {buatPantau} = require('./pantau.cjs');
 
 // Kode galat → status HTTP (galat lain → 422).
 const STATUS = {google_tidak_sah: 401, google_mati: 404, belum_festival: 404, sudah_klaim: 409, habis: 409, kode_salah: 422, kata_ditolak: 422, nama_ditolak: 422, validation: 400, sesi_habis: 401, sandi_salah: 401, terlalu_banyak: 429, rate_limit: 429, busy: 503, server: 502, save_failed: 502, connection: 502};
@@ -44,6 +45,7 @@ function buatApi(data, o = {}) {
   const kartuMisi = buatKartuMisi({duta: () => duta, state: () => data.monster.state, ubah: () => data.tandai(), rahasia: o.rahasia, now: o.now});
   const dummy = buatDummy({state: () => data.monster.state, ubah: () => data.tandai()});
   const plaza = buatPlaza();
+  const pantau = buatPantau({now: o.now});
   const gambar = buatGambar(data.dataDir);
   const popupTampil = buatPopupTampil({config: () => app().get('config'), gambar, ambil: o.ambilGambar});
   // Blasting email kode wildcard (server/blast.cjs). SMTP dari env; uji memberi o.smtp tiruan.
@@ -106,7 +108,9 @@ function buatApi(data, o = {}) {
     if (!aksi) return jawab({ok: false, error: 'validation'});
     const payload = {aksi, ipHash: ipHash(ip)};
     f.field.forEach((k) => { if (p[k] !== undefined) payload[k] = p[k]; });
-    return jawab(tulis(payload));
+    const out = tulis(payload);
+    pantau.catat(nama, p.aksi, out);
+    return jawab(out);
   }
   // Twibbon (fitur lama, masih diterima): validasi ketat sebelum disimpan.
   function twibbon(p) {
@@ -114,6 +118,25 @@ function buatApi(data, o = {}) {
     const r = tulis(p);
     if (r.ok !== true || r.requestId !== p.requestId) return jawab({ok: false, error: r.error || 'save_failed'}, CACHE.tidak, r.error === 'rate_limit' ? 429 : 502);
     return jawab({ok: true, requestId: r.requestId});
+  }
+  // Pantau data masuk (MRKT-135): satu laporan untuk admin → Pengaturan, di-poll tiap beberapa detik.
+  function laporanPantau() {
+    const t = (o.now || Date.now)();
+    const d = app().get('kata');
+    const asli = d && d.ok ? d.total || 0 : 0;
+    const dt = duta.orangPlaza();
+    const dm = dummy.tampil(asli);
+    const orang = plaza.sampel(dt, (d && d.orang) || [], dm);
+    const sk = app().sheets['Satu Kata'];
+    return {
+      ok: true, sekarang: new Date(t).toISOString(),
+      server: {hidupSejak: new Date(pantau.hidupSejak).toISOString(), siap: data.siap !== false, ...(data.status ? data.status() : {...data.info, tertunda: !!data.tertunda()})},
+      satuKata: pantau.bedahSatuKata(sk ? sk.rows : [], (v) => app().ctx.waktu_(v), t),
+      angka: pantau.bedahAngka({asli, duta: dt.length, dummyCfg: dummy.konfig(), dummyTampil: dm.length, tampilPlaza: orang.length, maksPlaza: plaza.TAMPIL}),
+      provinsi: pantau.bedahProvinsi(((d && d.orang) || []).concat(dt, dm)),
+      kiriman: pantau.ringkasKiriman(t),
+      cachePublik: CACHE.kata,
+    };
   }
   // Admin: semua cek password/sesi terjadi di Code.gs; admin-primer (status server, ambil ulang Sheet, monster) di sini.
   async function admin(p, ip) {
@@ -125,6 +148,7 @@ function buatApi(data, o = {}) {
     if (p.perintah === 'monster') return jawab(data.monster.admin({...p.data, token: p.token}));
     if (p.perintah === 'kartu-misi') { const d = kartuMisi.admin(p.data); if (d.ok && p.data && p.data.aksi && p.data.aksi !== 'daftar') app().ctx.logAdmin_('kartu misi ' + p.data.aksi, String(p.data.kode || (p.data.kunci ? 'kunci' : 'buka'))); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 404); }
     if (p.perintah === 'blast') { const d = await blast.admin(p.data || {}); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 422); }
+    if (p.perintah === 'pantau') return jawab(laporanPantau(), CACHE.tidak);
     if (p.perintah === 'popup-gambar') { const d = gambar.simpan(p.data && p.data.gambar); if (d.ok) app().ctx.logAdmin_('unggah gambar pop-up', d.url); return jawab(d); }
     if (p.perintah === 'tarik-sheet') {
       if (!data.adaSheet) return jawab({ok: false, error: 'tanpa_sheet'});
@@ -240,7 +264,7 @@ function buatApi(data, o = {}) {
   async function kataKirim(p, ip) {
     if (p && p.google !== undefined && p.aksi === 'kirim') {
       const g = await google.verifikasi(p.google);
-      if (!g.ok) return jawab(g);
+      if (!g.ok) { pantau.catat('kata', 'kirim', g); return jawab(g); }
       p = {...p, email: g.email, wa: ''};
     }
     return formulir('kata', p, ip);
