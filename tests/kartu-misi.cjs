@@ -30,12 +30,12 @@ test('GET publik: 10 misi, peserta tampil (yang disembunyikan tidak), tanpa PIN,
   assert.ok(!JSON.stringify(j.body).includes('"pin"'));
 });
 
-test('masuk & simpan stempel dengan PIN; poin = stempel × 10; peringkat', async () => {
+test('masuk & simpan stempel dengan sandi awal 12345678; poin = stempel × 10; peringkat', async () => {
   const {rute, admin} = siapkan();
   const pin = (await admin({aksi: 'daftar'})).body.peserta.find((p) => p.kode === ani).pin;
-  assert.match(pin, /^[A-Z2-9]{6}$/);
-  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin: 'XXXXXX'})).kode, 401);
-  const m = await kirim(rute, {aksi: 'masuk', kode: ani, pin: pin.toLowerCase()});
+  assert.equal(pin, '12345678');
+  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin: '87654321'})).kode, 401);
+  const m = await kirim(rute, {aksi: 'masuk', kode: ani, pin: ' 12345678 '});
   assert.equal(m.kode, 200); assert.equal(m.body.peserta.nama, 'Ani Lestari'); assert.equal(m.body.perluSandi, true);
   assert.equal((await kirim(rute, {aksi: 'simpan', kode: ani, pin, misi: 2, stempel: 3})).body.error, 'perlu_sandi');
   const sd = await kirim(rute, {aksi: 'sandi', kode: ani, pin, sandiBaru: 'kudus123'});
@@ -53,7 +53,7 @@ test('masuk & simpan stempel dengan PIN; poin = stempel × 10; peringkat', async
   assert.equal(log.length, 3); assert.equal(log[0][4], 'peserta'); assert.equal(log[2][1], 'sandi');
 });
 
-test('kunci: simpan ditolak 423, masuk tetap bisa; admin bisa ubah & ganti PIN', async () => {
+test('kunci: simpan ditolak 423, masuk tetap bisa; admin bisa ubah & reset sandi', async () => {
   const {rute, admin} = siapkan();
   const pin = (await admin({})).body.peserta.find((p) => p.kode === ani).pin;
   const token = (await kirim(rute, {aksi: 'sandi', kode: ani, pin, sandiBaru: 'rahasia-ani'})).body.token;
@@ -63,10 +63,12 @@ test('kunci: simpan ditolak 423, masuk tetap bisa; admin bisa ubah & ganti PIN',
   const a = await admin({aksi: 'atur', kode: ani, s: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3]});
   assert.equal(a.body.peserta.find((p) => p.kode === ani).poin, 300);
   assert.equal((await admin({aksi: 'atur', kode: ani, s: [1]})).kode, 400);
-  const baru = (await admin({aksi: 'pin-baru', kode: ani})).body.peserta.find((p) => p.kode === ani).pin;
-  assert.notEqual(baru, pin);
-  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin})).kode, 401);
-  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin: baru})).kode, 200);
+  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin})).kode, 401); // sandi awal tidak berlaku setelah sandi pribadi
+  const r = (await admin({aksi: 'pin-baru', kode: ani})).body.peserta.find((p) => p.kode === ani);
+  assert.equal(r.pin, '12345678'); assert.equal(r.sandi, false);
+  assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin: 'rahasia-ani'})).kode, 401);
+  const lagi = await kirim(rute, {aksi: 'masuk', kode: ani, pin});
+  assert.equal(lagi.kode, 200); assert.equal(lagi.body.perluSandi, true);
 });
 
 test('PIN salah berulang dibatasi per peserta', async () => {
@@ -86,6 +88,8 @@ test('sandi pribadi menggantikan PIN; token batal saat reset admin; log gabungan
   const {rute, admin} = siapkan();
   const pin = (await admin({})).body.peserta.find((p) => p.kode === ani).pin;
   assert.equal((await kirim(rute, {aksi: 'sandi', kode: ani, pin, sandiBaru: '123'})).body.error, 'sandi_lemah');
+  const tpl = await kirim(rute, {aksi: 'sandi', kode: ani, pin, sandiBaru: '12345678'});
+  assert.equal(tpl.kode, 400); assert.equal(tpl.body.error, 'sandi_template');
   const t1 = (await kirim(rute, {aksi: 'sandi', kode: ani, pin, sandiBaru: 'Ani Kudus 2026'})).body.token;
   assert.equal((await kirim(rute, {aksi: 'masuk', kode: ani, pin})).body.error, 'sandi_salah');
   const m = await kirim(rute, {aksi: 'masuk', kode: ani, pin: 'Ani Kudus 2026'});

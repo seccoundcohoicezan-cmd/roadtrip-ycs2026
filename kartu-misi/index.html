@@ -107,13 +107,13 @@
           </div>
           <form id="f-pin" hidden novalidate>
             <div class="pilih-nama"><span><strong id="pin-nama"></strong><small id="pin-sekolah"></small></span><button class="link-btn" type="button" id="pin-ganti">Bukan saya</button></div>
-            <label for="pin" style="display:block;margin-top:var(--space-4);font-weight:700">Sandi pribadimu, atau PIN dari panitia (masuk pertama kali)</label>
-            <div class="pin-baris"><input class="input" id="pin" type="password" maxlength="40" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="sandi / PIN" aria-describedby="pin-status"><button class="btn btn--cta" type="submit" id="pin-masuk">Masuk</button></div>
+            <label for="pin" style="display:block;margin-top:var(--space-4);font-weight:700">Sandi pribadimu, atau sandi awal dari panitia (masuk pertama kali)</label>
+            <div class="pin-baris"><input class="input" id="pin" type="password" maxlength="40" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="sandi" aria-describedby="pin-status"><button class="btn btn--cta" type="submit" id="pin-masuk">Masuk</button></div>
             <label class="lihat-sandi"><input type="checkbox" id="pin-lihat"> Tampilkan</label>
-            <p class="small" id="pin-status" role="status" style="margin-top:var(--space-2)">Belum punya PIN? Minta ke Kakak Pembimbing / panitia. Lupa sandi? Minta panitia reset, kamu akan diberi PIN baru.</p>
+            <p class="small" id="pin-status" role="status" style="margin-top:var(--space-2)">Masuk pertama kali? Pakai sandi awal dari panitia, lalu langsung buat sandi baru. Lupa sandi? Minta panitia reset, lalu masuk lagi dengan sandi awal.</p>
           </form>
           <form id="f-sandi" hidden novalidate>
-            <div class="sandi-info"><strong>Buat sandi pribadimu</strong><span id="sandi-sub">Masuk berhasil! Sekarang ganti PIN dengan sandi yang mudah kamu ingat. Setelah ini PIN dari panitia tidak berlaku lagi.</span></div>
+            <div class="sandi-info"><strong>Buat sandi pribadimu</strong><span id="sandi-sub">Masuk berhasil! Sekarang ganti sandi awal dengan sandi baru yang mudah kamu ingat. Setelah ini sandi awal tidak berlaku lagi.</span></div>
             <label for="sandi-baru" style="display:block;margin-top:var(--space-4);font-weight:700">Sandi baru (minimal 6 karakter)</label>
             <input class="input" id="sandi-baru" type="password" maxlength="40" autocomplete="new-password" autocapitalize="none" spellcheck="false" style="margin-top:var(--space-2)" aria-describedby="sandi-status">
             <label for="sandi-ulang" style="display:block;margin-top:var(--space-3);font-weight:700">Ulangi sandi baru</label>
