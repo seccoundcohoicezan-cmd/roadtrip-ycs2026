@@ -775,66 +775,8 @@
     }
 
     /* ---------- Pertanda: retakan tanah 1 jam sebelum Raja Batu muncul, lalu Raja Batu melompat jatuh dari atas ---------- */
-    let retakCache = null, masuk = 0, mendarat = 0;
-    function polaRetak(seed) {
-      let a = 0; for (const c of String(seed)) a = (a * 31 + c.charCodeAt(0)) >>> 0; a = a || 7;
-      const r = () => ((a = (a * 1103515245 + 12345) >>> 0) / 4294967296);
-      const cabang = [];
-      const tumbuh = (x, y, sud, pjg, tebal, lapis) => {
-        const titik = [[x, y]]; let s = sud;
-        const n = 6 + Math.floor(r() * 5);
-        for (let i = 0; i < n; i++) { s += (r() - 0.5) * 0.9; x += Math.cos(s) * pjg / n; y += Math.sin(s) * pjg / n; titik.push([x, y]); if (lapis < 2 && r() < 0.28) tumbuh(x, y, s + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.6), pjg * (0.35 + r() * 0.3), tebal * 0.6, lapis + 1); }
-        cabang.push({titik, tebal, lapis, mulai: lapis * 0.18 + r() * 0.1});
-      };
-      const N = 9;
-      for (let i = 0; i < N; i++) tumbuh(0, 0, (i / N) * Math.PI * 2 + r() * 0.5, 0.75 + r() * 0.55, 1, 0);
-      return cabang;
-    }
-    // k 0..1 = seberapa jauh retakan menjalar (0 = baru mulai, 1 = sesaat sebelum muncul). Koordinat retakan: satuan relatif → px lantai.
-    function gambarRetak(t, k, kuat = 1, c = ctx) {
-      if (!st || k <= 0) return;
-      if (!retakCache || retakCache.id !== st.id) retakCache = {id: st.id, cabang: polaRetak(st.id || 'ycs')};
-      const l = fest && fest.lantai ? fest.lantai() : {y0: H * 0.4, y1: H * 0.97};
-      const cx = W * 0.5, cy = l.y0 + (l.y1 - l.y0) * 0.6, R = Math.min(W * 0.62, (l.y1 - l.y0) * 1.35);
-      const denyut = 0.65 + 0.35 * Math.sin(t / (380 - 220 * k));
-      c.save();
-      c.translate(cx, cy); c.scale(1, 0.42);
-      // tanah menghitam di pusat
-      const gd = c.createRadialGradient(0, 0, 0, 0, 0, R * (0.25 + 0.5 * k));
-      gd.addColorStop(0, `rgba(25,10,6,${0.55 * k * kuat})`); gd.addColorStop(1, 'rgba(25,10,6,0)');
-      c.fillStyle = gd; c.beginPath(); c.arc(0, 0, R * (0.25 + 0.5 * k), 0, 6.283); c.fill();
-      const jalur = (cb, u) => {
-        const n = cb.titik.length - 1, m = Math.max(0, Math.min(1, u)) * n, j = Math.floor(m);
-        c.beginPath(); c.moveTo(cb.titik[0][0] * R, cb.titik[0][1] * R);
-        for (let i = 1; i <= j; i++) c.lineTo(cb.titik[i][0] * R, cb.titik[i][1] * R);
-        if (j < n) { const f = m - j, a = cb.titik[j], b = cb.titik[j + 1]; c.lineTo((a[0] + (b[0] - a[0]) * f) * R, (a[1] + (b[1] - a[1]) * f) * R); }
-      };
-      c.lineCap = 'round'; c.lineJoin = 'round';
-      for (const cb of retakCache.cabang) {
-        const u = (k - cb.mulai) / (1 - cb.mulai); if (u <= 0) continue;
-        jalur(cb, u); c.strokeStyle = `rgba(20,8,4,${0.9 * kuat})`; c.lineWidth = (3 + 10 * cb.tebal) * (0.55 + 0.45 * k); c.stroke();
-      }
-      c.globalCompositeOperation = 'lighter';
-      for (const cb of retakCache.cabang) {
-        const u = (k - cb.mulai) / (1 - cb.mulai); if (u <= 0) continue;
-        jalur(cb, u);
-        c.strokeStyle = `rgba(255,${90 + 70 * denyut},30,${(0.25 + 0.65 * k) * denyut * kuat})`; c.lineWidth = (1.5 + 4.5 * cb.tebal) * (0.55 + 0.45 * k); c.stroke();
-      }
-      // pusat bercahaya magma
-      const gm = c.createRadialGradient(0, 0, 0, 0, 0, R * 0.22 * (0.4 + k));
-      gm.addColorStop(0, `rgba(255,170,60,${0.7 * k * denyut * kuat})`); gm.addColorStop(1, 'rgba(255,60,20,0)');
-      c.fillStyle = gm; c.beginPath(); c.arc(0, 0, R * 0.22 * (0.4 + k), 0, 6.283); c.fill();
-      c.restore();
-      // asap & bara naik dari retakan saat sudah dekat
-      if (k > 0.55 && !gerakMinim) {
-        c.save(); c.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 10; i++) {
-          const f = ((t / (1800 + i * 90)) + i * 0.37) % 1, x = cx + Math.sin(i * 7.3) * R * 0.5 * (0.3 + 0.7 * ((i * 0.13) % 1)), y = cy - f * H * 0.25;
-          c.globalAlpha = (1 - f) * (k - 0.55) * 1.6 * kuat; c.fillStyle = 'rgb(255,140,50)'; c.beginPath(); c.arc(x, y, 1.5 + 2 * (1 - f), 0, 6.283); c.fill();
-        }
-        c.restore();
-      }
-    }
+    // Pola & gambar retakan ada di festival.js (fest.gambarRetak) agar beranda bisa menampilkan retakan yang sama (MRKT-138).
+    let masuk = 0, mendarat = 0;
     // Retakan digambar di lapisan LANTAI kanvas festival (di bawah warga, tidak menimpa orang); warga ikut khawatir.
     function retakSekarang(t) {
       if (!st) return null;
@@ -846,7 +788,7 @@
     if (fest && fest.setLantaiHook) fest.setLantaiHook((c, t) => {
       const r = retakSekarang(t);
       if (fest.setCemas) fest.setCemas(r && st && st.fase === 'tunggu' ? 0.25 + 0.75 * r.k : 0);
-      if (r && !el.hidden) gambarRetak(t, r.k, r.kuat, c);
+      if (r && !el.hidden && fest.gambarRetak) fest.gambarRetak(c, t, r.k, r.kuat, st.id || 'ycs');
     });
     // Raja Batu jatuh dari langit: 0–0,9 dtk melayang turun (makin cepat), mendarat → hentakan, getar, debu, kilat.
     const MASUK_MS = 1000;

@@ -4626,6 +4626,8 @@
         const b = $('#bos-banner');
         const tanding = st.fase === 'tanding', tunggu = st.fase === 'tunggu' && st.mulai;
         b.hidden = !(tanding || tunggu);
+        // MRKT-138: tanah plaza beranda ikut retak dalam 1 jam terakhir sebelum Raja Batu muncul (sama dengan /game/)
+        if (festApi && festApi.setRetak) festApi.setRetak(tunggu ? { id: st.id, mulai: Date.parse(st.mulai), selisih: Number(st.now) ? Number(st.now) - Date.now() : 0 } : null);
         b.classList.toggle('is-perang', tanding);
         const nPejuang = (st.pemain || 0) + (st.ramai || 0);
         b.setAttribute('aria-label', tanding ? 'Pertempuran berlangsung melawan Raja Batu. Join pertempuran' : '');
