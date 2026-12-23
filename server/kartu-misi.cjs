@@ -1,7 +1,8 @@
 // Kartu Misi peserta lolos (MRKT-124): 10 misi × 3 tingkat, 1 tingkat = 1 stempel = 10 poin (maks 30 stempel / 300 poin).
 // Peserta = baris tab Finalis (sama dengan Duta, kode `duta-xxxxxx`). Peserta sendiri yang mencatat stempel yang sudah
 // diberikan Kakak Pembimbing di /kartu-misi/ memakai PIN pribadi; semua orang bisa melihat progresnya di beranda.
-// PIN = HMAC(PRIMARY_SECRET, kode + versi) → tidak perlu disimpan; admin bisa "ganti PIN" (versi naik) bila PIN bocor.
+// Masuk pertama kali memakai SANDI AWAL template yang sama untuk semua (MRKT-138: `12345678`, agar tidak menyulitkan);
+// peserta langsung wajib membuat sandi pribadi. Admin "Reset sandi" = sandi pribadi dihapus → kembali ke sandi awal.
 // State disimpan di state server (primer.json) seperti kata duta: st.kartuMisi = {p: {kode: {s: [10], t, log[]}}, ver: {kode: n}, kunci}.
 const crypto = require('node:crypto');
 
@@ -26,19 +27,17 @@ function urlFoto(u) {
   const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
   return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w480' : (/^https:\/\//.test(u) ? u : '');
 }
-const PIN_HURUF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // tanpa 0/O/1/I/L agar tidak tertukar saat dibacakan
+const SANDI_AWAL = '12345678'; // MRKT-138: sandi template masuk pertama, sama untuk semua peserta
 
 function buatKartuMisi(o) {
   const now = o.now || Date.now;
-  const rahasia = o.rahasia || crypto.randomBytes(32).toString('hex'); // tanpa rahasia (uji): PIN berubah tiap restart
+  const rahasia = o.rahasia || crypto.randomBytes(32).toString('hex'); // tanpa rahasia (uji): token sesi berubah tiap restart
+  const sandiAwal = String(o.sandiAwal || SANDI_AWAL);
   const st = () => { const s = o.state(); s.kartuMisi = s.kartuMisi || {}; const k = s.kartuMisi; k.p = k.p || {}; k.ver = k.ver || {}; k.sandi = k.sandi || {}; return k; };
   const gagal = new Map(); // 'k:'+kode | 'i:'+ip → {n, sampai}
 
-  const pinDari = (kode) => {
-    const h = crypto.createHmac('sha256', rahasia).update('kartu-misi|' + kode + '|' + (st().ver[kode] || 0)).digest();
-    let s = ''; for (let i = 0; i < 6; i++) s += PIN_HURUF[h[i] % PIN_HURUF.length];
-    return s;
-  };
+  // "PIN" = sandi awal template (berlaku hanya selama peserta belum membuat sandi pribadi).
+  const pinDari = () => sandiAwal;
   const samaPin = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
   const stempelDari = (kode) => { const r = st().p[kode]; return r && Array.isArray(r.s) ? MISI.map((_, i) => Math.max(0, Math.min(MAKS_TINGKAT, r.s[i] | 0))) : new Array(N).fill(0); };
   const jumlah = (s) => s.reduce((a, b) => a + b, 0);
@@ -80,7 +79,7 @@ function buatKartuMisi(o) {
     if (typeof p.token === 'string' && p.token) return samaPin(p.token, tokenDari(kode)) ? {peserta} : {error: 'sesi_habis'};
     if (batas('k:' + kode) >= 8 || batas('i:' + ip) >= 30) return {error: 'terlalu_banyak'};
     const sd = sandiDari(kode), isian = String(p.pin || '');
-    const sah = sd ? samaPin(hashSandi(isian, sd.salt), sd.h) : samaPin(isian.toUpperCase().replace(/[^A-Z0-9]/g, ''), pinDari(kode));
+    const sah = sd ? samaPin(hashSandi(isian, sd.salt), sd.h) : samaPin(isian.trim(), pinDari(kode));
     if (!sah) { catatGagal('k:' + kode); catatGagal('i:' + ip); return {error: sd ? 'sandi_salah' : 'pin_salah'}; }
     return {peserta};
   }
@@ -107,6 +106,7 @@ function buatKartuMisi(o) {
     if (p.aksi === 'masuk') return {ok: true, peserta: v.peserta, kunci: !!st().kunci, perluSandi: !sandiDari(kode), token: tokenDari(kode)};
     if (p.aksi === 'sandi') {
       if (!sandiValid(p.sandiBaru)) return {ok: false, error: 'sandi_lemah'};
+      if (p.sandiBaru.trim() === sandiAwal) return {ok: false, error: 'sandi_template'}; // wajib beda dari sandi awal
       const salt = crypto.randomBytes(16).toString('base64');
       const lama = !!sandiDari(kode);
       st().sandi[kode] = {h: hashSandi(p.sandiBaru, salt), salt, t: now()};
@@ -131,7 +131,7 @@ function buatKartuMisi(o) {
     else if (d.aksi === 'pin-baru') {
       if (!daftar().some((x) => x.kode === kode)) return {ok: false, error: 'tidak_ditemukan'};
       const k = st(); k.ver[kode] = (k.ver[kode] || 0) + 1; delete k.sandi[kode];
-      catat(kode, [now(), 'reset', 0, 0, 'admin reset sandi/PIN']);
+      catat(kode, [now(), 'reset', 0, 0, 'admin reset sandi']);
       o.ubah();
     } else if (d.aksi === 'atur') {
       if (!daftar().some((x) => x.kode === kode)) return {ok: false, error: 'tidak_ditemukan'};
@@ -145,7 +145,7 @@ function buatKartuMisi(o) {
     return {ok: true, misi: MISI, kunci: !!st().kunci, peserta: ps, log: log.slice(0, 200)};
   }
 
-  return {publik, post, admin, pinDari, MISI};
+  return {publik, post, admin, pinDari, MISI, SANDI_AWAL: sandiAwal};
 }
 
-module.exports = {buatKartuMisi, MISI, POIN_STEMPEL};
+module.exports = {buatKartuMisi, MISI, POIN_STEMPEL, SANDI_AWAL};

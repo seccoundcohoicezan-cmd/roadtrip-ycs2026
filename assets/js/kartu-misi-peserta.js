@@ -1,5 +1,5 @@
-/* Halaman /kartu-misi/ (MRKT-124): peserta lolos mencari namanya, masuk pertama kali dengan PIN dari panitia, lalu
-   langsung diminta membuat sandi pribadi yang mudah diingat (PIN tidak berlaku lagi). Setelah itu mencatat stempel yang
+/* Halaman /kartu-misi/ (MRKT-124): peserta lolos mencari namanya, masuk pertama kali dengan sandi awal template (MRKT-138), lalu
+   langsung diminta membuat sandi pribadi yang mudah diingat (sandi awal tidak berlaku lagi). Setelah itu mencatat stempel yang
    sudah diberikan Kakak Pembimbing. Perangkat hanya menyimpan token sesi (bukan PIN/sandi). */
 (() => {
   'use strict';
@@ -7,7 +7,7 @@
   const API = '/api/kartu-misi', KUNCI = 'ycs_kartu_misi';
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
-  const PESAN = {pin_salah: 'PIN salah. Periksa lagi huruf & angkanya.', sandi_salah: 'Sandi salah. Lupa? Minta panitia reset, kamu akan diberi PIN baru.', sandi_lemah: 'Sandi minimal 6 karakter.', sesi_habis: 'Sesi berakhir. Silakan masuk lagi.', perlu_sandi: 'Buat sandi pribadi dulu.', terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.', tidak_ditemukan: 'Data peserta tidak ditemukan. Hubungi panitia.', terkunci: 'Pencatatan stempel sedang dikunci panitia.', validation: 'Data tidak valid.', connection: 'Koneksi bermasalah. Coba lagi.'};
+  const PESAN = {pin_salah: 'Sandi salah. Masuk pertama kali? Pakai sandi awal dari panitia.', sandi_salah: 'Sandi salah. Lupa? Minta panitia reset, lalu masuk lagi dengan sandi awal.', sandi_lemah: 'Sandi minimal 6 karakter.', sandi_template: 'Sandi baru harus berbeda dari sandi awal dari panitia.', sesi_habis: 'Sesi berakhir. Silakan masuk lagi.', perlu_sandi: 'Buat sandi pribadi dulu.', terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.', tidak_ditemukan: 'Data peserta tidak ditemukan. Hubungi panitia.', terkunci: 'Pencatatan stempel sedang dikunci panitia.', validation: 'Data tidak valid.', connection: 'Koneksi bermasalah. Coba lagi.'};
   let data = null, pilihan = null, sesi = null, timer = 0;
 
   async function muat() {
@@ -77,7 +77,7 @@
     $('#v-kartu').hidden = true; $('#v-masuk').hidden = false;
     $('#langkah-cari').hidden = true; $('#f-pin').hidden = true; $('#f-sandi').hidden = false;
     $('#masuk-judul').textContent = wajib ? 'Satu langkah lagi' : 'Ganti sandi';
-    $('#sandi-sub').textContent = wajib ? `Halo ${sesi.peserta.nama.split(/\s+/)[0]}! Sekarang ganti PIN dengan sandi yang mudah kamu ingat. Setelah ini PIN dari panitia tidak berlaku lagi.` : 'Sandi lama langsung tidak berlaku setelah sandi baru disimpan.';
+    $('#sandi-sub').textContent = wajib ? `Halo ${sesi.peserta.nama.split(/\s+/)[0]}! Sekarang ganti sandi awal dengan sandi baru yang mudah kamu ingat. Setelah ini sandi awal tidak berlaku lagi.` : 'Sandi lama langsung tidak berlaku setelah sandi baru disimpan.';
     $('#sandi-batal').hidden = wajib;
     $('#sandi-baru').value = ''; $('#sandi-ulang').value = '';
     $('#sandi-status').textContent = 'Contoh: gabungan nama panggilan + angka favorit. Jangan beri tahu siapa pun.';
@@ -133,7 +133,7 @@
   $('#f-pin').addEventListener('submit', async (e) => {
     e.preventDefault();
     const pin = $('#pin').value;
-    if (pin.trim().length < 6) { $('#pin-status').textContent = 'Masukkan PIN (6 karakter) atau sandi pribadimu.'; return; }
+    if (pin.trim().length < 6) { $('#pin-status').textContent = 'Masukkan sandimu (minimal 6 karakter).'; return; }
     const b = $('#pin-masuk'); b.disabled = true;
     try { await masuk(pilihan.kode, {pin}); } finally { b.disabled = false; }
   });
