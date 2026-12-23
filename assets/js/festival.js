@@ -967,6 +967,77 @@
       }
     }
 
+    /* ---------- Retakan tanah plaza 1 jam sebelum Raja Batu muncul (dipakai /game/ via monster.js & beranda via setRetak) ---------- */
+    let retakCache = null;
+    function polaRetak(seed) {
+      let a = 0; for (const c of String(seed)) a = (a * 31 + c.charCodeAt(0)) >>> 0; a = a || 7;
+      const r = () => ((a = (a * 1103515245 + 12345) >>> 0) / 4294967296);
+      const cabang = [];
+      const tumbuh = (x, y, sud, pjg, tebal, lapis) => {
+        const titik = [[x, y]]; let s = sud;
+        const n = 6 + Math.floor(r() * 5);
+        for (let i = 0; i < n; i++) { s += (r() - 0.5) * 0.9; x += Math.cos(s) * pjg / n; y += Math.sin(s) * pjg / n; titik.push([x, y]); if (lapis < 2 && r() < 0.28) tumbuh(x, y, s + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.6), pjg * (0.35 + r() * 0.3), tebal * 0.6, lapis + 1); }
+        cabang.push({titik, tebal, lapis, mulai: lapis * 0.18 + r() * 0.1});
+      };
+      const N = 9;
+      for (let i = 0; i < N; i++) tumbuh(0, 0, (i / N) * Math.PI * 2 + r() * 0.5, 0.75 + r() * 0.55, 1, 0);
+      return cabang;
+    }
+    // k 0..1 = seberapa jauh retakan menjalar (0 = baru mulai, 1 = sesaat sebelum muncul). Koordinat retakan: satuan relatif → px lantai.
+    function gambarRetak(c, t, k, kuat = 1, seed = 'ycs') {
+      if (k <= 0 || !W || !H) return;
+      if (!retakCache || retakCache.id !== seed) retakCache = {id: seed, cabang: polaRetak(seed)};
+      const l = {y0: area.y0, y1: area.y1};
+      const cx = W * 0.5, cy = l.y0 + (l.y1 - l.y0) * 0.6, R = Math.min(W * 0.62, (l.y1 - l.y0) * 1.35);
+      const denyut = 0.65 + 0.35 * Math.sin(t / (380 - 220 * k));
+      c.save();
+      c.translate(cx, cy); c.scale(1, 0.42);
+      // tanah menghitam di pusat
+      const gd = c.createRadialGradient(0, 0, 0, 0, 0, R * (0.25 + 0.5 * k));
+      gd.addColorStop(0, `rgba(25,10,6,${0.55 * k * kuat})`); gd.addColorStop(1, 'rgba(25,10,6,0)');
+      c.fillStyle = gd; c.beginPath(); c.arc(0, 0, R * (0.25 + 0.5 * k), 0, 6.283); c.fill();
+      const jalur = (cb, u) => {
+        const n = cb.titik.length - 1, m = Math.max(0, Math.min(1, u)) * n, j = Math.floor(m);
+        c.beginPath(); c.moveTo(cb.titik[0][0] * R, cb.titik[0][1] * R);
+        for (let i = 1; i <= j; i++) c.lineTo(cb.titik[i][0] * R, cb.titik[i][1] * R);
+        if (j < n) { const f = m - j, a = cb.titik[j], b = cb.titik[j + 1]; c.lineTo((a[0] + (b[0] - a[0]) * f) * R, (a[1] + (b[1] - a[1]) * f) * R); }
+      };
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      for (const cb of retakCache.cabang) {
+        const u = (k - cb.mulai) / (1 - cb.mulai); if (u <= 0) continue;
+        jalur(cb, u); c.strokeStyle = `rgba(20,8,4,${0.9 * kuat})`; c.lineWidth = (3 + 10 * cb.tebal) * (0.55 + 0.45 * k); c.stroke();
+      }
+      c.globalCompositeOperation = 'lighter';
+      for (const cb of retakCache.cabang) {
+        const u = (k - cb.mulai) / (1 - cb.mulai); if (u <= 0) continue;
+        jalur(cb, u);
+        c.strokeStyle = `rgba(255,${90 + 70 * denyut},30,${(0.25 + 0.65 * k) * denyut * kuat})`; c.lineWidth = (1.5 + 4.5 * cb.tebal) * (0.55 + 0.45 * k); c.stroke();
+      }
+      // pusat bercahaya magma
+      const gm = c.createRadialGradient(0, 0, 0, 0, 0, R * 0.22 * (0.4 + k));
+      gm.addColorStop(0, `rgba(255,170,60,${0.7 * k * denyut * kuat})`); gm.addColorStop(1, 'rgba(255,60,20,0)');
+      c.fillStyle = gm; c.beginPath(); c.arc(0, 0, R * 0.22 * (0.4 + k), 0, 6.283); c.fill();
+      c.restore();
+      // asap & bara naik dari retakan saat sudah dekat
+      if (k > 0.55 && !gerakMinim) {
+        c.save(); c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 10; i++) {
+          const f = ((t / (1800 + i * 90)) + i * 0.37) % 1, x = cx + Math.sin(i * 7.3) * R * 0.5 * (0.3 + 0.7 * ((i * 0.13) % 1)), y = cy - f * H * 0.25;
+          c.globalAlpha = (1 - f) * (k - 0.55) * 1.6 * kuat; c.fillStyle = 'rgb(255,140,50)'; c.beginPath(); c.arc(x, y, 1.5 + 2 * (1 - f), 0, 6.283); c.fill();
+        }
+        c.restore();
+      }
+    }
+    // Beranda (MRKT-138): jadwal {id, mulai (ms), selisih (jam server - jam HP)} → retakan menjalar sendiri dalam 1 jam terakhir.
+    let retakJadwal = null;
+    function hookRetak(c, t) {
+      const j = retakJadwal; if (!j) return;
+      const sisa = j.mulai - (Date.now() + (j.selisih || 0));
+      const k = sisa > 0 && sisa < 3600000 ? 1 - sisa / 3600000 : 0;
+      cemas = k > 0 ? 0.25 + 0.75 * k : 0;
+      if (k > 0) gambarRetak(c, t, k, 1, j.id || 'ycs');
+    }
+
     let tPopAuto = performance.now() + 4000;
     // Redup (MRKT-116): plaza terkunci tampil buram (CSS blur) — tiap frame baru memaksa browser mengaburkan ulang
     // seluruh panggung. Selama terkunci cukup ±8 fps; gerakannya tetap terasa di balik buram.
@@ -1088,6 +1159,13 @@
       // Lapisan lantai di bawah warga (fn(ctx, t)) & tingkat khawatir warga 0..1 (retakan tanah sebelum monster muncul).
       setLantaiHook(fn) { lantaiHook = typeof fn === 'function' ? fn : null; mulai(); },
       setCemas(v) { cemas = Math.max(0, Math.min(1, Number(v) || 0)); },
+      // Retakan tanah: gambarRetak(ctx, t, k 0..1, kuat 0..1, seed) dipakai monster.js; setRetak(jadwal|null) untuk beranda.
+      gambarRetak,
+      setRetak(j) {
+        const ada = j && Number.isFinite(j.mulai);
+        retakJadwal = ada ? j : null;
+        if (ada) { if (lantaiHook !== hookRetak) { lantaiHook = hookRetak; mulai(); } } else if (lantaiHook === hookRetak) { lantaiHook = null; cemas = 0; }
+      },
       tumbang(w, arah) { if (w && !w.mati) { w.mati = performance.now(); w.matiArah = arah || 0; w.diam = false; mulai(); } },
       bangkitSemua() { warga.forEach((w) => { w.mati = 0; }); mulai(); },
       // Karakter milik pengunjung (dari data festival {n, k}); null = sembunyikan penanda.
