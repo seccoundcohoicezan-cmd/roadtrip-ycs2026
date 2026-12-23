@@ -1123,7 +1123,7 @@
       kt.hidden = !tiketSaya || !tanding;
       if (tiketSaya) { kt.querySelector('strong').textContent = String(tiketSaya).startsWith('#') ? tiketSaya : '#' + tiketSaya; kt.querySelector('span').textContent = `${nf.format(sayaPoin)} tenaga`; }
       if (tanding && bolehTap() && !token && !blokir && navigator.onLine) pastikanToken().catch(() => {});
-      if (st.fase === 'tunggu') tampilAjak(`Tanah plaza mulai retak… ${st.nama} muncul dalam ${jam(Date.parse(st.mulai) - now())}. Siapkan jarimu!`);
+      if (st.fase === 'tunggu') tampilAjak(`Tanah plaza mulai retak… ${st.nama} muncul pukul ${new Date(st.mulai).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB (${jam(Date.parse(st.mulai) - now())} lagi). Siapkan jarimu!`);
       else if (tanding && !bolehTap()) tampilAjak('Buka festival dulu: gabung Festival Satu Kata di beranda untuk ikut melawan.');
       else if (tanding && karakterMati) tampilAjak('Karaktermu tumbang. Kamu tidak bisa menyerang lagi di event ini, tapi tetap bisa menonton & ajak teman!');
       else if (tanding && blokir) tampilAjak((PESAN_BLOKIR[blokir.error] || (() => 'Tidak bisa ikut dari perangkat ini.'))(blokir));
