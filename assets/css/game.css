@@ -52,6 +52,8 @@ body.is-tanding .g-info { color: var(--white); }
 .g-tidur__aksi { display: grid; gap: var(--space-2); width: min(100%, 20rem); margin-top: var(--space-2); }
 .g-pulse { animation: g-denyut 1.4s ease-in-out infinite; }
 @keyframes g-denyut { 50% { transform: scale(1.04); box-shadow: 0 0 0 8px color-mix(in srgb, var(--sun-400) 30%, transparent), var(--glow-sun); } }
+.g-tidur__mulai { margin: 0; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--navy-950) 55%, transparent); color: var(--white); font-size: var(--fs-sm); font-weight: 700; }
+.g-tidur__mulai b { color: var(--sun-400); }
 .g-hitung { display: grid; grid-template-columns: repeat(3, 4.25rem); gap: var(--space-2); }
 .g-hitung div { display: grid; padding: 8px 0 6px; border-radius: var(--r-md); background: color-mix(in srgb, var(--white) 14%, transparent); }
 .g-hitung b { font-size: var(--fs-num); line-height: 1.1; font-weight: 800; color: var(--sun-400); font-variant-numeric: tabular-nums; }
@@ -173,7 +175,11 @@ dialog.latihan:not(.is-main) .lt-kanvas { filter: brightness(.7) saturate(.85); 
 
 /* Pertanda 1 jam sebelum Raja Batu muncul: kartu tidur jadi ringkas di bawah, plaza beretak terlihat jelas */
 body.is-retak .g-tidur { align-content: end; gap: var(--space-1); padding: var(--space-4); background: linear-gradient(180deg, transparent 0%, transparent 70%, color-mix(in srgb, var(--navy-950) 85%, transparent) 90%); }
-body.is-retak .g-tidur__bos, body.is-retak .g-tidur__sub, body.is-retak .g-tidur__judul, body.is-retak .g-hitung { display: none !important; }
+body.is-retak .g-tidur__bos, body.is-retak .g-tidur__sub, body.is-retak .g-tidur__judul { display: none !important; }
+/* MRKT-138: saat tanah retak, jam mulai + hitung mundur tetap tampil (ringkas) agar orang tahu kapan Raja Batu muncul */
+body.is-retak .g-hitung { grid-template-columns: repeat(3, 3.25rem); gap: 6px; }
+body.is-retak .g-hitung div { padding: 4px 0 3px; }
+body.is-retak .g-hitung b { font-size: 1.25rem; }
 body.is-retak .g-tidur .badge { background: var(--coral-500); color: var(--white); animation: g-denyut .8s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { body.is-retak .g-tidur .badge { animation: none; } }
 
