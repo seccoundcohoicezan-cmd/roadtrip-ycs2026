@@ -3395,6 +3395,7 @@
         if (!g) { g = { k, judul: it.judul, mulai: it.mulai, selesai: it.selesai, cadangan: '', links: [] }; out.push(g); }
         if (Date.parse(it.selesai) > Date.parse(g.selesai)) g.selesai = it.selesai;
         if (!g.cadangan && it.cadangan) g.cadangan = it.cadangan;
+        if (!g.rekamanAdmin && it.rekaman) g.rekamanAdmin = it.rekaman;
         const platform = it.platform || 'Live';
         if (it.link && !g.links.some((x) => x.link === it.link)) g.links.push({ platform, link: it.link });
         else if (!g.links.some((x) => x.platform === platform)) g.platformKosong = g.platformKosong || platform;
@@ -3403,7 +3404,8 @@
         g.links.sort((a, b) => (URUT_PLATFORM[a.platform.toLowerCase()] ?? 9) - (URUT_PLATFORM[b.platform.toLowerCase()] ?? 9));
         if (!g.links.length && g.platformKosong) g.links.push({ platform: g.platformKosong, link: '' });
         const yt = g.links.find((x) => /youtube/i.test(x.platform));
-        return { ...g, link: (g.links[0] || {}).link || '', rekaman: (yt || g.links[0] || {}).link || '' };
+        // Link rekaman dari admin (MRKT-139) diutamakan; kosong = link YouTube seperti sebelumnya.
+        return { ...g, link: (g.links[0] || {}).link || '', rekaman: g.rekamanAdmin || (yt || g.links[0] || {}).link || '' };
       });
     }
     // Bangun daftar live dari pengaturan admin (menggantikan jadwal statis di HTML).
@@ -3532,7 +3534,7 @@
             slot.append(a);
           });
         } else if (item.dataset.rekaman || item.dataset.url) {
-          // Rekaman selalu dari YouTube.
+          // Rekaman: link rekaman dari admin, atau link YouTube bila kosong.
           const a = document.createElement('a');
           a.href = item.dataset.rekaman || item.dataset.url; a.target = '_blank'; a.rel = 'noopener';
           a.className = 'btn btn--ghost btn--sm';

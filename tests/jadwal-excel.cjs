@@ -14,7 +14,7 @@ test('normalWaktu: format umum Excel/Indonesia', () => {
   assert.equal(JX.normalWaktu({seri: 46317.791666666664}), '2026-10-22 19:00');
 });
 
-const G = (judul, mulai, selesai, yt, tt, extra = {}) => ({judul, mulai, selesai, yt, tt, lainPlat: '', lain: '', cadangan: '', tampil: 'YA', ...extra});
+const G = (judul, mulai, selesai, yt, tt, extra = {}) => ({judul, mulai, selesai, yt, tt, rekaman: '', lainPlat: '', lain: '', cadangan: '', tampil: 'YA', ...extra});
 
 test('format baru: 1 baris = 1 live dengan link YouTube + TikTok; validasi per baris', () => {
   const {grup, salah} = JX.jadwalDariTabel([
@@ -23,7 +23,7 @@ test('format baru: 1 baris = 1 live dengan link YouTube + TikTok; validasi per b
     ['Live B', '2026-11-12 19:00', '2026-11-12 18:00', '', '', '', 'YA'],
     ['Live C', '2026-11-16 19:00', '2026-11-16 20:30', 'http://x', '', '', ''],
     ['', '', '', '', '', '', ''],
-    ['Live D', {seri: 46317.75}, {seri: 46317.8125}, '', 'https://tiktok.com/d', 'https://b.id', 'tidak', 'Instagram', 'https://ig.com/d'],
+    ['Live D', {seri: 46317.75}, {seri: 46317.8125}, '', 'https://tiktok.com/d', '', 'https://b.id', 'tidak', 'Instagram', 'https://ig.com/d'],
   ]);
   assert.deepEqual(grup, [
     // Kolom format baru = WITA → disimpan WIB (1 jam lebih awal).
