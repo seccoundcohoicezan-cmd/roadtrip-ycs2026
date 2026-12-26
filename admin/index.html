@@ -277,6 +277,8 @@
     .live-table { min-width: 90rem; }
     .live-lain { display: flex; gap: .375rem; }
     .live-lain .select { width: 7.5rem; flex: none; }
+    .live-wib { display: block; margin-top: .25rem; color: var(--text-2, #5b6478); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+    .live-zona { margin-top: .375rem; }
     .live-aksi { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
     .live-aksi label.btn { cursor: pointer; }
     .live-aksi label.btn:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -558,7 +560,7 @@
 
         <section role="tabpanel" id="p-live" aria-labelledby="t-live" tabindex="0" hidden>
           <div class="content__head">
-            <div><h1>Jadwal Live</h1><p class="muted small">1 baris = 1 live (1 kartu di situs) dengan tombol YouTube &amp; TikTok. Setelah selesai, tombol Rekaman membuka link YouTube. Status Segera/Live/Selesai dihitung otomatis dari jam server.</p></div>
+            <div><h1>Jadwal Live</h1><p class="muted small">1 baris = 1 live (1 kartu di situs) dengan tombol YouTube &amp; TikTok. Setelah selesai, tombol Rekaman membuka link YouTube. Status Segera/Live/Selesai dihitung otomatis dari jam server.</p><p class="small live-zona"><b>Isi jam dalam WITA.</b> Di situs, jam tampil dalam <b>WIB</b> (1 jam lebih awal), mis. 16.40 WITA tampil 15.40 WIB.</p></div>
             <div class="live-aksi">
               <button class="btn btn--soft btn--sm" type="button" id="btn-template-live" title="Unduh file Excel berisi jadwal saat ini (atau contoh) untuk diisi">Unduh format Excel</button>
               <label class="btn btn--soft btn--sm" for="live-file" title="Impor jadwal dari file Excel (.xlsx) atau CSV">Impor dari Excel<input type="file" id="live-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden"></label>
@@ -573,7 +575,7 @@
           <div class="alert" id="live-impor-status" role="status" hidden></div>
           <div class="table-wrap" role="region" aria-label="Tabel jadwal live" tabindex="0">
             <table class="live-table">
-              <thead><tr><th scope="col">Judul</th><th scope="col">Mulai (WIB)</th><th scope="col">Selesai (WIB)</th><th scope="col">Link YouTube <small class="muted">(jadi rekaman)</small></th><th scope="col">Link TikTok</th><th scope="col">Platform lain <small class="muted">(opsional)</small></th><th scope="col">Link cadangan</th><th scope="col">Tampil</th><th scope="col"><span class="visually-hidden">Hapus</span></th></tr></thead>
+              <thead><tr><th scope="col">Judul</th><th scope="col">Mulai (WITA)</th><th scope="col">Selesai (WITA)</th><th scope="col">Link YouTube <small class="muted">(jadi rekaman)</small></th><th scope="col">Link TikTok</th><th scope="col">Platform lain <small class="muted">(opsional)</small></th><th scope="col">Link cadangan</th><th scope="col">Tampil</th><th scope="col"><span class="visually-hidden">Hapus</span></th></tr></thead>
               <tbody id="live-body"></tbody>
             </table>
           </div>
@@ -980,7 +982,7 @@
   <script src="/assets/js/ycs-config.js"></script>
   <script src="/assets/js/halaman.js"></script>
   <script src="/assets/js/monster-aturan.js"></script>
-  <script src="/assets/js/jadwal-excel.js?v=110b"></script>
+  <script src="/assets/js/jadwal-excel.js?v=139"></script>
   <script src="/assets/js/misi-excel.js?v=120"></script>
   <script>
   (() => {
@@ -2135,19 +2137,25 @@
       const url = (label, v, w = 12) => `<input class="input" type="url" aria-label="${label}" value="${esc(v || '')}" placeholder="https://" style="min-width:${w}rem">`;
       tr.innerHTML = `
         <td><input class="input" aria-label="Judul" value="${esc(g.judul)}" maxlength="120" style="min-width:14rem"></td>
-        <td><input class="input" type="datetime-local" aria-label="Mulai (WIB)" value="${esc(keInput(g.mulai))}"></td>
-        <td><input class="input" type="datetime-local" aria-label="Selesai (WIB)" value="${esc(keInput(g.selesai))}"></td>
+        <td><input class="input" type="datetime-local" aria-label="Mulai (WITA)" value="${esc(keInput(JX.wibKeWita(g.mulai)))}" data-wita><small class="live-wib"></small></td>
+        <td><input class="input" type="datetime-local" aria-label="Selesai (WITA)" value="${esc(keInput(JX.wibKeWita(g.selesai)))}" data-wita><small class="live-wib"></small></td>
         <td>${url('Link YouTube', g.yt)}</td>
         <td>${url('Link TikTok', g.tt)}</td>
         <td><div class="live-lain"><select class="select" aria-label="Platform lain"><option value="">—</option>${PLAT_LAIN.map((p) => `<option${p === g.lainPlat ? ' selected' : ''}>${p}</option>`).join('')}</select>${url('Link platform lain', g.lain, 10)}</div></td>
         <td>${url('Link cadangan', g.cadangan)}</td>
         <td><input type="checkbox" aria-label="Tampilkan di situs"${g.tampil === 'TIDAK' ? '' : ' checked'}></td>
         <td><button class="icon-btn" type="button" aria-label="Hapus baris" data-hapus style="color:var(--error)"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></td>`;
+      $$('[data-wita]', tr).forEach(tampilWib);
       return tr;
+    }
+    // Jam di tabel = WITA (yang diketik admin); disimpan ke server/Sheet sebagai WIB, situs menampilkan WIB.
+    function tampilWib(inp) {
+      const wib = inp.value ? JX.witaKeWib(dariInput(inp.value)) : '';
+      inp.nextElementSibling.textContent = wib ? `= ${wib.slice(8, 10)}/${wib.slice(5, 7)} ${wib.slice(11).replace(':', '.')} WIB` : '';
     }
     const grupTabelLive = () => $$('#live-body tr').map((tr) => {
       const f = $$('input, select', tr);
-      return {judul: f[0].value.trim(), mulai: dariInput(f[1].value), selesai: dariInput(f[2].value), yt: f[3].value.trim(), tt: f[4].value.trim(), lainPlat: f[5].value, lain: f[6].value.trim(), cadangan: f[7].value.trim(), tampil: f[8].checked ? 'YA' : 'TIDAK'};
+      return {judul: f[0].value.trim(), mulai: JX.witaKeWib(dariInput(f[1].value)), selesai: JX.witaKeWib(dariInput(f[2].value)), yt: f[3].value.trim(), tt: f[4].value.trim(), lainPlat: f[5].value, lain: f[6].value.trim(), cadangan: f[7].value.trim(), tampil: f[8].checked ? 'YA' : 'TIDAK'};
     }).filter((g) => g.judul);
     function isiTabelLive(grup) {
       const body = $('#live-body');
@@ -2161,7 +2169,7 @@
     }
     $('#btn-tambah-live').addEventListener('click', () => { const tr = barisLive(); $('#live-body').append(tr); $('input', tr).focus(); $('#live-status').textContent = 'Ada perubahan yang belum disimpan.'; });
     $('#live-body').addEventListener('click', (e) => { const b = e.target.closest('[data-hapus]'); if (b) { b.closest('tr').remove(); $('#live-status').textContent = 'Ada perubahan yang belum disimpan.'; } });
-    $('#live-body').addEventListener('input', () => { $('#live-status').textContent = 'Ada perubahan yang belum disimpan.'; });
+    $('#live-body').addEventListener('input', (e) => { if (e.target.matches('[data-wita]')) tampilWib(e.target); $('#live-status').textContent = 'Ada perubahan yang belum disimpan.'; });
     $('#btn-simpan-live').addEventListener('click', async () => {
       const grup = grupTabelLive();
       const salah = grup.find((g) => !g.mulai || !g.selesai || g.selesai <= g.mulai);
@@ -2202,7 +2210,7 @@
       try { rows = /\.csv$/i.test(file.name) ? parseCsv(await file.text()) : await JX.bacaXlsx(await file.arrayBuffer()); }
       catch (err) { statusImporLive('File tidak terbaca. Simpan sebagai Excel Workbook (.xlsx) atau CSV, lalu coba lagi. File .xls lama tidak didukung.', true); return; }
       const {grup, salah} = JX.jadwalDariTabel(rows);
-      if (!grup.length) { statusImporLive('Tidak ada jadwal yang bisa diimpor. ' + (salah.length ? '\n' + daftarSalah(salah) : 'Pastikan kolom Judul, Mulai (WIB), dan Selesai (WIB) terisi.'), true); return; }
+      if (!grup.length) { statusImporLive('Tidak ada jadwal yang bisa diimpor. ' + (salah.length ? '\n' + daftarSalah(salah) : 'Pastikan kolom Judul, Mulai (WITA), dan Selesai (WITA) terisi.'), true); return; }
       const ganti = $('#live-mode').value === 'ganti';
       const hasil = ganti ? [] : grupTabelLive();
       let baru = 0, diperbarui = 0;

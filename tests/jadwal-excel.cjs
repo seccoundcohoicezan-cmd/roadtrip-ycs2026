@@ -26,8 +26,9 @@ test('format baru: 1 baris = 1 live dengan link YouTube + TikTok; validasi per b
     ['Live D', {seri: 46317.75}, {seri: 46317.8125}, '', 'https://tiktok.com/d', 'https://b.id', 'tidak', 'Instagram', 'https://ig.com/d'],
   ]);
   assert.deepEqual(grup, [
-    G('Live A', '2026-10-22 19:00', '2026-10-22 20:00', 'https://youtube.com/a', 'https://tiktok.com/a'),
-    G('Live D', '2026-10-22 18:00', '2026-10-22 19:30', '', 'https://tiktok.com/d', {lainPlat: 'Instagram', lain: 'https://ig.com/d', cadangan: 'https://b.id', tampil: 'TIDAK'}),
+    // Kolom format baru = WITA → disimpan WIB (1 jam lebih awal).
+    G('Live A', '2026-10-22 18:00', '2026-10-22 19:00', 'https://youtube.com/a', 'https://tiktok.com/a'),
+    G('Live D', '2026-10-22 17:00', '2026-10-22 18:30', '', 'https://tiktok.com/d', {lainPlat: 'Instagram', lain: 'https://ig.com/d', cadangan: 'https://b.id', tampil: 'TIDAK'}),
   ]);
   assert.deepEqual(salah.map((x) => [x.no, x.alasan]), [[3, 'selesai harus setelah mulai'], [4, 'link YouTube harus diawali https://']]);
 });
@@ -44,10 +45,25 @@ test('pecah ↔ gabung: 1 live = 1 baris per platform di Sheet, digabung lagi ta
   assert.equal(JX.gabung([['A', 'YouTube', '2026-01-01 10:00', '2026-01-01 11:00', 'https://1'], ['A', 'YouTube', '2026-01-02 10:00', '2026-01-02 11:00', 'https://2']]).length, 2);
 });
 
+test('jam live: input WITA disimpan WIB (MRKT-139)', () => {
+  assert.equal(JX.witaKeWib('2026-12-25 16:40'), '2026-12-25 15:40');
+  assert.equal(JX.witaKeWib('2026-01-01 00:30'), '2025-12-31 23:30'); // lewat tengah malam & tahun
+  assert.equal(JX.wibKeWita('2026-02-28 23:15'), '2026-03-01 00:15');
+  assert.equal(JX.wibKeWita(JX.witaKeWib('2026-12-25 08:00')), '2026-12-25 08:00');
+  assert.equal(JX.witaKeWib(''), '');
+  assert.deepEqual(JX.KOLOM.slice(1, 3), ['Mulai (WITA)', 'Selesai (WITA)']);
+  // Akhiran di sel mengalahkan judul kolom; judul kolom "(WIB)" (format lama) tidak digeser.
+  const baru = JX.jadwalDariTabel([JX.KOLOM, ['A', '2026-12-25 17:00', '2026-12-25 19:00 WIB', '', '']]).grup[0];
+  assert.deepEqual([baru.mulai, baru.selesai], ['2026-12-25 16:00', '2026-12-25 19:00']);
+  const lama = JX.jadwalDariTabel([['Judul', 'Mulai (WIB)', 'Selesai (WIB)', 'Link YouTube'], ['A', '2026-12-25 16:00', '2026-12-25 18:00 WITA', '']]).grup[0];
+  assert.deepEqual([lama.mulai, lama.selesai], ['2026-12-25 16:00', '2026-12-25 17:00']);
+});
+
 test('templateXlsx → bacaXlsx bolak-balik (stored)', async () => {
   const grup = [G('Kenalan & <YCS> "Squad"', '2026-10-22 19:00', '2026-10-22 20:00', 'https://a.id/?x=1&y=2', 'https://t.id')];
   const rows = await JX.bacaXlsx(JX.templateXlsx(grup));
   assert.deepEqual(rows[0], JX.KOLOM);
+  assert.deepEqual(rows[1].slice(1, 3), ['2026-10-22 20:00', '2026-10-22 21:00']); // Excel berisi jam WITA
   assert.deepEqual(JX.jadwalDariTabel(rows).grup, grup);
   const contoh = JX.jadwalDariTabel(await JX.bacaXlsx(JX.templateXlsx([])));
   assert.equal(contoh.grup.length, 2); assert.equal(contoh.salah.length, 0);

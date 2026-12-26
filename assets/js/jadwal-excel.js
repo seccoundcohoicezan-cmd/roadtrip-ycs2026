@@ -4,7 +4,8 @@
 (function (root) {
   'use strict';
   const PLATFORM = ['YouTube', 'Instagram', 'TikTok', 'Zoom', 'Lainnya'];
-  const KOLOM = ['Judul', 'Mulai (WIB)', 'Selesai (WIB)', 'Link YouTube', 'Link TikTok', 'Link cadangan', 'Tampil', 'Platform lain', 'Link platform lain'];
+  // Admin mengisi jam live dalam WITA; disimpan & ditampilkan di situs dalam WIB (WITA = WIB + 1 jam).
+  const KOLOM = ['Judul', 'Mulai (WITA)', 'Selesai (WITA)', 'Link YouTube', 'Link TikTok', 'Link cadangan', 'Tampil', 'Platform lain', 'Link platform lain'];
   const enc = new TextEncoder();
 
   /* ---------- ZIP ---------- */
@@ -131,12 +132,20 @@
 
   /* ---------- Jadwal live ---------- */
   const pad = (n) => String(n).padStart(2, '0');
+  // "YYYY-MM-DD HH:MM" digeser n menit (jam dinding, tanpa zona). Teks tak dikenal dikembalikan apa adanya.
+  function geserMenit(s, n) {
+    const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) return s || '';
+    return new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5] + n)).toISOString().slice(0, 16).replace('T', ' ');
+  }
+  const witaKeWib = (s) => geserMenit(s, -60);
+  const wibKeWita = (s) => geserMenit(s, 60);
   const BULAN = { jan: 1, feb: 2, peb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, nop: 11, des: 12, dec: 12 };
 
   // Teks/angka waktu → "YYYY-MM-DD HH:MM" atau '' bila tidak bisa dibaca. Format Indonesia diutamakan (DD/MM/YYYY).
   function normalWaktu(v) {
     if (v && typeof v === 'object') return v.seri > 1 ? dariSeri(v.seri) : '';
-    let s = String(v ?? '').trim().replace(/\s*WIB\s*$/i, '').replace(/\s+/g, ' ');
+    let s = String(v ?? '').trim().replace(/\s*WI(B|TA)\s*$/i, '').replace(/\s+/g, ' ');
     if (!s) return '';
     if (/^\d+(\.\d+)?$/.test(s) && +s > 1) return dariSeri(+s);
     let y, mo, d, rest;
@@ -219,8 +228,13 @@
     if (!rows.length) return { grup: [], salah: [] };
     const peta = {};
     rows[0].forEach((h, i) => { const k = jenisKolom(isi(h).toLowerCase()); if (k && !(k in peta)) peta[k] = i; });
+    // Zona jam: format lama berjudul "(WIB)" tetap WIB; selain itu (format baru "(WITA)") dianggap WITA.
+    // Akhiran "WIB"/"WITA" di sel mengalahkan judul kolom.
+    const zonaKolom = (k) => (k in peta && /\bwib\b/i.test(isi(rows[0][peta[k]])) ? 'WIB' : 'WITA');
     let data = rows.slice(1), awal = 2;
+    let zona = { mulai: zonaKolom('mulai'), selesai: zonaKolom('selesai') };
     if (!('judul' in peta) || !('mulai' in peta) || !('selesai' in peta)) {
+      zona = { mulai: 'WITA', selesai: 'WITA' };
       LAMA.forEach((k, i) => { peta[k] = i; });
       delete peta.yt; delete peta.tt; delete peta.lain;
       if (normalWaktu(rows[0][2])) { data = rows; awal = 1; }
@@ -231,7 +245,12 @@
       const ambil = (k) => (k in peta ? r[peta[k]] ?? '' : ''), teks = (k) => isi(ambil(k));
       const judul = teks('judul').slice(0, 120), no = i + awal;
       if (!judul) { if (r.some((c) => isi(c))) salah.push({ no, judul: '', alasan: 'judul kosong' }); return; }
-      const mulai = normalWaktu(ambil('mulai')), selesai = normalWaktu(ambil('selesai'));
+      const keWib = (k) => {
+        const v = ambil(k), t = normalWaktu(v), akhir = (String(typeof v === 'object' ? '' : v).match(/\bWI(B|TA)\s*$/i) || [])[0];
+        const z = akhir ? akhir.trim().toUpperCase() : zona[k];
+        return t && z === 'WITA' ? witaKeWib(t) : t;
+      };
+      const mulai = keWib('mulai'), selesai = keWib('selesai');
       const link = { yt: teks('yt'), tt: teks('tt'), lain: teks('lain'), link: teks('link'), cadangan: teks('cadangan') };
       let alasan = '';
       if (!mulai) alasan = 'waktu mulai tidak terbaca';
@@ -254,17 +273,17 @@
   }
 
   // Satu baris Excel per live (format baru).
-  const keBarisExcel = (g) => [g.judul, g.mulai, g.selesai, g.yt, g.tt, g.cadangan, g.tampil === 'TIDAK' ? 'TIDAK' : 'YA', g.lain || (g.lainPlat && g.lainPlat !== 'Lainnya') ? g.lainPlat : '', g.lain];
+  const keBarisExcel = (g) => [g.judul, wibKeWita(g.mulai), wibKeWita(g.selesai), g.yt, g.tt, g.cadangan, g.tampil === 'TIDAK' ? 'TIDAK' : 'YA', g.lain || (g.lainPlat && g.lainPlat !== 'Lainnya') ? g.lainPlat : '', g.lain];
 
   function templateXlsx(grup) {
     const contoh = grup && grup.length ? grup.map(keBarisExcel)
-      : [['Tips Lolos Penjurian & Persiapan ke Bali', '2026-11-12 19:00', '2026-11-12 20:00', 'https://www.youtube.com/@akun/live', 'https://www.tiktok.com/@akun/live', '', 'YA', '', ''],
-        ['Pengumuman 100 Finalis YCS 2026', '2026-11-16 19:00', '2026-11-16 20:30', 'https://www.youtube.com/@akun/live', 'https://www.tiktok.com/@akun/live', '', 'YA', '', '']];
+      : [['Tips Lolos Penjurian & Persiapan ke Bali', '2026-11-12 20:00', '2026-11-12 21:00', 'https://www.youtube.com/@akun/live', 'https://www.tiktok.com/@akun/live', '', 'YA', '', ''],
+        ['Pengumuman 100 Finalis YCS 2026', '2026-11-16 20:00', '2026-11-16 21:30', 'https://www.youtube.com/@akun/live', 'https://www.tiktok.com/@akun/live', '', 'YA', '', '']];
     const petunjuk = [
       ['Kolom', 'Wajib?', 'Cara isi'],
       ['Judul', 'Wajib', 'Nama acara live, maks. 120 karakter. 1 baris = 1 live (tampil 1 kartu di situs). Baris dengan judul kosong dilewati.'],
-      ['Mulai (WIB)', 'Wajib', 'Format 24 jam: 2026-10-22 19:00 (juga diterima 22/10/2026 19:00 atau 22/10/2026 07:00 PM).'],
-      ['Selesai (WIB)', 'Wajib', 'Sama seperti Mulai, dan harus setelah waktu mulai.'],
+      ['Mulai (WITA)', 'Wajib', 'Isi jam WITA, format 24 jam: 2026-10-22 20:00 (juga diterima 22/10/2026 20:00 atau 22/10/2026 08:00 PM). Di situs tampil dalam WIB (1 jam lebih awal): 20:00 WITA = 19.00 WIB.'],
+      ['Selesai (WITA)', 'Wajib', 'Sama seperti Mulai (WITA), dan harus setelah waktu mulai.'],
       ['Link YouTube', 'Disarankan', 'Link siaran YouTube (https://...). Setelah live selesai, tombol "Rekaman" di situs membuka link ini.'],
       ['Link TikTok', 'Disarankan', 'Link siaran TikTok (https://...). Saat live berlangsung, kartu menampilkan tombol YouTube dan TikTok.'],
       ['Link cadangan', 'Opsional', 'Dipakai bila live utama bermasalah, harus diawali https://'],
@@ -280,7 +299,7 @@
     ]);
   }
 
-  const api = { PLATFORM, KOLOM, crc32, zip, unzip, buatXlsx, bacaXlsx, normalWaktu, gabung, pecah, jadwalDariTabel, templateXlsx };
+  const api = { PLATFORM, KOLOM, geserMenit, witaKeWib, wibKeWita, crc32, zip, unzip, buatXlsx, bacaXlsx, normalWaktu, gabung, pecah, jadwalDariTabel, templateXlsx };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.YCS_JADWAL_EXCEL = api;
 })(typeof window !== 'undefined' ? window : globalThis);
