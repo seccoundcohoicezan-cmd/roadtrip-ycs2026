@@ -274,7 +274,7 @@
     #spin-card:fullscreen .spin-panggung { padding: 1rem 1.5rem; }
     #spin-card:fullscreen .spin-detail, #spin-card:fullscreen .spin-hadiah { margin: .25rem 0; }
     #spin-card:fullscreen .spin-atur { max-height: calc(100vh - 3rem); overflow: auto; }
-    .live-table { min-width: 90rem; }
+    .live-table { min-width: 102rem; }
     .live-lain { display: flex; gap: .375rem; }
     .live-lain .select { width: 7.5rem; flex: none; }
     .live-wib { display: block; margin-top: .25rem; color: var(--text-2, #5b6478); font-size: .75rem; font-weight: 600; white-space: nowrap; }
@@ -560,7 +560,7 @@
 
         <section role="tabpanel" id="p-live" aria-labelledby="t-live" tabindex="0" hidden>
           <div class="content__head">
-            <div><h1>Jadwal Live</h1><p class="muted small">1 baris = 1 live (1 kartu di situs) dengan tombol YouTube &amp; TikTok. Setelah selesai, tombol Rekaman membuka link YouTube. Status Segera/Live/Selesai dihitung otomatis dari jam server.</p><p class="small live-zona"><b>Isi jam dalam WITA.</b> Di situs, jam tampil dalam <b>WIB</b> (1 jam lebih awal), mis. 16.40 WITA tampil 15.40 WIB.</p></div>
+            <div><h1>Jadwal Live</h1><p class="muted small">1 baris = 1 live (1 kartu di situs) dengan tombol YouTube &amp; TikTok. Setelah selesai, tombol Rekaman membuka <b>Link rekaman</b> (kosong = link YouTube). Status Segera/Live/Selesai dihitung otomatis dari jam server.</p><p class="small live-zona"><b>Isi jam dalam WITA.</b> Di situs, jam tampil dalam <b>WIB</b> (1 jam lebih awal), mis. 16.40 WITA tampil 15.40 WIB.</p></div>
             <div class="live-aksi">
               <button class="btn btn--soft btn--sm" type="button" id="btn-template-live" title="Unduh file Excel berisi jadwal saat ini (atau contoh) untuk diisi">Unduh format Excel</button>
               <label class="btn btn--soft btn--sm" for="live-file" title="Impor jadwal dari file Excel (.xlsx) atau CSV">Impor dari Excel<input type="file" id="live-file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="visually-hidden"></label>
@@ -575,7 +575,7 @@
           <div class="alert" id="live-impor-status" role="status" hidden></div>
           <div class="table-wrap" role="region" aria-label="Tabel jadwal live" tabindex="0">
             <table class="live-table">
-              <thead><tr><th scope="col">Judul</th><th scope="col">Mulai (WITA)</th><th scope="col">Selesai (WITA)</th><th scope="col">Link YouTube <small class="muted">(jadi rekaman)</small></th><th scope="col">Link TikTok</th><th scope="col">Platform lain <small class="muted">(opsional)</small></th><th scope="col">Link cadangan</th><th scope="col">Tampil</th><th scope="col"><span class="visually-hidden">Hapus</span></th></tr></thead>
+              <thead><tr><th scope="col">Judul</th><th scope="col">Mulai (WITA)</th><th scope="col">Selesai (WITA)</th><th scope="col">Link YouTube</th><th scope="col">Link TikTok</th><th scope="col">Link rekaman <small class="muted">(setelah live)</small></th><th scope="col">Platform lain <small class="muted">(opsional)</small></th><th scope="col">Link cadangan</th><th scope="col">Tampil</th><th scope="col"><span class="visually-hidden">Hapus</span></th></tr></thead>
               <tbody id="live-body"></tbody>
             </table>
           </div>
@@ -982,7 +982,7 @@
   <script src="/assets/js/ycs-config.js"></script>
   <script src="/assets/js/halaman.js"></script>
   <script src="/assets/js/monster-aturan.js"></script>
-  <script src="/assets/js/jadwal-excel.js?v=139"></script>
+  <script src="/assets/js/jadwal-excel.js?v=139b"></script>
   <script src="/assets/js/misi-excel.js?v=120"></script>
   <script>
   (() => {
@@ -2132,7 +2132,7 @@
     const JX = window.YCS_JADWAL_EXCEL;
     const MAKS_BARIS_SHEET = 200;
     const PLAT_LAIN = ['Instagram', 'Zoom', 'Lainnya'];
-    function barisLive(g = {judul: '', mulai: '', selesai: '', yt: '', tt: '', lainPlat: '', lain: '', cadangan: '', tampil: 'YA'}) {
+    function barisLive(g = {judul: '', mulai: '', selesai: '', yt: '', tt: '', rekaman: '', lainPlat: '', lain: '', cadangan: '', tampil: 'YA'}) {
       const tr = document.createElement('tr');
       const url = (label, v, w = 12) => `<input class="input" type="url" aria-label="${label}" value="${esc(v || '')}" placeholder="https://" style="min-width:${w}rem">`;
       tr.innerHTML = `
@@ -2141,6 +2141,7 @@
         <td><input class="input" type="datetime-local" aria-label="Selesai (WITA)" value="${esc(keInput(JX.wibKeWita(g.selesai)))}" data-wita><small class="live-wib"></small></td>
         <td>${url('Link YouTube', g.yt)}</td>
         <td>${url('Link TikTok', g.tt)}</td>
+        <td>${url('Link rekaman', g.rekaman)}</td>
         <td><div class="live-lain"><select class="select" aria-label="Platform lain"><option value="">—</option>${PLAT_LAIN.map((p) => `<option${p === g.lainPlat ? ' selected' : ''}>${p}</option>`).join('')}</select>${url('Link platform lain', g.lain, 10)}</div></td>
         <td>${url('Link cadangan', g.cadangan)}</td>
         <td><input type="checkbox" aria-label="Tampilkan di situs"${g.tampil === 'TIDAK' ? '' : ' checked'}></td>
@@ -2155,7 +2156,7 @@
     }
     const grupTabelLive = () => $$('#live-body tr').map((tr) => {
       const f = $$('input, select', tr);
-      return {judul: f[0].value.trim(), mulai: JX.witaKeWib(dariInput(f[1].value)), selesai: JX.witaKeWib(dariInput(f[2].value)), yt: f[3].value.trim(), tt: f[4].value.trim(), lainPlat: f[5].value, lain: f[6].value.trim(), cadangan: f[7].value.trim(), tampil: f[8].checked ? 'YA' : 'TIDAK'};
+      return {judul: f[0].value.trim(), mulai: JX.witaKeWib(dariInput(f[1].value)), selesai: JX.witaKeWib(dariInput(f[2].value)), yt: f[3].value.trim(), tt: f[4].value.trim(), rekaman: f[5].value.trim(), lainPlat: f[6].value, lain: f[7].value.trim(), cadangan: f[8].value.trim(), tampil: f[9].checked ? 'YA' : 'TIDAK'};
     }).filter((g) => g.judul);
     function isiTabelLive(grup) {
       const body = $('#live-body');
@@ -2174,7 +2175,7 @@
       const grup = grupTabelLive();
       const salah = grup.find((g) => !g.mulai || !g.selesai || g.selesai <= g.mulai);
       if (salah) { $('#live-status').textContent = `Periksa waktu "${salah.judul}": selesai harus setelah mulai.`; return; }
-      const linkSalah = grup.find((g) => [g.yt, g.tt, g.lain, g.cadangan].some((l) => l && !/^https:\/\//i.test(l)));
+      const linkSalah = grup.find((g) => [g.yt, g.tt, g.rekaman, g.lain, g.cadangan].some((l) => l && !/^https:\/\//i.test(l)));
       if (linkSalah) { $('#live-status').textContent = `Periksa link "${linkSalah.judul}": harus diawali https://`; return; }
       const tanpaPlat = grup.find((g) => g.lain && !g.lainPlat);
       if (tanpaPlat) { $('#live-status').textContent = `Pilih nama platform lain untuk "${tanpaPlat.judul}".`; return; }

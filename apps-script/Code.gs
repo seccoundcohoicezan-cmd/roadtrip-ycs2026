@@ -361,14 +361,21 @@ function bacaPengaturan_() {
   c.put('cfg', JSON.stringify(nilai), 20);
   return nilai;
 }
+// Baris berplatform "Rekaman" (MRKT-139) = link rekaman untuk live berjudul & berjam mulai sama;
+// tidak dikirim sebagai live sendiri (agar monster/countdown/tombol Tonton tidak terpengaruh).
+const kunciLive_ = (judul, mulai) => String(judul).trim().toLowerCase() + '|' + mulai;
 function bacaLive_(cfg) {
   const cadangan = ya_(cfg.pakai_link_cadangan);
-  return baris_(tab_(ss_(), 'live'), 7).filter(r => r[0] && (r[6] === '' || ya_(r[6]))).map(r => {
+  const rekaman = {};
+  const list = baris_(tab_(ss_(), 'live'), 7).filter(r => r[0] && (r[6] === '' || ya_(r[6]))).map(r => {
     const mulai = waktu_(r[2]), selesai = waktu_(r[3]);
     if (isNaN(mulai)) return null;
+    if (/^rekaman$/i.test(String(r[1]).trim())) { if (String(r[4]).trim()) rekaman[kunciLive_(r[0], mulai)] = String(r[4]).trim(); return null; }
     const link = String(cadangan && r[5] ? r[5] : r[4] || cfg.link_live).trim();
-    return {judul: String(r[0]), platform: String(r[1] || 'Live'), mulai: isoWib_(mulai), selesai: isoWib_(isNaN(selesai) ? mulai + 3600000 : selesai), link: link, cadangan: String(r[5] || '').trim()};
-  }).filter(Boolean).sort((a, b) => a.mulai < b.mulai ? -1 : 1);
+    return {judul: String(r[0]), platform: String(r[1] || 'Live'), mulai: isoWib_(mulai), selesai: isoWib_(isNaN(selesai) ? mulai + 3600000 : selesai), link: link, cadangan: String(r[5] || '').trim(), _k: kunciLive_(r[0], mulai)};
+  }).filter(Boolean);
+  list.forEach(l => { if (rekaman[l._k]) l.rekaman = rekaman[l._k]; delete l._k; });
+  return list.sort((a, b) => a.mulai < b.mulai ? -1 : 1);
 }
 function hitungDana_(ss) {
   const out = {kode: 0, aktif: 0, total: 0, terbagi: 0, penerima: 0};
