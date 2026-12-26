@@ -513,7 +513,7 @@
         <!-- Jadwal live -->
         <section role="tabpanel" id="p-dana" aria-labelledby="t-dana" tabindex="0" hidden>
           <div class="content__head"><div><h1>Dana Kaget</h1><p class="muted small">Buat kode → bagikan saat live / saluran WA → transfer ke penerima → centang <b>Sudah dibayar</b>.</p></div><button class="btn btn--soft btn--sm" type="button" id="dana-segarkan">Segarkan</button></div>
-          <nav class="dn-nav" aria-label="Bagian Dana Kaget"><a href="#dn-sec-status">1. Status</a><a href="#dn-sec-rilis">2. Rilis kode</a><a href="#dn-sec-kode">3. Daftar kode</a><a href="#dn-sec-penerima">4. Penerima</a></nav>
+          <nav class="dn-nav" aria-label="Bagian Dana Kaget"><a href="#dn-sec-status">1. Status</a><a href="#dn-sec-rilis">2. Rilis kode</a><a href="#dn-sec-kode">3. Daftar kode</a><a href="#dn-sec-penerima">4. Penerima</a><a href="#dn-sec-dummy">5. Dummy</a></nav>
           <div class="dn-stat" id="dn-stat"></div>
 
           <form class="set-card" id="dn-sec-status" novalidate>
@@ -548,13 +548,29 @@
           </section>
 
           <section class="set-card" id="dn-sec-penerima" aria-labelledby="dn-klaim-judul">
-            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><div><h2 id="dn-klaim-judul">4. Penerima</h2><p>Transfer ke nomor DANA, lalu centang <b>Sudah dibayar</b>. Unduh lengkap di Impor &amp; Ekspor.</p></div></header>
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><div><h2 id="dn-klaim-judul">4. Penerima</h2><p>Transfer ke nomor DANA, lalu centang <b>Sudah dibayar</b>. Data uji coba bisa dihapus dengan tombol <b>Hapus</b> (nominalnya kembali ke sisa dana kode). Unduh lengkap di Impor &amp; Ekspor.</p></div></header>
             <div class="dn-row dn-row--filter">
               <div class="field"><label for="dn-filter">Kode</label><select class="select" id="dn-filter"><option value="">Semua kode</option></select></div>
               <div class="field"><label for="dn-filter-bayar">Pembayaran</label><select class="select" id="dn-filter-bayar"><option value="">Semua</option><option value="belum">Belum dibayar</option><option value="sudah">Sudah dibayar</option></select></div>
             </div>
             <p class="field__hint" id="dn-klaim-ringkas"></p>
-            <div class="table-wrap" style="max-height:32rem;overflow:auto"><table class="mon-adm-tabel"><thead><tr><th>Waktu</th><th>Kode</th><th>Nama</th><th>Sekolah · provinsi</th><th>Nominal</th><th>Nomor DANA</th><th>Nomor HP</th><th>Dibayar</th></tr></thead><tbody id="dn-klaim-body"></tbody></table></div>
+            <div class="table-wrap" style="max-height:32rem;overflow:auto"><table class="mon-adm-tabel"><thead><tr><th>Waktu</th><th>Kode</th><th>Nama</th><th>Sekolah · provinsi</th><th>Nominal</th><th>Nomor DANA</th><th>Nomor HP</th><th>Dibayar</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="dn-klaim-body"></tbody></table></div>
+          </section>
+
+          <section class="set-card" id="dn-sec-dummy" aria-labelledby="dn-dummy-judul">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-gift"/></svg></span><div><h2 id="dn-dummy-judul">5. Pemenang dummy (tampilan)</h2><p>Meramaikan papan pemenang &amp; notifikasi "dapat Dana Kaget" di beranda. <b>Hanya tampilan</b>: tidak masuk daftar Penerima, tidak perlu dibayar, dan tidak mengurangi sisa dana kode. Pemenang muncul bertahap selama waktu sebaran.</p></div></header>
+            <form id="dn-dummy-form" novalidate>
+              <div class="dn-row">
+                <label class="switch" for="dd-aktif"><span>Tampilkan dummy</span><input type="checkbox" id="dd-aktif"></label>
+                <div class="field"><label for="dd-jumlah">Jumlah pemenang</label><input class="input" type="number" id="dd-jumlah" min="0" max="200" step="1"></div>
+                <div class="field"><label for="dd-min">Nominal minimal (Rp)</label><input class="input" type="number" id="dd-min" min="1000" step="1000"></div>
+                <div class="field"><label for="dd-maks">Nominal maksimal (Rp)</label><input class="input" type="number" id="dd-maks" min="1000" step="1000"></div>
+                <div class="field"><label for="dd-sebar">Muncul bertahap selama (menit)</label><input class="input" type="number" id="dd-sebar" min="0" max="1440" step="1"><p class="field__hint">0 = semua langsung tampil.</p></div>
+              </div>
+              <div class="savebar"><p id="dd-status" role="status"></p><button class="btn btn--soft btn--sm" type="button" id="dd-acak">Acak ulang nama &amp; nominal</button><button class="btn btn--cta btn--sm" type="submit" id="dd-simpan">Simpan</button></div>
+            </form>
+            <p class="field__hint" id="dd-ringkas"></p>
+            <div class="table-wrap" style="max-height:20rem;overflow:auto"><table class="mon-adm-tabel"><thead><tr><th>Muncul (WIB)</th><th>Nama tampil</th><th>Provinsi</th><th>Nominal</th><th>Status</th></tr></thead><tbody id="dd-body"></tbody></table></div>
           </section>
         </section>
 
@@ -1747,6 +1763,7 @@
       const d = await api('admin-dana');
       if (!d.ok) { $('#dn-kode-body').innerHTML = `<tr><td colspan="7">${esc(pesan(d))}</td></tr>`; return; }
       danaAdm = d;
+      muatDanaDummy();
       const f = $('#dn-filter'), pilih = f.value;
       f.innerHTML = '<option value="">Semua kode</option>' + d.kode.map((k) => `<option value="${esc(k.kode)}">${esc(k.kode)} · ${esc(k.label)}</option>`).join('');
       f.value = d.kode.some((k) => k.kode === pilih) ? pilih : '';
@@ -1775,7 +1792,7 @@
       const list = danaAdm.klaim.filter((k) => (!f || k.kode === f) && (!fb || (fb === 'sudah') === (k.bayar === 'sudah')));
       const sudah = list.filter((k) => k.bayar === 'sudah');
       $('#dn-klaim-ringkas').textContent = `${nf.format(list.length)} penerima · ${rpTeks(list.reduce((a, k) => a + k.nominal, 0))} · sudah dibayar ${nf.format(sudah.length)} (${rpTeks(sudah.reduce((a, k) => a + k.nominal, 0))})` + (danaAdm.totalKlaim > danaAdm.klaim.length ? ` · total semua klaim ${nf.format(danaAdm.totalKlaim)} (ekspor untuk lengkapnya)` : '');
-      $('#dn-klaim-body').innerHTML = list.length ? list.map((k) => `<tr><td class="small">${esc(k.waktu)}</td><td class="input--mono small">${esc(k.kode)}</td><td>${esc(k.nama)}</td><td class="small">${esc(k.sekolah)} · ${esc(k.provinsi)}</td><td><b>${rpTeks(k.nominal)}</b></td><td class="input--mono">${esc(k.dana)}</td><td class="input--mono">${esc(k.hp)}</td><td><label class="small"><input type="checkbox" data-bayar="${esc(k.id)}"${k.bayar === 'sudah' ? ' checked' : ''}> Sudah</label></td></tr>`).join('') : '<tr><td colspan="8" class="muted small">Belum ada penerima.</td></tr>';
+      $('#dn-klaim-body').innerHTML = list.length ? list.map((k) => `<tr><td class="small">${esc(k.waktu)}</td><td class="input--mono small">${esc(k.kode)}</td><td>${esc(k.nama)}</td><td class="small">${esc(k.sekolah)} · ${esc(k.provinsi)}</td><td><b>${rpTeks(k.nominal)}</b></td><td class="input--mono">${esc(k.dana)}</td><td class="input--mono">${esc(k.hp)}</td><td><label class="small"><input type="checkbox" data-bayar="${esc(k.id)}"${k.bayar === 'sudah' ? ' checked' : ''}> Sudah</label></td><td><button class="chip-mini" type="button" data-hapus-klaim="${esc(k.id)}" style="color:var(--error)">Hapus</button></td></tr>`).join('') : '<tr><td colspan="9" class="muted small">Belum ada penerima.</td></tr>';
     }
     $('#dn-filter').addEventListener('change', renderKlaimDana);
     $('#dn-filter-bayar').addEventListener('change', renderKlaimDana);
@@ -1797,6 +1814,17 @@
       muatDana();
     });
     $('#p-dana').addEventListener('click', async (e) => {
+      const hapus = e.target.closest('[data-hapus-klaim]');
+      if (hapus) {
+        const k = danaAdm.klaim.find((x) => x.id === hapus.dataset.hapusKlaim);
+        if (!k || !confirm(`Hapus klaim ${k.nama} (${rpTeks(k.nominal)}, kode ${k.kode})?\n\nBaris dihapus dari daftar Penerima & Sheet, dan ${rpTeks(k.nominal)} kembali ke sisa dana kode. Tidak bisa dibatalkan.`)) return;
+        sibuk(hapus, true);
+        const d = await api('admin-dana', {sub: 'hapus', id: k.id});
+        if (!d.ok) { sibuk(hapus, false); toast(pesan(d)); return; }
+        toast(`Klaim ${k.nama} dihapus.`);
+        muatDana();
+        return;
+      }
       const salin = e.target.closest('[data-salin]');
       if (salin) { try { await navigator.clipboard.writeText(salin.dataset.salin); toast('Kode disalin.'); } catch (er) { toast(salin.dataset.salin); } return; }
       const st = e.target.closest('[data-status]');
@@ -1820,6 +1848,32 @@
       if (k) k.bayar = cb.checked ? 'sudah' : 'belum';
       renderKlaimDana();
     });
+
+    /* ---------- Dana Kaget: pemenang dummy (tampilan saja, server/dana-dummy.cjs) ---------- */
+    const ddApi = (data) => api('admin-primer', {perintah: 'dana-dummy', data});
+    function renderDanaDummy(d) {
+      if (!d || !d.ok) { $('#dd-ringkas').textContent = d ? pesan(d) : ''; return; }
+      $('#dd-aktif').checked = !!d.aktif; $('#dd-jumlah').value = d.jumlah; $('#dd-min').value = d.min; $('#dd-maks').value = d.maks; $('#dd-sebar').value = d.sebar;
+      const total = d.daftar.filter((x) => x.muncul).reduce((a, x) => a + x.rp, 0);
+      $('#dd-ringkas').textContent = d.aktif ? `Tampil sekarang: ${nf.format(d.tampil)} dari ${nf.format(d.daftar.length)} pemenang dummy (${rpTeks(total)}). Sisanya muncul bertahap.` : 'Dummy sedang tidak ditampilkan. Daftar di bawah hanya pratinjau.';
+      $('#dd-body').innerHTML = d.daftar.length ? d.daftar.map((x) => `<tr><td class="small">${esc(x.t.slice(5, 16).replace('T', ' '))}</td><td>${esc(x.n)}</td><td class="small">${esc(x.p)}</td><td><b>${rpTeks(x.rp)}</b></td><td class="small">${x.muncul ? 'Tampil' : d.aktif ? 'Menunggu' : '—'}</td></tr>`).join('') : '<tr><td colspan="5" class="muted small">Jumlah 0.</td></tr>';
+      $('#dd-status').textContent = '';
+    }
+    async function muatDanaDummy() { renderDanaDummy(await ddApi({aksi: 'dana-dummy-lihat'})); }
+    async function simpanDanaDummy(acakUlang) {
+      const body = {aksi: 'dana-dummy-simpan', aktif: $('#dd-aktif').checked, jumlah: +$('#dd-jumlah').value, min: +$('#dd-min').value, maks: +$('#dd-maks').value, sebar: +$('#dd-sebar').value, acakUlang};
+      if (!(body.min >= 1000 && body.maks >= body.min)) { $('#dd-status').textContent = 'Nominal maksimal harus ≥ minimal (minimal Rp1.000).'; return; }
+      const btn = acakUlang ? $('#dd-acak') : $('#dd-simpan');
+      sibuk(btn, true);
+      const d = await ddApi(body);
+      sibuk(btn, false);
+      if (!d.ok) { $('#dd-status').textContent = d.error === 'nominal_tidak_valid' ? 'Nominal maksimal harus ≥ minimal.' : pesan(d); return; }
+      renderDanaDummy(d);
+      toast(d.aktif ? 'Pemenang dummy tersimpan. Tampil di beranda dalam ±1 menit.' : 'Pemenang dummy disembunyikan.');
+    }
+    $('#dn-dummy-form').addEventListener('submit', (e) => { e.preventDefault(); simpanDanaDummy(false); });
+    $('#dn-dummy-form').addEventListener('input', () => { $('#dd-status').textContent = 'Belum disimpan.'; });
+    $('#dd-acak').addEventListener('click', () => simpanDanaDummy(true));
 
     /* ---------- Data tersimpan (tab Impor & Ekspor): lihat isi Finalis / Kode wildcard, cari, hapus duplikat ---------- */
     let dtData = null, dtBatas = 200;
