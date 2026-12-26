@@ -796,6 +796,26 @@ function adminDana_(p, ss) {
     logAdmin_('bayar Dana Kaget', p.id + ' → ' + (p.dibayar ? 'sudah' : 'belum'));
     return {ok: true};
   }
+  // MRKT-139: hapus klaim (mis. uji coba). Nominal & jumlah penerima kode dikembalikan; tab ditulis ulang tanpa baris itu.
+  if (p.sub === 'hapus') {
+    if (!/^[a-f0-9-]{36}$/i.test(p.id || '')) return {ok: false, error: 'validation'};
+    return kunci_(LockService.getScriptLock(), () => {
+      const w = KOLOM.danaKlaim.length, rows = baris_(klaim, w);
+      const i = rows.findIndex(r => String(r[1]) === p.id);
+      if (i < 0) return {ok: false, error: 'validation'};
+      const r = rows[i], sisa = rows.filter((_, j) => j !== i).map(x => x.map(v => v instanceof Date ? teksWib_(v.getTime()) : v));
+      klaim.getRange(2, 1, rows.length, w).clearContent();
+      if (sisa.length) klaim.getRange(2, 1, sisa.length, w).setNumberFormat('@').setValues(sisa);
+      const kr = cariKodeDana_(kodeSheet, String(r[2]).toUpperCase());
+      if (kr) {
+        const k = kodeSheet.getRange(kr, 6, 1, 2).getValues()[0];
+        kodeSheet.getRange(kr, 6, 1, 2).setValues([[Math.max(0, (Number(k[0]) || 0) - (Number(r[4]) || 0)), Math.max(0, (Number(k[1]) || 0) - 1)]]);
+      }
+      ubah();
+      logAdmin_('hapus klaim Dana Kaget', String(r[2]) + ' · ' + String(r[5]) + ' · Rp' + (Number(r[4]) || 0));
+      return {ok: true};
+    });
+  }
   const kode = baris_(kodeSheet, 10).filter(r => r[0]).map(r => Object.assign(infoKode_(r), {kode: String(r[0]), min: Number(r[3]) || 0, maks: Number(r[4]) || 0, status: String(r[7] || 'aktif'), dibuat: String(r[8] instanceof Date ? teksWib_(r[8].getTime()) : r[8] || '')})).reverse();
   const klaimTerbaru = baris_(klaim, 13).slice(-300).reverse().map(r => ({waktu: String(r[0] instanceof Date ? teksWib_(r[0].getTime()) : r[0]), id: String(r[1]), kode: String(r[2]), nominal: Number(r[4]) || 0, nama: String(r[5]), sekolah: String(r[6]), provinsi: String(r[7]), dana: String(r[9]).replace(/^'/, ''), hp: String(r[10]).replace(/^'/, ''), bayar: String(r[11] || 'belum')}));
   return {ok: true, kode: kode, klaim: klaimTerbaru, totalKlaim: Math.max(0, klaim.getLastRow() - 1)};

@@ -4,6 +4,7 @@
 const crypto = require('node:crypto');
 const {buatDuta} = require('./duta.cjs');
 const {buatDummy} = require('./dummy.cjs');
+const {buatDanaDummy} = require('./dana-dummy.cjs');
 const {buatPlaza} = require('./plaza.cjs');
 const {buatGambar} = require('./gambar.cjs');
 const {buatPopupTampil} = require('./popup-tampil.cjs');
@@ -44,6 +45,7 @@ function buatApi(data, o = {}) {
   // Kartu Misi peserta lolos (MRKT-124): peserta = duta; PIN diturunkan dari PRIMARY_SECRET.
   const kartuMisi = buatKartuMisi({duta: () => duta, state: () => data.monster.state, ubah: () => data.tandai(), rahasia: o.rahasia, now: o.now});
   const dummy = buatDummy({state: () => data.monster.state, ubah: () => data.tandai()});
+  const danaDummy = buatDanaDummy({state: () => data.monster.state, ubah: () => data.tandai(), now: o.now});
   const plaza = buatPlaza();
   const pantau = buatPantau({now: o.now});
   const gambar = buatGambar(data.dataDir);
@@ -144,6 +146,7 @@ function buatApi(data, o = {}) {
     if (p.aksi !== 'admin-primer') return jawab(tulis({...p, ipHash: ipHash(ip)}));
     const sah = typeof p.token === 'string' && p.token.length >= 40 && !!app().cache.get('adm:' + app().ctx.hash_(p.token));
     if (!sah) return jawab({ok: false, error: 'sesi_habis'});
+    if (p.perintah === 'dana-dummy') { const d = danaDummy.admin(p.data || {}); if (d.ok && p.data && p.data.aksi === 'dana-dummy-simpan') app().ctx.logAdmin_('dana kaget dummy', `${d.aktif ? 'aktif' : 'nonaktif'} ${d.jumlah} (Rp${d.min}–${d.maks}, ${d.sebar} mnt)`); return jawab(d); }
     if (p.perintah === 'monster' && p.data && /^dummy-/.test(p.data.aksi)) { const d = dummy.admin(p.data, nAsli(), kataDiblokir); if (d.ok) app().ctx.logAdmin_('warga dummy', `${d.aktif ? 'aktif' : 'nonaktif'} ${d.jumlah}`); return jawab(d); }
     if (p.perintah === 'monster') return jawab(data.monster.admin({...p.data, token: p.token}));
     if (p.perintah === 'kartu-misi') { const d = kartuMisi.admin(p.data); if (d.ok && p.data && p.data.aksi && p.data.aksi !== 'daftar') app().ctx.logAdmin_('kartu misi ' + p.data.aksi, String(p.data.kode || (p.data.kunci ? 'kunci' : 'buka'))); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 404); }
@@ -311,7 +314,7 @@ function buatApi(data, o = {}) {
     'POST kata': {maks: FORMULIR.kata.maks, fn: kataKirim},
     'POST google': {maks: 8192, fn: googleMasuk},
     'POST masuk': {maks: 1024, fn: masukEmail},
-    'GET dana': {fn: () => { const d = baca('dana'); return d.ok === true ? jawab(d, 'public, max-age=0, s-maxage=10, stale-while-revalidate=30') : jawab({ok: false, error: 'connection'}); }},
+    'GET dana': {fn: () => { const d = baca('dana'); return d.ok === true ? jawab(danaDummy.gabung(d), 'public, max-age=0, s-maxage=10, stale-while-revalidate=30') : jawab({ok: false, error: 'connection'}); }},
     'POST dana': {maks: FORMULIR.dana.maks, fn: (p, ip) => formulir('dana', p, ip)},
     'POST klaim': {maks: FORMULIR.klaim.maks, fn: (p, ip) => formulir('klaim', p, ip)},
     'POST survei': {maks: FORMULIR.survei.maks, fn: (p, ip) => formulir('survei', p, ip)},
