@@ -3,7 +3,10 @@
 // diberikan Kakak Pembimbing di /kartu-misi/ memakai PIN pribadi; semua orang bisa melihat progresnya di beranda.
 // Masuk pertama kali memakai SANDI AWAL template yang sama untuk semua (MRKT-138: `12345678`, agar tidak menyulitkan);
 // peserta langsung wajib membuat sandi pribadi. Admin "Reset sandi" = sandi pribadi dihapus → kembali ke sandi awal.
-// State disimpan di state server (primer.json) seperti kata duta: st.kartuMisi = {p: {kode: {s: [10], t, log[]}}, ver: {kode: n}, kunci}.
+// State disimpan di state server (primer.json) seperti kata duta: st.kartuMisi = {p: {kode: {s: [10], b: [10], t, log[]}}, ver: {kode: n}, kunci}.
+// MRKT-141: tingkat boleh dicentang bebas (tidak harus berurutan). `b[i]` = bitmask tingkat yang tercentang (bit 0 = Tingkat 1,
+// bit 1 = Tingkat 2, bit 2 = Tingkat 3); `s[i]` = jumlah stempel (jumlah bit) tetap disimpan & dikirim agar poin/peringkat sama.
+// Data lama tanpa `b` dibaca sebagai berurutan: s=2 → Tingkat 1 & 2.
 const crypto = require('node:crypto');
 
 const POIN_STEMPEL = 10, MAKS_TINGKAT = 3;
@@ -21,6 +24,10 @@ const MISI = [
   {id: 'kenalan', judul: 'Kenalan', nama: 'Menghafal Nama Panitia & Peserta', ikon: '💬', waktu: '23 Des 2026 – 1 Jan 2027', tempat: '', ket: '', tingkat: ['Menghafal nama seluruh panitia', 'Menghafal nama 50 peserta', 'Menghafal nama 150 peserta']},
 ];
 const N = MISI.length;
+const PENUH = (1 << MAKS_TINGKAT) - 1; // 0b111
+const jumlahBit = (m) => { let n = 0; for (let x = m; x; x >>= 1) n += x & 1; return n; };
+const maskDariJumlah = (c) => (1 << Math.max(0, Math.min(MAKS_TINGKAT, c | 0))) - 1;
+const IDX_REFERRAL = MISI.findIndex((m) => m.id === 'referral');
 // Foto finalis (kolom "Foto (URL)") → URL gambar langsung, sama seperti reveal di Code.gs (urlFoto_). Dipakai papan poin.
 function urlFoto(u) {
   u = String(u || '').trim();
@@ -39,14 +46,19 @@ function buatKartuMisi(o) {
   // "PIN" = sandi awal template (berlaku hanya selama peserta belum membuat sandi pribadi).
   const pinDari = () => sandiAwal;
   const samaPin = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
-  const stempelDari = (kode) => { const r = st().p[kode]; return r && Array.isArray(r.s) ? MISI.map((_, i) => Math.max(0, Math.min(MAKS_TINGKAT, r.s[i] | 0))) : new Array(N).fill(0); };
+  const maskDari = (kode) => {
+    const r = st().p[kode];
+    if (r && Array.isArray(r.b)) return MISI.map((_, i) => (r.b[i] | 0) & PENUH);
+    return r && Array.isArray(r.s) ? MISI.map((_, i) => maskDariJumlah(r.s[i])) : new Array(N).fill(0);
+  };
+  const stempelDari = (kode) => maskDari(kode).map(jumlahBit);
   const jumlah = (s) => s.reduce((a, b) => a + b, 0);
 
   // Semua peserta + stempel + peringkat (seri = peringkat sama). Peserta tanpa stempel tidak diberi peringkat.
   function daftar() {
     const ps = o.duta().semua().map((d) => {
-      const s = stempelDari(d.kode), stempel = jumlah(s);
-      return {kode: d.kode, nama: d.nama, sekolah: d.sekolah, kota: d.kota, provinsi: d.provinsi, foto: urlFoto(d.foto), s, stempel, poin: stempel * POIN_STEMPEL, selesai: s.filter((x) => x === MAKS_TINGKAT).length, t: (st().p[d.kode] || {}).t || null};
+      const b = maskDari(d.kode), s = b.map(jumlahBit), stempel = jumlah(s);
+      return {kode: d.kode, nama: d.nama, sekolah: d.sekolah, kota: d.kota, provinsi: d.provinsi, foto: urlFoto(d.foto), s, b, stempel, poin: stempel * POIN_STEMPEL, selesai: s.filter((x) => x === MAKS_TINGKAT).length, t: (st().p[d.kode] || {}).t || null};
     });
     const urut = ps.slice().sort((a, b) => b.stempel - a.stempel || (a.t || 0) - (b.t || 0) || a.nama.localeCompare(b.nama, 'id'));
     let rank = 0, lalu = -1;
@@ -83,21 +95,25 @@ function buatKartuMisi(o) {
     if (!sah) { catatGagal('k:' + kode); catatGagal('i:' + ip); return {error: sd ? 'sandi_salah' : 'pin_salah'}; }
     return {peserta};
   }
-  function ubah(kode, misi, nilai, oleh) {
-    const k = st(), r = k.p[kode] || {s: new Array(N).fill(0), log: []};
-    r.s = stempelDari(kode);
-    const dari = r.s[misi];
-    if (dari === nilai) return false;
-    r.s[misi] = nilai; r.t = now();
+  // `mask` = bitmask tingkat baru untuk satu misi. Log: [t, misi, jumlahDari, jumlahKe, oleh, maskDari, maskKe].
+  // massal (reset referral): satu o.ubah() di akhir & waktu `t` (penentu seri peringkat) tidak diubah.
+  function ubah(kode, misi, mask, oleh, massal) {
+    const k = st(), r = k.p[kode] || {log: []};
+    const b = maskDari(kode), dariM = b[misi];
+    if (dariM === mask) return false;
+    b[misi] = mask;
+    r.b = b; r.s = b.map(jumlahBit);
+    if (!massal) r.t = now();
     k.p[kode] = r;
-    catat(kode, [now(), misi, dari, nilai, oleh]);
-    o.ubah();
+    catat(kode, [now(), misi, jumlahBit(dariM), jumlahBit(mask), oleh, dariM, mask]);
+    if (!massal) o.ubah();
     return true;
   }
   const sandiValid = (x) => typeof x === 'string' && x.length >= 6 && x.length <= 40 && /\S/.test(x);
 
-  // POST publik: masuk · sandi (buat/ganti sandi pribadi) · simpan (misi 0–9, stempel 0–3). Stempel = jumlah tingkat
-  // yang sudah dicapai, jadi otomatis berurutan (Tingkat 1 → 2 → 3) sesuai aturan kartu.
+  // POST publik: masuk · sandi (buat/ganti sandi pribadi) · simpan. Simpan (MRKT-141): {misi, tingkat: 1–3, centang: bool}
+  // mencentang / melepas satu tingkat secara bebas. Bentuk lama {misi, stempel: 0–3} (klien versi lama) tetap diterima
+  // dan diartikan berurutan (Tingkat 1..n).
   function post(p, ip) {
     if (!p || !['masuk', 'sandi', 'simpan'].includes(p.aksi)) return {ok: false, error: 'validation'};
     const v = sahkan(p, ip || 'x');
@@ -116,14 +132,26 @@ function buatKartuMisi(o) {
     }
     if (!sandiDari(kode)) return {ok: false, error: 'perlu_sandi'};
     if (st().kunci) return {ok: false, error: 'terkunci'};
-    const misi = Number(p.misi), nilai = Number(p.stempel);
-    if (!Number.isInteger(misi) || misi < 0 || misi >= N || !Number.isInteger(nilai) || nilai < 0 || nilai > MAKS_TINGKAT) return {ok: false, error: 'validation'};
-    ubah(kode, misi, nilai, 'peserta');
+    const misi = Number(p.misi);
+    if (!Number.isInteger(misi) || misi < 0 || misi >= N) return {ok: false, error: 'validation'};
+    let mask;
+    if (p.tingkat !== undefined) {
+      const t = Number(p.tingkat);
+      if (!Number.isInteger(t) || t < 1 || t > MAKS_TINGKAT || typeof p.centang !== 'boolean') return {ok: false, error: 'validation'};
+      const bit = 1 << (t - 1), lama = maskDari(kode)[misi];
+      mask = p.centang ? lama | bit : lama & ~bit;
+    } else {
+      const nilai = Number(p.stempel);
+      if (!Number.isInteger(nilai) || nilai < 0 || nilai > MAKS_TINGKAT) return {ok: false, error: 'validation'};
+      mask = maskDariJumlah(nilai);
+    }
+    ubah(kode, misi, mask, 'peserta');
     return {ok: true, peserta: daftar().find((x) => x.kode === kode)};
   }
 
-  // Admin (POST /api/admin → admin-primer, perintah 'kartu-misi'): daftar + PIN, ubah stempel, reset sandi/PIN, kunci,
-  // dan `log` = 200 perubahan terbaru semua peserta (siapa, misi apa, dari → ke, oleh peserta/admin, kapan).
+  // Admin (POST /api/admin → admin-primer, perintah 'kartu-misi'): daftar + PIN, ubah stempel (`b` = bitmask per misi 0–7;
+  // `s` = jumlah 0–3 bentuk lama), reset sandi/PIN, kunci, reset-referral (MRKT-141: stempel misi Share Referral semua
+  // peserta → 0, tercatat di log tiap peserta), dan `log` = 200 perubahan terbaru semua peserta (siapa, misi apa, dari → ke, oleh peserta/admin, kapan).
   function admin(d) {
     d = d || {};
     const kode = String(d.kode || '').toLowerCase();
@@ -135,17 +163,26 @@ function buatKartuMisi(o) {
       o.ubah();
     } else if (d.aksi === 'atur') {
       if (!daftar().some((x) => x.kode === kode)) return {ok: false, error: 'tidak_ditemukan'};
-      if (!Array.isArray(d.s) || d.s.length !== N || !d.s.every((x) => Number.isInteger(x) && x >= 0 && x <= MAKS_TINGKAT)) return {ok: false, error: 'validation'};
-      d.s.forEach((x, i) => ubah(kode, i, x, 'admin'));
+      const sahArr = (a, maks) => Array.isArray(a) && a.length === N && a.every((x) => Number.isInteger(x) && x >= 0 && x <= maks);
+      if (d.b !== undefined) { if (!sahArr(d.b, PENUH)) return {ok: false, error: 'validation'}; d.b.forEach((x, i) => ubah(kode, i, x, 'admin')); }
+      else if (sahArr(d.s, MAKS_TINGKAT)) d.s.forEach((x, i) => ubah(kode, i, maskDariJumlah(x), 'admin'));
+      else return {ok: false, error: 'validation'};
+    } else if (d.aksi === 'reset-referral') {
+      let n = 0;
+      daftar().forEach((x) => { if (ubah(x.kode, IDX_REFERRAL, 0, 'admin reset referral', true)) n++; });
+      if (n) o.ubah();
+      d.direset = n;
     } else if (d.aksi && d.aksi !== 'daftar') return {ok: false, error: 'validation'};
     const ps = daftar().map((x) => { const sd = sandiDari(x.kode); return {...x, pin: pinDari(x.kode), sandi: !!sd, sandiT: sd ? sd.t : null, log: ((st().p[x.kode] || {}).log || []).slice(0, 10)}; });
     const log = [];
-    ps.forEach((x) => ((st().p[x.kode] || {}).log || []).forEach((l) => log.push({t: l[0], kode: x.kode, nama: x.nama, sekolah: x.sekolah, misi: l[1], dari: l[2], ke: l[3], oleh: l[4]})));
+    ps.forEach((x) => ((st().p[x.kode] || {}).log || []).forEach((l) => log.push({t: l[0], kode: x.kode, nama: x.nama, sekolah: x.sekolah, misi: l[1], dari: l[2], ke: l[3], oleh: l[4], dariB: l[5] ?? null, keB: l[6] ?? null})));
     log.sort((a, b) => b.t - a.t);
-    return {ok: true, misi: MISI, kunci: !!st().kunci, peserta: ps, log: log.slice(0, 200)};
+    const hasil = {ok: true, misi: MISI, kunci: !!st().kunci, peserta: ps, log: log.slice(0, 200)};
+    if (d.aksi === 'reset-referral') hasil.direset = d.direset;
+    return hasil;
   }
 
   return {publik, post, admin, pinDari, MISI, SANDI_AWAL: sandiAwal};
 }
 
-module.exports = {buatKartuMisi, MISI, POIN_STEMPEL, SANDI_AWAL};
+module.exports = {buatKartuMisi, MISI, POIN_STEMPEL, SANDI_AWAL, IDX_REFERRAL};

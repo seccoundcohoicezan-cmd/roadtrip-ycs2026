@@ -93,11 +93,11 @@
     sesi.kunci = d.kunci;
     tampilKartu(d.peserta);
   }
-  async function ubah(misi, ke, tombol) {
+  // MRKT-141: centang / lepas satu tingkat secara bebas (tidak harus berurutan).
+  async function ubah(misi, tingkat, centang, tombol) {
     if (!sesi) return;
-    const lama = sesi.peserta.s[misi];
     tombol.setAttribute('aria-busy', 'true');
-    const d = await post(API, {aksi: 'simpan', kode: sesi.kode, token: sesi.token, misi, stempel: ke});
+    const d = await post(API, {aksi: 'simpan', kode: sesi.kode, token: sesi.token, misi, tingkat, centang});
     tombol.removeAttribute('aria-busy');
     if (!d.ok) {
       if (d.error === 'terkunci') { sesi.kunci = true; tampilKartu(sesi.peserta); }
@@ -110,9 +110,9 @@
     const i = data.peserta.findIndex((x) => x.kode === d.peserta.kode);
     if (i >= 0) data.peserta[i] = d.peserta;
     data.peserta.sort((a, b) => b.stempel - a.stempel || (a.peringkat || 1e9) - (b.peringkat || 1e9));
-    tampilKartu(d.peserta, ke > lama ? {misi, ke} : null);
+    tampilKartu(d.peserta, centang ? {misi, ke: tingkat} : null);
     const m = data.misi[misi];
-    toast(ke > lama ? `Stempel ${m.judul} Tingkat ${ke} tercatat! +${(ke - lama) * data.poinStempel} poin` : `Stempel ${m.judul} dikurangi jadi ${ke}.`);
+    toast(centang ? `Stempel ${m.judul} Tingkat ${tingkat} tercatat! +${data.poinStempel} poin` : `Stempel ${m.judul} Tingkat ${tingkat} dibatalkan (−${data.poinStempel} poin).`);
   }
   function keluar(pesan) {
     clearInterval(timer); sesi = null; hapusSesi();
