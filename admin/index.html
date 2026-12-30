@@ -133,9 +133,13 @@
     .km-adm .km-s { font-family: var(--font-mono); letter-spacing: .08em; white-space: nowrap; }
     .km-adm .km-pin { font-family: var(--font-mono); font-weight: 800; letter-spacing: .12em; }
     .km-adm .km-aksi { display: flex; flex-wrap: wrap; gap: 4px; }
-    .km-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 6px; margin-top: 6px; }
+    .km-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 6px; margin-top: 6px; }
     .km-edit label { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: .8125rem; }
     .km-edit select { min-height: 32px; }
+    .km-edit__misi { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: .8125rem; }
+    .km-edit .km-tk-cek { display: inline-flex; gap: 8px; }
+    .km-edit .km-tk-cek label { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
+    .km-edit .km-tk-cek input { width: 18px; height: 18px; margin: 0; }
     .km-sandi { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--success-bg, #e6f6ec); color: var(--success, #157a3d); font-weight: 800; font-size: .75rem; white-space: nowrap; }
     .km-adm .km-pin .km-sandi, .km-adm .km-pin small { font-family: var(--font-sans); letter-spacing: 0; }
     .km-pin del { color: var(--text-3); font-weight: 600; font-family: var(--font-mono); }
@@ -553,6 +557,7 @@
               <div class="field"><label for="dn-filter">Kode</label><select class="select" id="dn-filter"><option value="">Semua kode</option></select></div>
               <div class="field"><label for="dn-filter-bayar">Pembayaran</label><select class="select" id="dn-filter-bayar"><option value="">Semua</option><option value="belum">Belum dibayar</option><option value="sudah">Sudah dibayar</option></select></div>
             </div>
+            <div class="dn-aksi" role="group" aria-label="Ekspor penerima (CSV)"><span class="small"><b>Ekspor CSV</b> (sesuai filter Kode):</span><button class="btn btn--soft btn--sm" type="button" data-dn-ekspor="belum">Belum di-TF</button><button class="btn btn--soft btn--sm" type="button" data-dn-ekspor="">Semua</button><button class="btn btn--soft btn--sm" type="button" data-dn-ekspor="sudah">Sudah di-TF</button><span class="field__hint" id="dn-ekspor-status" role="status"></span></div>
             <p class="field__hint" id="dn-klaim-ringkas"></p>
             <div class="table-wrap" style="max-height:32rem;overflow:auto"><table class="mon-adm-tabel"><thead><tr><th>Waktu</th><th>Kode</th><th>Nama</th><th>Sekolah · provinsi</th><th>Nominal</th><th>Nomor DANA</th><th>Nomor HP</th><th>Dibayar</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="dn-klaim-body"></tbody></table></div>
           </section>
@@ -761,7 +766,7 @@
           <section class="set-card" aria-labelledby="g-km-atur">
             <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-lock"/></svg></span><div><h2 id="g-km-atur">Pencatatan</h2><p id="km-ringkas">Memuat…</p></div></header>
             <label class="switch field--full" for="km-kunci"><span>Kunci pencatatan stempel<small>Nyalakan setelah acara selesai / saat penjurian: peserta tetap bisa melihat kartunya tetapi tidak bisa mengubah.</small></span><input type="checkbox" id="km-kunci"></label>
-            <div class="mon-adm-aksi"><button class="btn btn--soft btn--sm" type="button" id="km-unduh">Unduh daftar peserta &amp; poin (CSV)</button><button class="btn btn--ghost btn--sm" type="button" id="km-segarkan">Muat ulang</button></div>
+            <div class="mon-adm-aksi"><button class="btn btn--soft btn--sm" type="button" id="km-unduh">Unduh daftar peserta &amp; poin (CSV)</button><button class="btn btn--ghost btn--sm" type="button" id="km-segarkan">Muat ulang</button><button class="btn btn--ghost btn--sm" type="button" id="km-reset-referral" style="color:var(--error)">Reset poin referral semua peserta</button></div>
           </section>
           <section class="set-card" aria-labelledby="g-km-daftar">
             <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><div><h2 id="g-km-daftar">Peserta, sandi &amp; stempel</h2><p>Semua peserta masuk pertama kali dengan <b>sandi awal</b> yang sama: <b>12345678</b> (tombol <b>Salin pesan</b> berisi link + sandi awal). Setelah masuk, peserta <b>langsung wajib membuat sandi pribadi</b> dan sandi awal tidak berlaku lagi untuknya (kolom sandi bertanda <b>Sandi pribadi</b>). Lupa sandi → <b>Reset sandi</b>: sandi pribadi dihapus, peserta masuk lagi dengan sandi awal. <b>Ubah</b> untuk mengoreksi stempel sesuai kartu fisik.</p></div></header>
@@ -2543,27 +2548,53 @@
     $$('input[name="jenis"]').forEach((r) => r.addEventListener('change', () => { $('#impor-blast-wrap').hidden = jenis() !== 'kode'; siapkanImpor(); }));
 
     /* ---------- Ekspor ---------- */
+    // Ambil semua baris satu jenis ekspor (bertahap per 4000 baris). Hasil {header, rows} atau {error}.
+    async function ambilEkspor(j, st) {
+      let rows = [], dari = 0, header = null;
+      while (dari !== null) {
+        st.textContent = `Mengambil data ${j}… ${nf.format(rows.length)} baris`;
+        const d = await api('admin-ekspor', {jenis: j, dari});
+        if (!d.ok) return {error: pesan(d)};
+        header = header || d.header;
+        rows = rows.concat(d.baris);
+        dari = d.berikutnya;
+      }
+      return {header, rows};
+    }
     $('#ekspor').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-ekspor]');
       if (!b) return;
       const j = b.dataset.ekspor, st = $('#ekspor-status');
       sibuk(b, true);
-      let rows = [], dari = 0, header = null;
-      while (dari !== null) {
-        st.textContent = `Mengambil data ${j}… ${nf.format(rows.length)} baris`;
-        const d = await api('admin-ekspor', {jenis: j, dari});
-        if (!d.ok) { st.textContent = pesan(d); sibuk(b, false); return; }
-        header = header || d.header;
-        rows = rows.concat(d.baris);
-        dari = d.berikutnya;
-      }
+      const r = await ambilEkspor(j, st);
       sibuk(b, false);
-      unduh(`ycs2026-${j}-${new Date().toISOString().slice(0, 10)}.csv`, [header, ...rows]);
-      st.textContent = `${nf.format(rows.length)} baris ${j} diunduh.`;
+      if (r.error) { st.textContent = r.error; return; }
+      unduh(`ycs2026-${j}-${new Date().toISOString().slice(0, 10)}.csv`, [r.header, ...r.rows]);
+      st.textContent = `${nf.format(r.rows.length)} baris ${j} diunduh.`;
+    });
+    // MRKT-141: ekspor penerima Dana Kaget per status transfer (belum / semua / sudah), ikut filter Kode di atas tabel.
+    // Diambil dari seluruh tab Klaim (bukan hanya 300 terbaru yang tampil di tabel).
+    $('#dn-sec-penerima').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-dn-ekspor]');
+      if (!b) return;
+      const mode = b.dataset.dnEkspor, kode = $('#dn-filter').value, st = $('#dn-ekspor-status');
+      sibuk(b, true);
+      const r = await ambilEkspor('danaKlaim', st);
+      sibuk(b, false);
+      if (r.error) { st.textContent = r.error; return; }
+      const kol = (n, d) => { const i = r.header.indexOf(n); return i >= 0 ? i : d; };
+      const iKode = kol('Kode', 2), iBayar = kol('Status bayar', 11);
+      const rows = r.rows.filter((x) => (!kode || String(x[iKode]).toUpperCase() === kode.toUpperCase()) && (!mode || (mode === 'sudah') === (String(x[iBayar]).trim().toLowerCase() === 'sudah')));
+      const nama = {belum: 'belum-tf', sudah: 'sudah-tf', '': 'semua'}[mode];
+      unduh(`ycs2026-dana-kaget-${nama}${kode ? '-' + kode : ''}-${new Date().toISOString().slice(0, 10)}.csv`, [r.header, ...rows]);
+      st.textContent = `${nf.format(rows.length)} baris (${nama.replace('-', ' ')}) diunduh.`;
     });
 
     /* ---------- Kartu Misi (MRKT-124) ---------- */
     const kmApi = (d) => api('admin-primer', {perintah: 'kartu-misi', data: d});
+    // Bitmask tingkat per misi (MRKT-141); data lama tanpa `b` = berurutan dari jumlah stempel.
+    window.YCSKartuMisiMask = (p, i) => (p.b ? (p.b[i] | 0) : (1 << Math.min(3, p.s[i] | 0)) - 1);
+    const kmTingkatTeks = (mask) => [1, 2, 3].filter((t) => mask & (1 << (t - 1))).map((t) => 'T' + t).join(', ');
     let km = null, kmBuka = '';
     const kmLink = (p) => `${location.origin}/kartu-misi/?kode=${encodeURIComponent(p.kode)}`;
     const kmPesan = (p) => `Halo ${p.nama.split(/\s+/)[0]}! Ini akses Kartu Misi YCS 2026 kamu.\nLink: ${kmLink(p)}\nSandi awal: ${p.pin}\nSetelah masuk, kamu langsung diminta membuat sandi baru yang mudah kamu ingat. Catat stempel setiap kali Kakak Pembimbing menstempel kartumu. Jangan bagikan sandi barumu ke orang lain ya.`;
@@ -2587,8 +2618,10 @@
       if (urut === 'belum') list.sort((a, b) => (a.sandi ? 1 : 0) - (b.sandi ? 1 : 0));
       $('#km-tabel').innerHTML = list.map((p) => {
         const log = p.log && p.log[0] ? `<small>Terakhir: ${esc(waktu(new Date(p.log[0][0]).toISOString()))} oleh ${esc(p.log[0][4])}</small>` : '';
-        const edit = kmBuka === p.kode ? `<div class="km-edit" data-edit="${esc(p.kode)}">${km.misi.map((m, i) => `<label>${esc(m.judul)}<select data-i="${i}">${[0, 1, 2, 3].map((n) => `<option${n === p.s[i] ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}<div class="km-aksi"><button class="btn btn--cta btn--sm" type="button" data-km="simpan" data-kode="${esc(p.kode)}">Simpan</button><button class="btn btn--ghost btn--sm" type="button" data-km="batal">Batal</button></div></div>` : '';
-        return `<tr><td>${p.peringkat || '–'}</td><td><strong>${esc(p.nama)}</strong><small>${esc([p.sekolah, p.kota].filter(Boolean).join(' · '))}</small>${log}${edit}</td><td class="km-s" title="${esc(km.misi.map((m, i) => m.judul + ': ' + p.s[i]).join('\n'))}">${p.s.join(' ')}</td><td><b>${nf.format(p.poin)}</b><small>${p.stempel}/30</small></td><td class="km-pin">${p.sandi ? `<span class="km-sandi" title="Dibuat ${esc(waktu(new Date(p.sandiT).toISOString()))}">✓ Sandi pribadi</span><small>sandi awal tidak berlaku</small>` : `${esc(p.pin)} <small>sandi awal</small>`}</td><td><div class="km-aksi">${p.sandi ? '' : `<button class="btn btn--soft btn--sm" type="button" data-km="salin" data-kode="${esc(p.kode)}">Salin pesan</button>`}<button class="btn btn--ghost btn--sm" type="button" data-km="ubah" data-kode="${esc(p.kode)}">Ubah</button>${p.sandi ? `<button class="btn btn--ghost btn--sm" type="button" data-km="pin" data-kode="${esc(p.kode)}">Reset sandi</button>` : ''}</div></td></tr>`;
+        // MRKT-141: tiap tingkat dicentang sendiri (bebas urutan), bukan angka 0–3 yang otomatis mengisi tingkat di bawahnya.
+        const bm = (i) => window.YCSKartuMisiMask(p, i);
+        const edit = kmBuka === p.kode ? `<div class="km-edit" data-edit="${esc(p.kode)}">${km.misi.map((m, i) => `<div class="km-edit__misi" data-i="${i}"><span>${esc(m.judul)}</span><span class="km-tk-cek">${[1, 2, 3].map((t) => `<label title="${esc(m.tingkat[t - 1])}"><input type="checkbox" data-t="${t}"${bm(i) & (1 << (t - 1)) ? ' checked' : ''} aria-label="${esc(m.judul)} Tingkat ${t}">T${t}</label>`).join('')}</span></div>`).join('')}<div class="km-aksi"><button class="btn btn--cta btn--sm" type="button" data-km="simpan" data-kode="${esc(p.kode)}">Simpan</button><button class="btn btn--ghost btn--sm" type="button" data-km="batal">Batal</button></div></div>` : '';
+        return `<tr><td>${p.peringkat || '–'}</td><td><strong>${esc(p.nama)}</strong><small>${esc([p.sekolah, p.kota].filter(Boolean).join(' · '))}</small>${log}${edit}</td><td class="km-s" title="${esc(km.misi.map((m, i) => m.judul + ': ' + (kmTingkatTeks(bm(i)) || '–')).join('\n'))}">${p.s.join(' ')}</td><td><b>${nf.format(p.poin)}</b><small>${p.stempel}/30</small></td><td class="km-pin">${p.sandi ? `<span class="km-sandi" title="Dibuat ${esc(waktu(new Date(p.sandiT).toISOString()))}">✓ Sandi pribadi</span><small>sandi awal tidak berlaku</small>` : `${esc(p.pin)} <small>sandi awal</small>`}</td><td><div class="km-aksi">${p.sandi ? '' : `<button class="btn btn--soft btn--sm" type="button" data-km="salin" data-kode="${esc(p.kode)}">Salin pesan</button>`}<button class="btn btn--ghost btn--sm" type="button" data-km="ubah" data-kode="${esc(p.kode)}">Ubah</button>${p.sandi ? `<button class="btn btn--ghost btn--sm" type="button" data-km="pin" data-kode="${esc(p.kode)}">Reset sandi</button>` : ''}</div></td></tr>`;
       }).join('') || '<tr><td colspan="6">Belum ada peserta (impor data Finalis dulu) atau tidak cocok dengan pencarian.</td></tr>';
       $('#km-info').textContent = `Kolom "Stempel per misi" berurutan: ${km.misi.map((m) => m.judul).join(', ')}.`;
     }
@@ -2600,6 +2633,7 @@
       if (l.misi === 'sandi') return l.oleh === 'peserta ganti sandi' ? 'mengganti sandi pribadi' : 'membuat sandi pribadi (pertama masuk)';
       if (l.misi === 'reset') return 'sandi di-reset admin';
       const m = km.misi[l.misi], selisih = (l.ke - l.dari) * 10;
+      if (l.keB !== null && l.keB !== undefined) return `<b>${esc(m ? m.judul : 'Misi ' + (l.misi + 1))}</b>: ${kmTingkatTeks(l.dariB) || 'kosong'} → ${kmTingkatTeks(l.keB) || 'kosong'}${l.oleh === 'admin reset referral' ? ' (reset referral)' : ''} <span class="${selisih > 0 ? 'naik' : 'turun'}">${selisih > 0 ? '+' : ''}${selisih} poin</span>`;
       return `<b>${esc(m ? m.judul : 'Misi ' + (l.misi + 1))}</b>: ${l.dari} → ${l.ke} stempel <span class="${selisih > 0 ? 'naik' : 'turun'}">${selisih > 0 ? '+' : ''}${selisih} poin</span>`;
     }
     function renderLogKm() {
@@ -2624,6 +2658,22 @@
     $('#km-log-jenis').addEventListener('change', renderLogKm);
     setInterval(() => { if (!document.hidden && token && !$('#p-kartu').hidden && !kmBuka) { kmLogSebelum = kmLogLihat; muatKartu(); } }, 30000);
     $('#km-segarkan').addEventListener('click', muatKartu);
+    // MRKT-141: reset stempel misi "Share Referral" seluruh peserta → 0 (poin referral hilang, misi lain tidak berubah).
+    $('#km-reset-referral').addEventListener('click', async (e) => {
+      if (!km) return;
+      const iR = km.misi.findIndex((m) => m.id === 'referral');
+      const kena = km.peserta.filter((p) => p.s[iR] > 0);
+      if (!kena.length) { toast('Tidak ada peserta yang punya stempel Share Referral.'); return; }
+      const poin = kena.reduce((a, p) => a + p.s[iR] * 10, 0);
+      if (!confirm(`Reset poin referral SEMUA peserta?\n\nStempel misi "${km.misi[iR].judul}" milik ${kena.length} peserta dikosongkan (total ${nf.format(poin)} poin hilang). Misi lain tidak berubah. Setiap perubahan tercatat di Log pembaruan. Tidak bisa dibatalkan otomatis.`)) return;
+      if (prompt('Ketik RESET untuk melanjutkan.') !== 'RESET') { toast('Dibatalkan.'); return; }
+      const b = e.currentTarget; sibuk(b, true);
+      const d = await kmApi({aksi: 'reset-referral'});
+      sibuk(b, false);
+      if (!d.ok) { toast(pesan(d)); return; }
+      kmTerapkan(d);
+      toast(`Poin referral ${nf.format(d.direset || 0)} peserta di-reset.`);
+    });
     $('#km-kunci').addEventListener('change', async (e) => {
       const d = await kmApi({aksi: 'kunci', kunci: e.target.checked});
       kmTerapkan(d);
@@ -2637,8 +2687,8 @@
       if (b.dataset.km === 'ubah' && p) { kmBuka = kmBuka === p.kode ? '' : p.kode; renderKartu(); }
       if (b.dataset.km === 'batal') { kmBuka = ''; renderKartu(); }
       if (b.dataset.km === 'simpan' && p) {
-        const s = [...b.closest('[data-edit]').querySelectorAll('select')].map((x) => Number(x.value));
-        sibuk(b, true); const d = await kmApi({aksi: 'atur', kode: p.kode, s}); sibuk(b, false);
+        const bm = [...b.closest('[data-edit]').querySelectorAll('[data-i]')].map((el) => [...el.querySelectorAll('input[data-t]')].reduce((a, x) => a | (x.checked ? 1 << (Number(x.dataset.t) - 1) : 0), 0));
+        sibuk(b, true); const d = await kmApi({aksi: 'atur', kode: p.kode, b: bm}); sibuk(b, false);
         if (d.ok) { kmBuka = ''; kmTerapkan(d); toast('Stempel ' + p.nama + ' disimpan.'); } else toast(pesan(d));
       }
       if (b.dataset.km === 'pin' && p && confirm(`Reset sandi ${p.nama}? Sandi pribadinya dihapus dan perangkat yang sedang masuk ikut keluar. Peserta masuk lagi dengan sandi awal (${p.pin}) lalu membuat sandi baru.`)) {
