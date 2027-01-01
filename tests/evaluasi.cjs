@@ -40,7 +40,7 @@ test('impor admin → daftar publik tanpa kategori & tanpa HP', async () => {
   assert.equal(im.kode, 200); assert.equal(im.body.diimpor, 3); assert.deepEqual(im.body.salah, [4]);
   assert.equal(im.body.tanpaHp, 1);
   const g = await rute['GET evaluasi'].fn(null, '', new URL('http://x/api/evaluasi'));
-  assert.equal(g.kode, 200); assert.match(g.cache, /s-maxage=60/);
+  assert.equal(g.kode, 200); assert.match(g.cache, /s-maxage=15/);
   assert.deepEqual(g.body.peserta.map((p) => p.nama), ['Anna Althafunnisa', 'Budi Santoso', 'Citra Tanpa HP']);
   const s = JSON.stringify(g.body);
   assert.ok(!/Gold|Silver|Bronze|3309|0912/.test(s));
@@ -151,4 +151,54 @@ test('impor dicocokkan ke database Finalis: ejaan beda/disingkat ikut database, 
   assert.ok(!g.peserta.some((p) => p.nama === 'Intan')); // di database tapi tanpa predikat → tidak tampil
   const m = await kirim(rute, {aksi: 'masuk', id: natasya.id, hp4: '2222'});
   assert.equal(m.kode, 200);
+});
+
+test('buka/tutup pengisian: ditutup → kirim ditolak 423, yang sudah mengisi tetap bisa lihat hasil; dibuka lagi → bisa kirim', async () => {
+  const {rute, admin} = siapkan();
+  await admin({aksi: 'impor', peserta: PESERTA});
+  const budi = idDari('Budi Santoso', 'SMK 2 Bali');
+  const ma = await kirim(rute, {aksi: 'masuk', id: anna, hp4: '3309'});
+  await kirim(rute, {aksi: 'kirim', id: anna, token: ma.body.token, jawaban: JAWABAN});
+  assert.equal((await admin({aksi: 'ringkas'})).body.buka, true); // bawaan terbuka
+  const t = (await admin({aksi: 'buka', buka: false})).body;
+  assert.equal(t.buka, false);
+  assert.equal((await rute['GET evaluasi'].fn(null, '', new URL('http://x'))).body.buka, false);
+  const mb = await kirim(rute, {aksi: 'masuk', id: budi, hp4: '0912'});
+  assert.equal(mb.body.buka, false);
+  const kb = await kirim(rute, {aksi: 'kirim', id: budi, token: mb.body.token, jawaban: JAWABAN});
+  assert.equal(kb.kode, 423); assert.equal(kb.body.error, 'ditutup');
+  assert.equal((await kirim(rute, {aksi: 'masuk', id: anna, hp4: '3309'})).body.hasil.kategori, 'Gold');
+  await admin({aksi: 'buka', buka: true});
+  assert.equal((await kirim(rute, {aksi: 'kirim', id: budi, token: mb.body.token, jawaban: JAWABAN})).body.hasil.kategori, 'Silver');
+  assert.equal((await admin({aksi: 'buka', buka: 'ya'})).kode, 400);
+});
+
+test('mode uji coba: token admin → 3 peserta tiruan, tidak disimpan, tetap jalan saat ditutup; token palsu ditolak', async () => {
+  const {rute, admin, app} = siapkan();
+  await admin({aksi: 'impor', peserta: PESERTA});
+  await admin({aksi: 'buka', buka: false});
+  const uji = (await admin({aksi: 'uji'})).body.uji;
+  const g = await rute['GET evaluasi'].fn(null, '', new URL('http://x/api/evaluasi?uji=' + encodeURIComponent(uji)));
+  assert.equal(g.cache, 'no-store'); assert.equal(g.body.uji, true); assert.equal(g.body.buka, true);
+  assert.deepEqual(g.body.peserta.map((p) => p.id).sort(), ['uji-bronze', 'uji-gold', 'uji-silver']);
+  const m = await kirim(rute, {aksi: 'masuk', id: 'uji-silver', uji});
+  assert.equal(m.body.uji, true); assert.equal(m.body.sudah, false);
+  assert.equal((await kirim(rute, {aksi: 'kirim', id: 'uji-silver', uji, token: m.body.token, jawaban: {...JAWABAN, q1: 9}})).kode, 400);
+  const k = await kirim(rute, {aksi: 'kirim', id: 'uji-silver', uji, token: m.body.token, jawaban: JAWABAN});
+  assert.equal(k.body.hasil.kategori, 'Silver'); assert.equal(k.body.uji, true);
+  assert.equal(app.sheets['Evaluasi YCS'], undefined); // tidak ada yang tersimpan
+  const palsu = await rute['GET evaluasi'].fn(null, '', new URL('http://x/api/evaluasi?uji=abc.def'));
+  assert.equal(palsu.body.uji, false); assert.equal(palsu.body.buka, false);
+  assert.equal((await kirim(rute, {aksi: 'masuk', id: 'uji-gold', uji: 'abc.def'})).kode, 404);
+});
+
+test('template: peserta database + predikat yang sudah diimpor', async () => {
+  const {admin, app} = siapkan();
+  app.sheets.Finalis.rows.push(['Natasya Shakeila', 'SMA NEGERI 1 TEMANGGUNG', '', '', '', '', 'YA'], ['Intan', 'SMAN 3 PARE-PARE', '', '', '', '', '']);
+  let t = (await admin({aksi: 'template'})).body;
+  assert.deepEqual(t.kolom, ['Nama', 'Sekolah', 'Kategori', 'Love', 'No HP']);
+  assert.deepEqual(t.rows.map((r) => r[0]), ['Intan', 'Natasya Shakeila']);
+  await admin({aksi: 'impor', peserta: [{nama: 'Natasya Shakeila Amalia', sekolah: 'SMA NEGERI 1 TEMANGGUNG', kategori: 'Gold', love: 2, hp: '0811112222'}]});
+  t = (await admin({aksi: 'template'})).body;
+  assert.deepEqual(t.rows.find((r) => r[0] === 'Natasya Shakeila'), ['Natasya Shakeila', 'SMA NEGERI 1 TEMANGGUNG', 'Gold', '2', '2222']);
 });

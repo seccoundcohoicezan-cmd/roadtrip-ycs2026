@@ -154,6 +154,24 @@
     .catatan { margin-top: .6rem; font-size: .82rem; color: var(--text-2); font-style: italic; }
     .disclaimer { margin-top: 1rem; padding: .85rem 1rem; border-radius: 14px; background: rgb(6 24 64 / .6); border: 1px dashed var(--line); font-size: .82rem; color: var(--text-2); text-align: left; }
     .disclaimer b { color: var(--text); }
+    /* Mode uji coba & status ditutup */
+    .pita-uji { position: sticky; top: 0; z-index: 5; margin: 0 0 1rem; padding: .55rem .9rem; border-radius: 12px; background: repeating-linear-gradient(135deg, #FFC93C 0 14px, #F5B400 14px 28px); color: var(--navy-950); font-weight: 800; font-size: .82rem; text-align: center; box-shadow: 0 6px 18px -8px rgb(0 0 0 / .5); }
+    .tutup { display: flex; gap: .75rem; align-items: flex-start; margin: 1rem 0; padding: .9rem 1rem; border-radius: 14px; background: rgb(255 138 128 / .12); border: 1px solid rgb(255 138 128 / .4); }
+    .tutup svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--err); margin-top: .1rem; }
+    .tutup b { color: #FFC2BC; }
+    /* Info 2027 (selalu tampil, baik pengisian dibuka maupun ditutup) */
+    .promo { margin-top: 1.5rem; display: grid; gap: 1rem; }
+    .promo__judul { margin: 0; font-size: .78rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--sun-400); text-align: center; }
+    .poster { display: block; margin: 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: var(--navy-900); aspect-ratio: 16 / 9; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .7); }
+    .poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .tiket { position: relative; overflow: hidden; background: linear-gradient(135deg, rgb(255 201 60 / .16), rgb(255 92 138 / .12)); border-color: rgb(255 201 60 / .4); }
+    .tiket::before, .tiket::after { content: ""; position: absolute; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--navy-950); }
+    .tiket::before { left: -12px; } .tiket::after { right: -12px; }
+    .tiket h2 { font-size: 1.15rem; }
+    .tiket h2 span { color: var(--sun-400); }
+    .tiket ul { margin: .6rem 0 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+    .tiket li { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem .8rem; border-radius: 12px; background: rgb(6 24 64 / .45); font-weight: 700; font-size: .92rem; }
+    .tiket li b { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--sun-400); color: var(--navy-950); font-size: .8rem; }
     footer { margin-top: 1.5rem; text-align: center; font-size: .75rem; color: var(--text-2); }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     [hidden] { display: none !important; }
@@ -173,7 +191,20 @@
   </svg>
   <main class="wrap">
     <header class="top"><img src="/assets/img/logo/ycs2026-logo-96.webp" alt="" width="44" height="44"><div><b>Youth Character Summit 2026</b><span>Evaluasi &amp; Predikat Karakter</span></div></header>
+    <p class="pita-uji" id="pita-uji" role="status" hidden>MODE UJI COBA — jawaban tidak disimpan</p>
     <div id="layar" aria-live="polite"></div>
+    <section class="promo" aria-labelledby="promo-judul">
+      <p class="promo__judul" id="promo-judul">Segera hadir 2027</p>
+      <figure class="poster"><img src="/assets/img/2027/coming-soon-fkp-ycs-800.webp" srcset="/assets/img/2027/coming-soon-fkp-ycs-800.webp 800w, /assets/img/2027/coming-soon-fkp-ycs-1280.webp 1280w" sizes="(min-width: 36rem) 34rem, 100vw" width="1280" height="720" loading="lazy" decoding="async" alt="Coming soon: Festival Karakter Pelajar 2027 (4 hari 3 malam) di Jawa Tengah, Jawa Barat, dan Jawa Timur, serta Youth Character Summit 2027 (11 hari 8 malam) di Sunset Point Amed dan Pantai Lovina, Bali."></figure>
+      <div class="card tiket">
+        <h2>🎟️ <span>Priority Ticket</span> FKP 2027</h2>
+        <p class="muted small">Langsung ke Wawancara Akhir tanpa proses seleksi kegiatan, dengan menyelesaikan salah satu tantangan:</p>
+        <ul>
+          <li><b>1</b>Meraih 1 juta views dari konten YCS (lama atau baru)</li>
+          <li><b>2</b>Berkolaborasi dengan sekolah dan Universitas STEKOM</li>
+        </ul>
+      </div>
+    </section>
     <footer>Panitia Youth Character Summit 2026 · Universitas STEKOM</footer>
   </main>
   <noscript><p style="padding:1rem">Aktifkan JavaScript untuk mengisi evaluasi.</p></noscript>
@@ -182,28 +213,32 @@
   (function () {
     'use strict';
     var API = '/api/evaluasi';
-    var SIMPAN = 'ycs-evaluasi';
+    var UJI = (function () { try { return new URLSearchParams(location.search).get('uji') || ''; } catch (e) { return ''; } })();
+    // Mode uji coba memakai sessionStorage & kunci sendiri agar tidak menimpa sesi peserta asli di perangkat yang sama.
+    var SIMPAN = UJI ? 'ycs-evaluasi-uji' : 'ycs-evaluasi';
+    var GUDANG = (function () { try { return UJI ? sessionStorage : localStorage; } catch (e) { return null; } })();
     var HADIAH = ['Kalender', 'Sertifikat Finalist', 'Sertifikat Beasiswa', 'Sertifikat Predikat', 'Plakat (untuk sekolah)', 'Publikasi Artikel'];
     var DISCLAIMER = 'Basis penilaian berasal dari perspektif <b>panitia penyelenggara sekaligus penilai karakter</b> selama kegiatan YCS 2026, bukan penilaian mutlak atas pribadi peserta. Setiap peserta punya keunikan dan kekuatan karakter masing-masing.';
     var KATEGORI = {Gold: {label: 'Gold Medal', warna: '#FFE27A'}, Silver: {label: 'Silver Medal', warna: '#DCE4F2'}, Bronze: {label: 'Bronze Medal', warna: '#FFC28F'}};
-    var GALAT = {hp_salah: '4 digit No HP tidak cocok dengan data pendaftaran.', terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.', tidak_ditemukan: 'Nama tidak ditemukan. Muat ulang halaman.', validation: 'Ada jawaban yang belum lengkap.', sesi_habis: 'Sesi berakhir. Silakan pilih nama lagi.', busy: 'Server sedang sibuk, coba beberapa detik lagi.', jaringan: 'Koneksi terputus. Periksa internet lalu coba lagi.'};
+    var GALAT = {hp_salah: '4 digit No HP tidak cocok dengan data pendaftaran.', terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.', tidak_ditemukan: 'Nama tidak ditemukan. Muat ulang halaman.', validation: 'Ada jawaban yang belum lengkap.', sesi_habis: 'Sesi berakhir. Silakan pilih nama lagi.', ditutup: 'Pengisian evaluasi sedang ditutup panitia.', busy: 'Server sedang sibuk, coba beberapa detik lagi.', jaringan: 'Koneksi terputus. Periksa internet lalu coba lagi.'};
 
     var $ = function (s, el) { return (el || document).querySelector(s); };
     var layar = $('#layar');
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
     var diam = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var data = null;       // {peserta, nilai, aspek}
+    var data = null;       // {buka, uji, peserta, nilai, aspek}
     var sesi = baca();     // {id, token, nama, sekolah}
     var jawaban = {};
     var langkah = 0;
 
-    function baca() { try { return JSON.parse(localStorage.getItem(SIMPAN) || 'null'); } catch (e) { return null; } }
-    function tulis(v) { try { if (v) localStorage.setItem(SIMPAN, JSON.stringify(v)); else localStorage.removeItem(SIMPAN); } catch (e) {} }
+    function baca() { try { return JSON.parse(GUDANG.getItem(SIMPAN) || 'null'); } catch (e) { return null; } }
+    function tulis(v) { try { if (v) GUDANG.setItem(SIMPAN, JSON.stringify(v)); else GUDANG.removeItem(SIMPAN); } catch (e) {} }
     var kunciDraf = function () { return SIMPAN + ':draf:' + (sesi && sesi.id); };
-    function simpanDraf() { try { localStorage.setItem(kunciDraf(), JSON.stringify({j: jawaban, l: langkah})); } catch (e) {} }
-    function bacaDraf() { try { var d = JSON.parse(localStorage.getItem(kunciDraf()) || 'null'); if (d) { jawaban = d.j || {}; langkah = d.l || 0; } } catch (e) {} }
+    function simpanDraf() { try { GUDANG.setItem(kunciDraf(), JSON.stringify({j: jawaban, l: langkah})); } catch (e) {} }
+    function bacaDraf() { try { var d = JSON.parse(GUDANG.getItem(kunciDraf()) || 'null'); if (d) { jawaban = d.j || {}; langkah = d.l || 0; } } catch (e) {} }
 
     function kirim(body) {
+      if (UJI) body.uji = UJI;
       return fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), cache: 'no-store'})
         .then(function (r) { return r.json().catch(function () { return {ok: false, error: r.status === 503 ? 'busy' : 'jaringan'}; }); })
         .catch(function () { return {ok: false, error: 'jaringan'}; });
@@ -216,7 +251,11 @@
     }
 
     /* ---------- 1. Pembuka ---------- */
+    var IKON_TUTUP = '<svg aria-hidden="true"><use href="#i-kunci"/></svg>';
+    var TEKS_TUTUP = '<div class="tutup" role="note">' + IKON_TUTUP + '<div><b>Pengisian evaluasi sedang ditutup.</b> Panitia belum membuka atau sudah menutup pengisian. Peserta yang <b>sudah mengisi</b> tetap bisa melihat predikatnya.</div></div>';
     function pembuka() {
+      muatDaftar().then(function () { if (data && data.buka === false && $('#mulai')) pembukaTutup(); });
+      if (data && data.buka === false) return pembukaTutup();
       tampil('<section class="card q">' +
         '<h1>Saatnya lihat <em>Predikat Karaktermu</em></h1>' +
         '<p class="muted">Terima kasih sudah berproses bersama di Youth Character Summit 2026.</p>' +
@@ -224,6 +263,14 @@
         '<ol class="langkah"><li><i>1</i>Pilih namamu</li><li><i>2</i>Masukkan 4 digit terakhir No HP</li><li><i>3</i>Isi evaluasi &amp; saran</li><li><i>4</i>Predikatmu terbuka ✨</li></ol>' +
         '<div class="aksi"><button class="btn btn--lebar" id="mulai" type="button">Mulai isi evaluasi</button></div></section>');
       $('#mulai').onclick = pilihNama;
+    }
+    function pembukaTutup() {
+      if ($('#tutup-lihat')) return;
+      tampil('<section class="card q">' +
+        '<h1>Evaluasi &amp; <em>Predikat Karakter</em></h1>' +
+        '<p class="muted">Youth Character Summit 2026</p>' + TEKS_TUTUP +
+        '<div class="aksi"><button class="btn btn--lebar" id="tutup-lihat" type="button">Sudah mengisi? Lihat predikatmu</button></div></section>');
+      $('#tutup-lihat').onclick = pilihNama;
     }
 
     /* ---------- 2. Pilih nama + verifikasi ---------- */
@@ -245,16 +292,16 @@
       function setPilih(p) {
         pilih = p;
         $('.cari', layar).hidden = !!p;
-        $('#q-pilih').hidden = !p; $('#q-hp').hidden = !p;
+        $('#q-pilih').hidden = !p; $('#q-hp').hidden = !p || data.uji;
         $('#q-galat').textContent = '';
         if (p) {
           $('#q-pilih').innerHTML = '<div class="terpilih"><div><b>' + esc(p.nama) + '</b><span class="muted small">' + esc(p.sekolah) + '</span></div><button type="button" id="q-ganti">Ganti</button></div>';
           $('#q-ganti').onclick = function () { setPilih(null); inp.focus(); };
-          setTimeout(function () { $('#q-hp4').focus(); }, 50);
+          setTimeout(function () { (data.uji ? $('#q-lanjut') : $('#q-hp4')).focus(); }, 50);
         }
         cekLanjut();
       }
-      function cekLanjut() { $('#q-lanjut').disabled = !(pilih && /^\d{4}$/.test($('#q-hp4').value)); }
+      function cekLanjut() { $('#q-lanjut').disabled = !(pilih && (data.uji || /^\d{4}$/.test($('#q-hp4').value))); }
       ul.onclick = function (e) { var b = e.target.closest('button[data-id]'); if (b) setPilih(data.peserta.filter(function (p) { return p.id === b.dataset.id; })[0]); };
       inp.oninput = render;
       $('#q-hp4').oninput = function (e) { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); cekLanjut(); };
@@ -266,18 +313,26 @@
           if (!d.ok) { $('#q-galat').textContent = (GALAT[d.error] || 'Gagal, coba lagi.') + (d.sisa != null && d.error === 'hp_salah' ? ' Sisa ' + d.sisa + ' percobaan.' : ''); cekLanjut(); return; }
           sesi = {id: d.id, token: d.token, nama: d.nama, sekolah: d.sekolah}; tulis(sesi);
           if (d.sudah) return hasil(d.hasil, false);
+          if (d.buka === false) return ditutup();
           jawaban = {}; langkah = 0; bacaDraf(); pertanyaan();
         });
       };
       muatDaftar().then(function (ok) {
         if (!ok) { inp.placeholder = 'Gagal memuat. Muat ulang halaman.'; return; }
+        if (data.buka === false) $('#q-galat').outerHTML = TEKS_TUTUP.replace('class="tutup"', 'class="tutup" id="q-tutup"') + '<p class="galat" id="q-galat" role="alert"></p>';
         if (!data.peserta.length) { inp.placeholder = 'Data peserta belum tersedia.'; $('#q-galat').textContent = 'Data predikat belum diunggah panitia. Coba lagi nanti.'; return; }
         inp.disabled = false; inp.placeholder = 'cth. Anna'; render(); inp.focus();
       });
     }
+    function ditutup() {
+      tampil('<section class="card q"><h2>Halo, ' + esc(sesi.nama) + '</h2>' + TEKS_TUTUP +
+        '<p class="muted small">Kamu belum mengisi evaluasi. Predikat akan terbuka setelah panitia membuka pengisian dan kamu mengisinya.</p>' +
+        '<div class="aksi"><button class="btn btn--ghost" id="t-keluar" type="button">Keluar</button></div></section>');
+      $('#t-keluar').onclick = function () { tulis(null); sesi = null; pembuka(); };
+    }
     function muatDaftar() {
       if (data) return Promise.resolve(true);
-      return fetch(API).then(function (r) { return r.json(); }).then(function (d) { if (d.ok) data = d; return !!d.ok; }).catch(function () { return false; });
+      return fetch(API + (UJI ? '?uji=' + encodeURIComponent(UJI) : '')).then(function (r) { return r.json(); }).then(function (d) { if (d.ok) data = d; return !!d.ok; }).catch(function () { return false; });
     }
 
     /* ---------- 3. Pertanyaan ---------- */
@@ -377,8 +432,9 @@
       kirim(body).then(function (d) {
         // Jeda minimal agar animasi "menghitung" terasa, tanpa membuat lambat.
         setTimeout(function () {
-          if (d.ok) { try { localStorage.removeItem(kunciDraf()); } catch (e) {} return hasil(d.hasil, true); }
+          if (d.ok) { try { GUDANG.removeItem(kunciDraf()); } catch (e) {} return hasil(d.hasil, true); }
           if (d.error === 'sesi_habis') { tulis(null); sesi = null; return pilihNama(); }
+          if (d.error === 'ditutup') { if (data) data.buka = false; return ditutup(); }
           langkah = daftarQ().length - 1; pertanyaan();
           $('#q-galat').textContent = (GALAT[d.error] || 'Gagal menyimpan, coba lagi.') + (d.error === 'validation' ? ' Periksa kembali jawaban sebelumnya.' : '');
         }, Math.max(0, (diam ? 0 : 1100) - (Date.now() - mulai)));
@@ -409,6 +465,7 @@
       $('#h-kategori').tabIndex = -1;
       $('#h-keluar').onclick = function () { tulis(null); sesi = null; pembuka(); };
       $('#h-bagi').onclick = function () {
+        if (data && data.uji) { $('#h-bagi').textContent = 'Mode uji coba ✓'; return; }
         var t = 'Aku meraih predikat ' + k.label + ' di Youth Character Summit 2026! ✨ #YCS2026 #UniversitasSTEKOM';
         if (navigator.share) navigator.share({text: t}).catch(function () {});
         else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { $('#h-bagi').textContent = 'Teks disalin ✓'; });
@@ -416,6 +473,7 @@
     }
 
     /* ---------- Mulai ---------- */
+    if (UJI) { $('#pita-uji').hidden = false; document.title = '[UJI COBA] ' + document.title; }
     if (sesi && sesi.id && sesi.token) {
       tampil('<section class="card proses"><div class="cincin" aria-hidden="true"></div><p class="muted">Memuat…</p></section>');
       Promise.all([kirim({aksi: 'lihat', id: sesi.id, token: sesi.token}), muatDaftar()]).then(function (r) {
@@ -423,6 +481,7 @@
         if (!d.ok || !r[1]) { tulis(null); sesi = null; return pembuka(); }
         sesi.token = d.token; tulis(sesi);
         if (d.sudah) return hasil(d.hasil, false);
+        if (d.buka === false) return ditutup();
         bacaDraf(); pertanyaan();
       });
     } else pembuka();
