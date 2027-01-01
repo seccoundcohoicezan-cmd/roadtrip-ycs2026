@@ -136,7 +136,7 @@ Halaman `/klaim/` mengisi kode (query) dan email (fragmen `#email=`, tidak terki
 - `GET /api/misi` kini juga berisi `hadiah: {mode, hariIni, besok, reset, perPeti}` untuk lobi.
 - `GET /api/monster` kini selalu menyertakan `hadiahTop` (nominal Top kontributor dari `monster_hadiah_top`) bila diatur, untuk papan hadiah lobi.
 
-### Evaluasi & Predikat Karakter (MRKT-143) — `server/evaluasi.cjs`, halaman `/evaluasi/` (subdomain `karakter-ycs.topstar.id`)
+### Evaluasi & Predikat Karakter (MRKT-143) — `server/evaluasi.cjs`, halaman `/karakter-ycs/` (`ycs.topstar.id/karakter-ycs`)
 Peserta memilih nama → 4 digit terakhir No HP → 8 pertanyaan evaluasi → predikat (Gold/Silver/Bronze) baru dikirim server. Data = tab **Predikat Karakter** (impor admin) dan **Evaluasi YCS** (1 baris per peserta), ikut primer.json + Sheet cadangan. Nama/predikat/No HP tidak pernah ada di repo.
 - `GET /api/evaluasi` (cache 60 dtk) → `{peserta[{id, nama, sekolah}], nilai[9], aspek[{k, l}]}`. Tanpa predikat & tanpa No HP.
 - `POST /api/evaluasi`:

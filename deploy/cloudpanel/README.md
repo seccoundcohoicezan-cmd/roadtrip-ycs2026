@@ -10,16 +10,10 @@ Web statis dilayani nginx di server CloudPanel `46.250.239.207` (site user `tops
 4. **DNS Cloudflare** — ubah record `ycs` dari CNAME Vercel menjadi **A `46.250.239.207`**, Proxied (awan oranye).
 5. **GitHub** — variabel repo `DEPLOY_SERVER=ya`, `DEPLOY_KNOWN_HOSTS`, secret `DEPLOY_SSH_KEY`. Setelah itu setiap merge ke `main` otomatis ter-deploy (`.github/workflows/deploy-server.yml`).
 
-## Subdomain evaluasi `karakter-ycs.topstar.id` (MRKT-143)
-Halaman `/evaluasi/` (evaluasi kegiatan + predikat karakter) dilayani dari site yang sama, tanpa site CloudPanel baru:
-1. **DNS Cloudflare** — tambah record **A `karakter-ycs` → `46.250.239.207`**, Proxied (awan oranye).
-2. **Vhost** — di CloudPanel → Sites → ycs.topstar.id → Vhost, ubah `server_name ycs.topstar.id;` menjadi
-   `server_name ycs.topstar.id karakter-ycs.topstar.id;` dan pastikan blok "Subdomain evaluasi" dari `nginx-ycs.conf` ikut tertempel. Save.
-3. **SSL** — sertifikat site harus mencakup subdomain: impor *Cloudflare Origin Certificate* `*.topstar.id, topstar.id` (paling mudah, berlaku 15 tahun),
-   atau terbitkan ulang Let's Encrypt dengan domain tambahan `karakter-ycs.topstar.id`.
-4. **Cek** — buka `https://karakter-ycs.topstar.id/` → tampil "Saatnya lihat Predikat Karaktermu". Data peserta diimpor di `/admin/` → tab **Evaluasi & Predikat**.
-
-Cadangan bila subdomain belum siap: halaman yang sama bisa dibuka di `https://ycs.topstar.id/evaluasi/`.
+## Halaman evaluasi `ycs.topstar.id/karakter-ycs` (MRKT-143)
+Evaluasi kegiatan + predikat karakter dilayani sebagai folder `/karakter-ycs/` di site yang sama: tidak perlu DNS, SSL, atau site baru.
+Cukup pastikan blok `location ^~ /karakter-ycs/` dari `nginx-ycs.conf` ikut tertempel di Vhost (header noindex + no-cache). Tanpa blok itu halaman tetap jalan.
+Data peserta diimpor di `/admin/` → tab **Evaluasi & Predikat**.
 
 ## Cloudflare Cache Rules (zona topstar.id)
 - `/api/*` dan `/admin*` → Bypass cache.
