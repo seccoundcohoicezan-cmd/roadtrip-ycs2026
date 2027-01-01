@@ -95,12 +95,15 @@
     return new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
   }
 
-  // Baca sheet pertama → array baris (array teks). Sel angka bertipe tanggal diubah ke teks tanggal.
-  async function bacaXlsx(buf) {
+  // Baca sheet pertama (atau sheet bernama `namaSheet`) → array baris (array teks). Sel angka → {seri: n}.
+  async function bacaXlsx(buf, namaSheet) {
     const z = await unzip(buf);
     let path = 'xl/worksheets/sheet1.xml';
     const wb = await z.teks('xl/workbook.xml'), rels = await z.teks('xl/_rels/workbook.xml.rels');
-    const rid = wb && (wb.match(/<sheet\b[^>]*\br:id="([^"]+)"/) || [])[1];
+    const tagSheet = wb ? [...wb.matchAll(/<sheet\b[^>]*>/g)].map((m) => m[0]) : [];
+    const cocok = namaSheet == null ? tagSheet[0] : tagSheet.find((t) => unxe((t.match(/\bname="([^"]*)"/) || [])[1] || '').trim().toLowerCase() === String(namaSheet).trim().toLowerCase());
+    if (namaSheet != null && !cocok) throw new Error('sheet_tidak_ada');
+    const rid = cocok && (cocok.match(/\br:id="([^"]+)"/) || [])[1];
     if (rid && rels) {
       const rel = [...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => m[0]).find((r) => r.includes(`Id="${rid}"`));
       const t = rel && (rel.match(/Target="([^"]+)"/) || [])[1];

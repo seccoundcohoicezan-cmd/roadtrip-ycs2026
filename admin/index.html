@@ -391,6 +391,7 @@
           <button role="tab" id="t-monster" aria-controls="p-monster" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-bolt"/></svg>Lawan Monster</button>
           <button role="tab" id="t-warga" aria-controls="p-warga" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-users"/></svg>Warga Festival</button>
           <button role="tab" id="t-kartu" aria-controls="p-kartu" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-ticket"/></svg>Kartu Misi</button>
+          <button role="tab" id="t-evaluasi" aria-controls="p-evaluasi" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-users"/></svg>Evaluasi &amp; Predikat</button>
           <button role="tab" id="t-spin" aria-controls="p-spin" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-ticket"/></svg>Spin Undian</button>
           <button role="tab" id="t-data" aria-controls="p-data" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-db"/></svg>Impor &amp; Ekspor</button>
           <button role="tab" id="t-keamanan" aria-controls="p-keamanan" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-lock"/></svg>Keamanan</button>
@@ -782,6 +783,26 @@
           </section>
         </section>
 
+        <section role="tabpanel" id="p-evaluasi" aria-labelledby="t-evaluasi" tabindex="0" hidden>
+          <div class="content__head"><div><h1>Evaluasi &amp; Predikat Karakter</h1><p class="muted small">Halaman khusus (tidak ditautkan dari beranda): <a id="ev-link" href="/evaluasi/" target="_blank" rel="noopener">/evaluasi/</a>. Peserta memilih nama, memasukkan 4 digit terakhir No HP, mengisi 8 pertanyaan evaluasi, lalu predikatnya terbuka. Jawaban tersimpan di server dan tab <b>Evaluasi YCS</b> di Sheet cadangan.</p></div></div>
+          <section class="set-card" aria-labelledby="g-ev-ringkas">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><div><h2 id="g-ev-ringkas">Ringkasan</h2><p id="ev-ringkas">Memuat…</p></div></header>
+            <p class="field__hint" id="ev-rata"></p>
+            <div class="mon-adm-aksi"><button class="btn btn--cta btn--sm" type="button" id="ev-ekspor"><svg aria-hidden="true" style="width:1rem;height:1rem"><use href="#i-download"/></svg> Ekspor Excel (.xlsx)</button><button class="btn btn--ghost btn--sm" type="button" id="ev-segarkan">Muat ulang</button><button class="btn btn--ghost btn--sm" type="button" id="ev-salin">Salin pesan untuk peserta</button></div>
+          </section>
+          <section class="set-card" aria-labelledby="g-ev-impor">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-upload"/></svg></span><div><h2 id="g-ev-impor">Impor data predikat</h2><p>Unggah file Excel panitia (<b>DATA KEGIATAN YCS.xlsx</b>): dibaca dari sheet <b>Penilaian Karakter</b> (Nama, Love, Kategori, sekolah) dan No HP dari sheet <b>Data Peserta</b>. Bisa juga satu sheet sederhana berkolom Nama, Sekolah, Kategori, Love, No HP. Impor ulang mengganti daftar predikat; jawaban evaluasi yang sudah masuk tetap aman.</p></div></header>
+            <label class="btn btn--soft btn--sm" for="ev-file">Pilih file Excel<input type="file" id="ev-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="visually-hidden"></label>
+            <p class="field__hint" id="ev-pratinjau" aria-live="polite"></p>
+            <button class="btn btn--cta btn--sm" type="button" id="ev-simpan" hidden>Simpan data predikat</button>
+          </section>
+          <section class="set-card" aria-labelledby="g-ev-daftar">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-users"/></svg></span><div><h2 id="g-ev-daftar">Peserta</h2><p>Status pengisian per peserta. <b>Hapus isian</b> bila peserta perlu mengisi ulang.</p></div></header>
+            <div class="km-log-alat"><div class="field"><label for="ev-cari">Cari nama / sekolah</label><input class="input" id="ev-cari" type="search" placeholder="cth. Anna"></div><div class="field" style="flex:0 1 14rem"><label for="ev-filter">Tampilkan</label><select class="input" id="ev-filter"><option value="">Semua</option><option value="belum">Belum mengisi</option><option value="sudah">Sudah mengisi</option><option value="Gold">Gold</option><option value="Silver">Silver</option><option value="Bronze">Bronze</option></select></div></div>
+            <div class="table-wrap" style="margin-top:.75rem;max-height:34rem;overflow:auto"><table class="mon-adm-tabel"><thead><tr><th>Peserta</th><th>Predikat</th><th>Evaluasi</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="ev-tabel"></tbody></table></div>
+          </section>
+        </section>
+
         <section role="tabpanel" id="p-spin" aria-labelledby="t-spin" tabindex="0" hidden>
           <div class="content__head"><div><h1>Spin Undian</h1><p class="muted small">Dua tahap saat live: putar <b>nama</b> pemenang dulu, lalu putar <b>hadiah</b>-nya. Yang diundi: pemegang tiket Lawan Monster atau wild card. Peserta lolos (data Finalis) <b>tidak ikut undian</b> — mereka duta yang mengajak warga lewat link referral di <a href="/duta/" target="_blank" rel="noopener">/duta/</a>.</p></div></div>
           <section class="set-card spin-card" id="spin-card" aria-label="Spin undian">
@@ -1003,8 +1024,9 @@
   <script src="/assets/js/ycs-config.js"></script>
   <script src="/assets/js/halaman.js"></script>
   <script src="/assets/js/monster-aturan.js"></script>
-  <script src="/assets/js/jadwal-excel.js?v=139b"></script>
+  <script src="/assets/js/jadwal-excel.js"></script>
   <script src="/assets/js/misi-excel.js?v=120"></script>
+  <script src="/assets/js/evaluasi-impor.js"></script>
   <script>
   (() => {
     'use strict';
@@ -1077,6 +1099,7 @@
       if (tab.id === 't-spin') { muatPeserta(); muatHadiah(); }
       if (tab.id === 't-warga') muatWarga();
       if (tab.id === 't-kartu') muatKartu();
+      if (tab.id === 't-evaluasi') muatEvaluasi();
       if (tab.id === 't-dana') muatDana();
       if (tab.id === 't-data') { muatDataTersimpan(); muatBlast(); }
       if (tab.id === 't-keamanan') statusPrimer();
@@ -2700,6 +2723,88 @@
       if (!km) return;
       unduh(`ycs2026-kartu-misi-${new Date().toISOString().slice(0, 10)}.csv`, [['peringkat', 'nama', 'sekolah', 'kota', 'provinsi', 'sandi_awal', 'link', ...km.misi.map((m) => m.judul), 'stempel', 'poin'],
         ...km.peserta.map((p) => [p.peringkat || '', p.nama, p.sekolah, p.kota, p.provinsi, p.pin, kmLink(p), ...p.s, p.stempel, p.poin])]);
+    });
+
+    /* ---------- Evaluasi & Predikat Karakter (MRKT-143) ---------- */
+    const evApi = (d) => api('admin-primer', {perintah: 'evaluasi', data: d});
+    const EV_URL = 'https://karakter-ycs.topstar.id/';
+    $('#ev-link').href = EV_URL; $('#ev-link').textContent = EV_URL.replace('https://', '').replace(/\/$/, '');
+    let ev = null, evImpor = null;
+    const evRata = (v) => (v == null ? '–' : String(v).replace('.', ','));
+    function evTerapkan(d) {
+      if (!d.ok) { $('#ev-ringkas').textContent = pesan(d); return; }
+      ev = d;
+      const pk = d.perKategori;
+      $('#ev-ringkas').textContent = d.peserta ? `${nf.format(d.terisi)} dari ${nf.format(d.peserta)} peserta sudah mengisi (${Math.round(d.terisi / d.peserta * 100)}%) · Gold ${pk.Gold.terisi}/${pk.Gold.total} · Silver ${pk.Silver.terisi}/${pk.Silver.total} · Bronze ${pk.Bronze.terisi}/${pk.Bronze.total}` + (d.tanpaHp ? ` · ${d.tanpaHp} peserta tanpa No HP (cukup pilih nama)` : '') : 'Belum ada data predikat. Impor file Excel panitia di bawah.';
+      const r = d.rata;
+      $('#ev-rata').textContent = d.terisi ? `Rata-rata (1–5): kesan ${evRata(r.kesan)} · perubahan positif ${evRata(r.perubahan)} · materi ${evRata(r.materi)} · pemateri ${evRata(r.pemateri)} · aktivitas ${evRata(r.aktivitas)} · pelayanan panitia ${evRata(r.panitia)} · penyelenggaraan ${evRata(r.penyelenggaraan)}` : '';
+      renderEvaluasi();
+    }
+    async function muatEvaluasi() { evTerapkan(await evApi({aksi: 'ringkas'})); }
+    function renderEvaluasi() {
+      if (!ev) return;
+      const q = $('#ev-cari').value.trim().toLowerCase(), f = $('#ev-filter').value;
+      const list = ev.daftar.filter((p) => (!q || (p.nama + ' ' + p.sekolah).toLowerCase().includes(q)) && (!f || (f === 'belum' ? !p.terisi : f === 'sudah' ? p.terisi : p.kategori === f)));
+      $('#ev-tabel').innerHTML = list.map((p) => `<tr><td><strong>${esc(p.nama)}</strong><small>${esc(p.sekolah)}${p.adaHp ? '' : ' · tanpa No HP'}</small></td><td>${esc(p.kategori)}${p.love ? ` <small>${p.love} love</small>` : ''}</td><td>${p.terisi ? `✓ Sudah<small>${esc(waktu(p.waktu))}</small>` : '<span class="muted">Belum</span>'}</td><td>${p.terisi ? `<button class="btn btn--ghost btn--sm" type="button" data-ev-hapus="${esc(p.id)}">Hapus isian</button>` : ''}</td></tr>`).join('')
+        || '<tr><td colspan="4">Tidak ada peserta yang cocok.</td></tr>';
+    }
+    $('#ev-cari').addEventListener('input', renderEvaluasi);
+    $('#ev-filter').addEventListener('change', renderEvaluasi);
+    $('#ev-segarkan').addEventListener('click', muatEvaluasi);
+    $('#ev-tabel').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-ev-hapus]');
+      if (!b || !ev) return;
+      const p = ev.daftar.find((x) => x.id === b.dataset.evHapus);
+      if (!p || !confirm(`Hapus isian evaluasi ${p.nama}? Peserta harus mengisi ulang untuk melihat predikatnya.`)) return;
+      sibuk(b, true); const d = await evApi({aksi: 'hapus', id: p.id}); sibuk(b, false);
+      if (d.ok) { evTerapkan(d); toast('Isian ' + p.nama + ' dihapus.'); } else toast(pesan(d));
+    });
+    $('#ev-salin').addEventListener('click', async () => {
+      const t = `Halo Peserta YCS 2026! 🌟\nPredikat karaktermu sudah bisa dilihat di ${EV_URL}\nCaranya: pilih namamu, masukkan 4 digit terakhir No HP yang didaftarkan, lalu isi evaluasi & saran kegiatan. Setelah evaluasi terkirim, predikatmu langsung terbuka.`;
+      try { await navigator.clipboard.writeText(t); toast('Pesan disalin.'); } catch (err) { prompt('Salin pesan ini:', t); }
+    });
+    $('#ev-file').addEventListener('change', async (e) => {
+      const f = e.target.files[0], st = $('#ev-pratinjau');
+      evImpor = null; $('#ev-simpan').hidden = true;
+      if (!f) return;
+      st.textContent = 'Membaca file…';
+      try {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        let pk, dp = null;
+        try { pk = await JX.bacaXlsx(buf, 'Penilaian Karakter'); try { dp = await JX.bacaXlsx(buf, 'Data Peserta'); } catch (err) { dp = null; } }
+        catch (err) { pk = await JX.bacaXlsx(buf); }
+        const r = window.YCS_EVALUASI_IMPOR.pesertaDari(pk, dp);
+        if (!r.peserta.length) throw new Error('kosong');
+        evImpor = r;
+        st.textContent = `${nf.format(r.peserta.length)} peserta terbaca: Gold ${r.perKategori.Gold}, Silver ${r.perKategori.Silver}, Bronze ${r.perKategori.Bronze}. No HP cocok untuk ${nf.format(r.cocokHp)} peserta` + (r.cocokHp < r.peserta.length ? ` (${r.peserta.length - r.cocokHp} lainnya cukup memilih nama)` : '') + '.' + (r.lewat.length ? ` Dilewati ${r.lewat.length}: ${r.lewat.slice(0, 5).map((x) => x.nama + ' (' + x.alasan + ')').join(', ')}.` : '');
+        $('#ev-simpan').hidden = false;
+      } catch (err) { st.textContent = 'File tidak terbaca. Pastikan Excel (.xlsx) dengan sheet "Penilaian Karakter" (kolom Nama & Kategori).'; }
+    });
+    $('#ev-simpan').addEventListener('click', async (e) => {
+      if (!evImpor) return;
+      if (ev && ev.peserta && !confirm(`Ganti data predikat (${ev.peserta} peserta) dengan isi file ini (${evImpor.peserta.length} peserta)? Jawaban evaluasi yang sudah masuk tetap tersimpan.`)) return;
+      const b = e.currentTarget; sibuk(b, true);
+      const d = await evApi({aksi: 'impor', peserta: evImpor.peserta});
+      sibuk(b, false);
+      if (!d.ok) { toast(pesan(d)); return; }
+      evImpor = null; b.hidden = true; $('#ev-file').value = '';
+      $('#ev-pratinjau').textContent = `${nf.format(d.diimpor)} peserta disimpan.` + (d.salah && d.salah.length ? ` ${d.salah.length} baris ditolak (nama ganda/kategori kosong).` : '');
+      evTerapkan(d);
+    });
+    $('#ev-ekspor').addEventListener('click', async (e) => {
+      const b = e.currentTarget; sibuk(b, true);
+      const d = await evApi({aksi: 'ekspor'});
+      sibuk(b, false);
+      if (!d.ok) { toast(pesan(d)); return; }
+      const rows = d.rows.map((r) => { const x = r.slice(); const t = Date.parse(x[0]); if (t) x[0] = waktu(new Date(t).toISOString()); return x.map((c) => String(c).replace(/^'/, '')); });
+      const xlsx = JX.buatXlsx([
+        {nama: 'Evaluasi', rows: [d.header, ...rows], lebar: [18, 14, 28, 28, 10, 12, 40, 36, 12, 50, 10, 10, 10, 12, 14, 50, 40, 18]},
+        {nama: 'Belum Mengisi', rows: [['Nama', 'Sekolah', 'Predikat'], ...d.belum], lebar: [32, 36, 12]},
+      ]);
+      const url = URL.createObjectURL(new Blob([xlsx], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      const a = Object.assign(document.createElement('a'), {href: url, download: `evaluasi-ycs2026-${new Date().toISOString().slice(0, 10)}.xlsx`});
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`${nf.format(d.rows.length)} evaluasi diekspor.`);
     });
 
     /* ---------- Ganti password ---------- */

@@ -136,6 +136,16 @@ Halaman `/klaim/` mengisi kode (query) dan email (fragmen `#email=`, tidak terki
 - `GET /api/misi` kini juga berisi `hadiah: {mode, hariIni, besok, reset, perPeti}` untuk lobi.
 - `GET /api/monster` kini selalu menyertakan `hadiahTop` (nominal Top kontributor dari `monster_hadiah_top`) bila diatur, untuk papan hadiah lobi.
 
+### Evaluasi & Predikat Karakter (MRKT-143) — `server/evaluasi.cjs`, halaman `/evaluasi/` (subdomain `karakter-ycs.topstar.id`)
+Peserta memilih nama → 4 digit terakhir No HP → 8 pertanyaan evaluasi → predikat (Gold/Silver/Bronze) baru dikirim server. Data = tab **Predikat Karakter** (impor admin) dan **Evaluasi YCS** (1 baris per peserta), ikut primer.json + Sheet cadangan. Nama/predikat/No HP tidak pernah ada di repo.
+- `GET /api/evaluasi` (cache 60 dtk) → `{peserta[{id, nama, sekolah}], nilai[9], aspek[{k, l}]}`. Tanpa predikat & tanpa No HP.
+- `POST /api/evaluasi`:
+  - `{aksi:'masuk', id, hp4}` → `{id, nama, sekolah, token, sudah, hasil?}`. `hasil` hanya bila evaluasi sudah tersimpan. Peserta tanpa No HP di data cukup `id`.
+  - `{aksi:'kirim', id, token, jawaban:{q1 1–5, q2 3–300 kar, q3[nilai], q3lain ≤60, q4 1–5, q5 10–2000, q6:{materi, pemateri, aktivitas, panitia, penyelenggaraan} 1–5, q7 10–2000, q8 3–200}, perangkat}` → `{sudah:true, baru?, hasil:{nama, sekolah, kategori, love}}`. Idempoten: kirim ulang tidak menambah baris.
+  - `{aksi:'lihat', id, token}` → seperti `masuk` tanpa HP (buka ulang di perangkat yang sama; token berlaku 24 jam, diperbarui tiap buka).
+  - Galat: `validation` 400, `hp_salah` (+`sisa`) / `sesi_habis` 401, `tidak_ditemukan` 404, `terlalu_banyak` 429 (5 salah/peserta → kunci 15 menit; 40 salah/IP per jam).
+- Admin `admin-primer` + `perintah: 'evaluasi'`, `data.aksi`: `ringkas` (jumlah, rata-rata skala, daftar status), `impor` (`peserta[{nama, sekolah, kategori, love, hp}]` → ganti tab Predikat Karakter; jawaban tetap), `ekspor` (`{header, rows, belum}` → admin membuat .xlsx), `hapus` (`id` → peserta mengisi ulang).
+
 ### Kartu Misi peserta lolos (MRKT-124) — `server/kartu-misi.cjs`
 10 misi × 3 tingkat; 1 tingkat = 1 stempel = 10 poin (maks 30 stempel / 300 poin). Peserta = baris tab **Finalis** yang tampil (kode sama dengan duta, `duta-xxxxxx`). Stempel disimpan di state server (`primer.json`), tidak diteruskan ke Sheet.
 - `GET /api/kartu-misi` (cache 15 dtk) → `{misi[{id, judul, nama, ikon, waktu, tempat, ket, tingkat[3]}], poinStempel, maksTingkat, kunci, peserta[{kode, nama, sekolah, kota, provinsi, s[10] (jumlah 0–3), b[10] (bitmask tingkat 0–7, bit 0 = T1; MRKT-141), stempel, poin, selesai, peringkat|null, t}], diperbarui}`. Tanpa PIN. Beranda mencocokkan peserta ke kartu finalis lewat nama+sekolah.
