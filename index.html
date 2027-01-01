@@ -1789,6 +1789,63 @@
     .anim-jeda, .anim-jeda *, .anim-jeda *::before, .anim-jeda *::after { animation-play-state: paused !important; }
     .hemat .sticker--float, .hemat .sticker--sway, .hemat .doodle--float, .hemat .doodle--spin, .hemat .rb-awan, .hemat .nav__dot { animation: none !important; }
     .hemat .site-header, .hemat .site-header.is-scrolled, html.hemat .tabbar, .hemat .share-dialog::backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    /* ---- Segera Hadir 2027 (MRKT-143): Festival Karakter Pelajar + YCS 2027 Bali ----
+       Animasi hanya transform/opacity; masuk = ease-out + stagger 60 ms, papan = overshoot ringan, matahari = ambient lambat.
+       Dijeda otomatis di luar layar (.anim-jeda) dan mati pada prefers-reduced-motion. */
+    .hadir { position: relative; padding-block: var(--space-7); overflow: hidden; }
+    .hadir__head { max-width: 46rem; margin-bottom: var(--space-5); }
+    .hadir__title { font-size: var(--fs-display); font-weight: 800; line-height: 1.15; margin: .25rem 0 .5rem; color: var(--heading); }
+    .hadir-grid { display: grid; gap: var(--space-4); }
+    @media (min-width: 56rem) { .hadir-grid { grid-template-columns: 1.08fr 1fr; align-items: stretch; } }
+    .hd-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; color: #fff; padding: clamp(1.25rem, 4vw, 2rem); min-height: 27rem; display: flex; flex-direction: column; box-shadow: 0 24px 48px -28px rgb(6 24 64 / .55); }
+    .hd-card__badge { align-self: flex-start; display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .75rem; border-radius: 999px; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: rgb(255 255 255 / .92); color: var(--navy-900); }
+    .hd-card__badge svg { width: .95rem; height: .95rem; }
+    .hd-card__judul { margin: .9rem 0 .25rem; font-size: clamp(1.9rem, 7vw, 2.6rem); line-height: 1.02; font-weight: 800; letter-spacing: -.01em; text-shadow: 0 3px 0 rgb(6 24 64 / .35); }
+    .hd-card__judul span { display: block; color: #FFD33D; }
+    .hd-card__ket { margin-top: auto; padding-top: var(--space-4); font-size: .875rem; font-weight: 700; opacity: .95; position: relative; z-index: 2; }
+    /* Kartu Festival: langit biru + siluet candi & gunung (SVG inline, tanpa foto) */
+    .hd-fest { background: linear-gradient(180deg, #2F8CFF 0%, #5FB4FF 45%, #BFE6FF 100%); }
+    .hd-fest__awan { position: absolute; inset: 0; z-index: -1; background: radial-gradient(18% 9% at 14% 16%, rgb(255 255 255 / .9), transparent 70%), radial-gradient(22% 10% at 86% 24%, rgb(255 255 255 / .85), transparent 70%), radial-gradient(16% 7% at 60% 9%, rgb(255 255 255 / .7), transparent 70%); }
+    .hd-fest__siluet { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; z-index: -1; }
+    .hd-prov { display: flex; flex-wrap: wrap; gap: .5rem; margin: .9rem 0 0; padding: 0; list-style: none; }
+    .hd-prov li { display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .8rem; border-radius: 999px; font-weight: 800; font-size: .875rem; color: #fff; border: 2px solid rgb(255 255 255 / .9); box-shadow: 0 6px 14px -8px rgb(6 24 64 / .6); }
+    .hd-prov svg { width: 1rem; height: 1rem; }
+    .hd-prov .jateng { background: #1F5FD6; } .hd-prov .jabar { background: #128A4A; } .hd-prov .jatim { background: #E8710A; }
+    .hd-papan { align-self: flex-start; margin-top: 1rem; padding: .7rem 1.1rem .75rem; border-radius: 14px; background: linear-gradient(180deg, #A8652E, #7A431B); box-shadow: inset 0 2px 0 rgb(255 255 255 / .25), 0 10px 18px -10px rgb(0 0 0 / .6); transform: rotate(-2deg); text-align: center; position: relative; z-index: 2; }
+    .hd-papan b { display: block; font-size: clamp(1.05rem, 4.2vw, 1.3rem); line-height: 1.1; font-weight: 800; }
+    .hd-papan b + b { color: #FFD33D; }
+    .hd-pita { align-self: flex-start; margin-top: .75rem; display: inline-flex; align-items: center; gap: .45rem; padding: .45rem 1rem; background: #D92D20; border-radius: 6px; font-weight: 800; font-size: .95rem; transform: rotate(-1deg); position: relative; z-index: 2; box-shadow: 0 8px 16px -10px rgb(0 0 0 / .6); }
+    .hd-pita svg { width: 1.05rem; height: 1.05rem; }
+    .hd-fest .hd-card__ket { color: #fff; text-shadow: 0 1px 3px rgb(6 24 64 / .8); }
+    /* Kartu YCS 2027: foto Lovina + senja */
+    .hd-ycs { background: #0A2463; }
+    .hd-ycs__foto { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 70%; }
+    .hd-ycs::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(10 36 99 / .85) 0%, rgb(10 36 99 / .35) 40%, rgb(233 84 107 / .35) 70%, rgb(6 24 64 / .9) 100%); }
+    .hd-ycs__mentari { position: absolute; right: 8%; top: 30%; width: 5.5rem; height: 5.5rem; border-radius: 50%; z-index: -1; background: radial-gradient(circle, #FFE27A 0 45%, rgb(255 180 60 / .5) 60%, transparent 72%); opacity: .9; }
+    .hd-dest { display: grid; gap: .6rem; margin: 1rem 0 0; padding: 0; list-style: none; position: relative; z-index: 2; }
+    .hd-dest li { display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem .5rem .5rem; border-radius: 16px; background: rgb(6 24 64 / .55); border: 1px solid rgb(255 255 255 / .22); }
+    .hd-dest img { flex: none; width: 3.25rem; height: 3.25rem; border-radius: 12px; object-fit: cover; }
+    .hd-dest .senja { flex: none; width: 3.25rem; height: 3.25rem; border-radius: 12px; background: linear-gradient(180deg, #7B2E8E, #E9546B 55%, #FFB347 56%, #FFB347 62%, #1A3C7A 63%); position: relative; overflow: hidden; }
+    .hd-dest .senja::after { content: ""; position: absolute; left: 50%; top: 38%; width: 1.4rem; height: 1.4rem; margin-left: -.7rem; border-radius: 50%; background: #FFE27A; }
+    .hd-dest b { display: block; font-size: 1rem; line-height: 1.2; }
+    .hd-dest small { display: block; font-size: .78rem; opacity: .85; font-weight: 600; }
+    .hd-segera { align-self: flex-start; position: relative; z-index: 2; display: inline-flex; align-items: center; gap: .4rem; margin-top: .75rem; padding: .4rem .85rem; border-radius: 999px; background: #FFD33D; color: var(--navy-900); font-weight: 800; font-size: .85rem; }
+    .hd-segera svg { width: 1rem; height: 1rem; }
+    /* gerak */
+    .js .hadir .reveal .hd-prov li, .js .hadir .reveal .hd-dest li { opacity: 0; transform: translate3d(0, 10px, 0); transition: opacity .45s cubic-bezier(.16, 1, .3, 1), transform .45s cubic-bezier(.16, 1, .3, 1); }
+    .js .hadir .reveal.is-in .hd-prov li, .js .hadir .reveal.is-in .hd-dest li { opacity: 1; transform: none; }
+    .hd-prov li:nth-child(2), .hd-dest li:nth-child(2) { transition-delay: 60ms !important; }
+    .hd-prov li:nth-child(3) { transition-delay: 120ms !important; }
+    .js .hadir .reveal .hd-papan { opacity: 0; transform: rotate(-6deg) scale(.85); transition: opacity .5s ease-out .2s, transform .6s cubic-bezier(.34, 1.56, .64, 1) .2s; }
+    .js .hadir .reveal.is-in .hd-papan { opacity: 1; transform: rotate(-2deg); }
+    .hd-ycs__mentari { animation: hd-mentari 9s ease-in-out infinite alternate; }
+    .hd-ycs__foto { animation: hd-zoom 22s ease-in-out infinite alternate; }
+    @keyframes hd-mentari { to { transform: translate3d(0, 14px, 0) scale(.94); } }
+    @keyframes hd-zoom { to { transform: scale(1.08); } }
+    .hemat .hd-ycs__mentari, .hemat .hd-ycs__foto { animation: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .js .hadir .reveal .hd-prov li, .js .hadir .reveal .hd-dest li, .js .hadir .reveal .hd-papan { opacity: 1; transform: none; }
+    }
   </style>
   <link rel="stylesheet" href="assets/css/komponen.css">
 </head>
@@ -2584,6 +2641,51 @@
       </div>
     </section>
 
+    <!-- ========== SEGERA HADIR 2027 (MRKT-143) ========== -->
+    <section class="hadir" id="hadir-2027" aria-labelledby="hadir-title">
+      <div class="container">
+        <div class="hadir__head reveal">
+          <p class="t-over">Segera hadir 2027</p>
+          <h2 class="hadir__title" id="hadir-title">Petualangan karakter <span class="brush">berikutnya</span></h2>
+          <p class="muted">Dua perjalanan edukatif untuk pelajar SMK, SMA, dan MA. Siapkan dirimu dari sekarang, info pendaftaran diumumkan di sini.</p>
+        </div>
+        <div class="hadir-grid">
+          <article class="hd-card hd-fest reveal" aria-labelledby="hd-fest-judul">
+            <div class="hd-fest__awan" aria-hidden="true"></div>
+            <svg class="hd-fest__siluet" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true">
+              <path fill="#8FB7E8" d="M0 160V96l40-22 34 14 46-44 38 30 30-18 52 40 40-26 44 24 36-18 40 24v60Z"/>
+              <path fill="#3E7D3A" d="M0 160v-34c30-10 60-4 88-12s52-18 86-8 60 14 92 6 58-16 90-8 32 10 44 14v42Z"/>
+              <path fill="#5A4A3C" d="M54 126h40v-8h-4v-8h-4v-8h-6v-8h-4l-2-10-2 10h-4v8h-6v8h-4v8h-4v8h-4Z"/>
+              <path fill="#6B5A48" d="M300 128h34v-6h-3v-10h-3v-12h-3V88h-2V74l-3-10-3 10v14h-2v12h-3v12h-3v10h-3Z"/>
+              <path fill="#2F6A2E" d="M0 160v-14c40-8 90 0 140-6s100-10 150-2 80 8 110 4v18Z"/>
+            </svg>
+            <span class="hd-card__badge"><svg aria-hidden="true"><use href="#i-bus"/></svg>Wisata edukatif</span>
+            <h3 class="hd-card__judul" id="hd-fest-judul">Festival <span>Karakter Pelajar</span></h3>
+            <ul class="hd-prov" aria-label="Edisi provinsi">
+              <li class="jateng"><svg aria-hidden="true"><use href="#i-pin"/></svg>Jawa Tengah</li>
+              <li class="jabar"><svg aria-hidden="true"><use href="#i-pin"/></svg>Jawa Barat</li>
+              <li class="jatim"><svg aria-hidden="true"><use href="#i-pin"/></svg>Jawa Timur</li>
+            </ul>
+            <div class="hd-papan"><b>Wisata Edukatif</b><b>SMK · SMA · MA</b></div>
+            <span class="hd-pita"><svg aria-hidden="true"><use href="#i-calendar"/></svg>4 Hari 3 Malam</span>
+            <p class="hd-card__ket">Digelar 3 kali, satu edisi di tiap provinsi.</p>
+          </article>
+          <article class="hd-card hd-ycs reveal" aria-labelledby="hd-ycs-judul">
+            <img class="hd-ycs__foto" src="assets/img/2027/lovina-lumba-447.webp" width="447" height="447" alt="" loading="lazy" decoding="async">
+            <span class="hd-ycs__mentari" aria-hidden="true"></span>
+            <span class="hd-card__badge"><svg aria-hidden="true"><use href="#i-pin"/></svg>Bali</span>
+            <h3 class="hd-card__judul" id="hd-ycs-judul">Youth Character <span>Summit 2027</span></h3>
+            <ul class="hd-dest" aria-label="Destinasi">
+              <li><span class="senja" aria-hidden="true"></span><span><b>Sunset Point Amed</b><small>Senja di pesisir timur Bali</small></span></li>
+              <li><img src="assets/img/2027/lovina-tugu-160.webp" width="160" height="160" alt="" loading="lazy" decoding="async"><span><b>Pantai Lovina</b><small>Lumba-lumba di utara Bali</small></span></li>
+            </ul>
+            <span class="hd-segera"><svg aria-hidden="true"><use href="#i-bell"/></svg>Segera hadir</span>
+            <p class="hd-card__ket">Nantikan info pendaftarannya.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ========== SURVEI & DANA KAGET (tampil jika aktif) ========== -->
     <section class="section section--rapat" id="promo" aria-label="Survei destinasi" hidden>
       <div class="container promo-grid">
@@ -3172,8 +3274,8 @@
     /* ---------- Fase halaman: pra (countdown) / pasca (reveal) ---------- */
     // Urutan section per fase. DOM statis sudah berurutan "pra" agar tampilan tanpa JS tetap wajar.
     const URUTAN = {
-      pra: ['beranda', 'satu-kata', 'live', 'dana', 'delegasi', 'road', 'promo', 'jejak', 'ikon-bali', 'komunitas', 'faq', 'klaim-cta'],
-      pasca: ['beranda', 'satu-kata', 'live', 'dana', 'delegasi', 'klaim-cta', 'road', 'promo', 'jejak', 'ikon-bali', 'komunitas', 'faq'],
+      pra: ['beranda', 'satu-kata', 'live', 'dana', 'delegasi', 'hadir-2027', 'road', 'promo', 'jejak', 'ikon-bali', 'komunitas', 'faq', 'klaim-cta'],
+      pasca: ['beranda', 'satu-kata', 'live', 'dana', 'delegasi', 'klaim-cta', 'hadir-2027', 'road', 'promo', 'jejak', 'ikon-bali', 'komunitas', 'faq'],
     };
     let fase = 'pra';
     function setFase(f) {

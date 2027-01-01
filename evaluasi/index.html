@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Evaluasi &amp; Predikat Karakter — Youth Character Summit 2026</title>
+  <meta name="description" content="Isi evaluasi kegiatan Youth Character Summit 2026, lalu lihat predikat karaktermu.">
+  <!-- Halaman khusus peserta (MRKT-143): sengaja tidak ditautkan dari beranda & tidak diindeks. -->
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0A2463">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/img/logo/ycs2026-ikon-192.png">
+  <link rel="apple-touch-icon" href="/assets/img/logo/ycs2026-apple-180.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" media="print" onload="this.media='all'">
+  <style>
+    :root {
+      --navy-950: #061840; --navy-900: #0A2463; --navy-800: #11307E; --blue-500: #2F7BFF; --blue-200: #B9D3FF;
+      --sun-400: #FFC93C; --sun-500: #F5B400; --coral: #FF7A59; --rose: #FF5C8A; --green: #3DDC97; --err: #FF8A80;
+      --text: #F3F6FF; --text-2: #BFCBEA; --line: rgb(255 255 255 / .14); --card: rgb(255 255 255 / .07); --card-2: rgb(255 255 255 / .12);
+      --r: 18px; --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-pop: cubic-bezier(.34, 1.56, .64, 1); --ease-in: cubic-bezier(.7, 0, .84, 0);
+      --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; font: 500 1rem/1.55 var(--font); color: var(--text); background: var(--navy-950); overflow-x: hidden; }
+    /* Latar: langit senja → malam (gradien statis + 2 lapis "ambient" yang hanya bergeser pelan, transform saja) */
+    .langit { position: fixed; inset: 0; z-index: -1; background: radial-gradient(120% 70% at 50% 110%, #FF8A5B 0%, #E9546B 22%, #7B2E8E 45%, var(--navy-900) 72%, var(--navy-950) 100%); }
+    .langit::before, .langit::after { content: ""; position: absolute; inset: -20%; background: radial-gradient(40% 30% at 30% 30%, rgb(47 123 255 / .28), transparent 70%), radial-gradient(30% 25% at 75% 20%, rgb(255 201 60 / .14), transparent 70%); animation: hanyut 18s ease-in-out infinite alternate; will-change: transform; }
+    .langit::after { background: radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent), radial-gradient(1px 1px at 28% 8%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 66% 14%, #fff 50%, transparent), radial-gradient(1px 1px at 84% 30%, #fff 50%, transparent), radial-gradient(1px 1px at 45% 24%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 92% 9%, #fff 50%, transparent); opacity: .55; animation-duration: 26s; }
+    @keyframes hanyut { to { transform: translate3d(3%, -2%, 0) scale(1.04); } }
+
+    .wrap { width: min(100% - 2rem, 34rem); margin-inline: auto; padding: max(1.25rem, env(safe-area-inset-top)) 0 max(2rem, env(safe-area-inset-bottom)); }
+    header.top { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.25rem; }
+    header.top img { width: 44px; height: 44px; border-radius: 12px; }
+    header.top b { display: block; font-size: .95rem; font-weight: 800; letter-spacing: .01em; }
+    header.top span { font-size: .8rem; color: var(--text-2); }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1.25rem; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 6.5vw, 2.1rem); line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+    h1 em { font-style: normal; color: var(--sun-400); }
+    h2 { margin: 0; font-size: clamp(1.15rem, 4.6vw, 1.35rem); line-height: 1.3; font-weight: 800; }
+    p { margin: .5rem 0; }
+    .muted { color: var(--text-2); }
+    .small { font-size: .85rem; }
+
+    .kunci { display: flex; gap: .75rem; align-items: flex-start; margin: 1rem 0; padding: .9rem 1rem; border-radius: 14px; background: rgb(255 201 60 / .12); border: 1px solid rgb(255 201 60 / .35); }
+    .kunci svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--sun-400); margin-top: .1rem; }
+    .kunci b { color: var(--sun-400); }
+    ol.langkah { margin: .75rem 0 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+    ol.langkah li { display: flex; gap: .75rem; align-items: center; font-weight: 700; }
+    ol.langkah li i { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--card-2); font-style: normal; font-size: .85rem; }
+
+    .btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 52px; padding: .75rem 1.4rem; border: 0; border-radius: 999px; font: 800 1rem/1 var(--font); cursor: pointer; color: var(--navy-950); background: linear-gradient(135deg, #FFE27A, var(--sun-400) 45%, var(--sun-500)); box-shadow: 0 8px 24px -8px rgb(255 201 60 / .6); transition: transform .15s var(--ease-out), opacity .2s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .btn:active { transform: scale(.96); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+    .btn--lebar { width: 100%; }
+    .btn--ghost { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); }
+    .aksi { display: flex; gap: .75rem; margin-top: 1.25rem; }
+    .aksi .btn { flex: 1; }
+    :focus-visible { outline: 3px solid var(--blue-200); outline-offset: 3px; }
+
+    label.lbl { display: block; margin: 1rem 0 .4rem; font-weight: 800; font-size: .9rem; }
+    .input, textarea { width: 100%; min-height: 52px; padding: .8rem 1rem; border-radius: 14px; border: 1.5px solid var(--line); background: rgb(6 24 64 / .55); color: var(--text); font: 600 1rem/1.4 var(--font); }
+    textarea { min-height: 8rem; resize: vertical; }
+    .input::placeholder, textarea::placeholder { color: #8D9CC4; }
+    .input:focus, textarea:focus { outline: none; border-color: var(--sun-400); box-shadow: 0 0 0 3px rgb(255 201 60 / .25); }
+    .hitung { display: block; text-align: right; font-size: .75rem; color: var(--text-2); margin-top: .25rem; }
+
+    /* Combobox nama */
+    .cari { position: relative; }
+    .daftar { list-style: none; margin: .5rem 0 0; padding: .25rem; max-height: 15.5rem; overflow: auto; border-radius: 14px; background: rgb(6 24 64 / .8); border: 1px solid var(--line); overscroll-behavior: contain; }
+    .daftar li button { display: block; width: 100%; text-align: left; padding: .65rem .8rem; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: 700 .95rem/1.3 var(--font); cursor: pointer; }
+    .daftar li button small { display: block; font-weight: 500; font-size: .78rem; color: var(--text-2); }
+    .daftar li button:hover, .daftar li button[aria-selected="true"] { background: var(--card-2); }
+    .daftar .kosong { padding: .75rem; color: var(--text-2); font-size: .9rem; }
+    .terpilih { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .5rem; padding: .75rem 1rem; border-radius: 14px; background: var(--card-2); }
+    .terpilih b { display: block; }
+    .terpilih button { flex: none; border: 0; background: none; color: var(--sun-400); font: 800 .85rem var(--font); cursor: pointer; padding: .5rem; }
+    .pin { letter-spacing: .6em; text-align: center; font-size: 1.4rem; font-weight: 800; }
+    .galat { color: var(--err); font-weight: 700; font-size: .9rem; min-height: 1.4em; margin-top: .6rem; }
+
+    /* Pertanyaan */
+    .kemajuan { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; font-size: .8rem; font-weight: 800; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .bar { flex: 1; height: 6px; border-radius: 99px; background: var(--card-2); overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--coral), var(--sun-400)); transform-origin: left; transform: scaleX(0); transition: transform .45s var(--ease-out); }
+    .q { animation: masuk .42s var(--ease-out) both; }
+    .q.keluar { animation: keluar .2s var(--ease-in) both; }
+    @keyframes masuk { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+    @keyframes keluar { to { opacity: 0; transform: translate3d(0, -10px, 0); } }
+    .q__jenis { display: inline-block; margin-bottom: .6rem; padding: .2rem .6rem; border-radius: 99px; background: var(--card-2); font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--sun-400); }
+    .skala { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; margin-top: 1.1rem; }
+    .skala label { position: relative; }
+    .skala input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .skala span { display: grid; place-items: center; aspect-ratio: 1; max-height: 64px; width: 100%; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); font-size: 1.25rem; font-weight: 800; transition: transform .2s var(--ease-pop), background .2s, border-color .2s, color .2s; }
+    .skala input:checked + span { background: var(--sun-400); border-color: var(--sun-400); color: var(--navy-950); transform: scale(1.08); }
+    .skala input:focus-visible + span { outline: 3px solid var(--blue-200); outline-offset: 2px; }
+    .ujung { display: flex; justify-content: space-between; margin-top: .45rem; font-size: .75rem; color: var(--text-2); font-weight: 700; }
+    .aspek { margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+    .aspek:first-of-type { border-top: 0; padding-top: 0; }
+    .aspek b { font-size: .95rem; }
+    .aspek .skala { margin-top: .5rem; gap: .4rem; }
+    .aspek .skala span { max-height: 46px; font-size: 1.05rem; border-radius: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+    .chips label { position: relative; }
+    .chips input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .chips span { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem 1rem; border-radius: 99px; border: 1.5px solid var(--line); background: var(--card); font-weight: 700; font-size: .92rem; transition: transform .2s var(--ease-pop), background .2s, color .2s; }
+    .chips input:checked + span { background: var(--sun-400); border-color: var(--sun-400); color: var(--navy-950); transform: scale(1.04); }
+    .chips input:focus-visible + span { outline: 3px solid var(--blue-200); outline-offset: 2px; }
+
+    /* Menghitung */
+    .proses { text-align: center; padding: 2.5rem 1rem; }
+    .cincin { width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 50%; border: 5px solid var(--card-2); border-top-color: var(--sun-400); animation: putar .9s linear infinite; }
+    @keyframes putar { to { transform: rotate(1turn); } }
+
+    /* Reveal predikat */
+    .hasil { text-align: center; position: relative; overflow: hidden; isolation: isolate; }
+    .hasil .sapa { font-weight: 800; color: var(--text-2); font-size: .95rem; animation: masuk .5s var(--ease-out) both; }
+    .medali { --c1: #FFE89A; --c2: #F5B400; --c3: #A86E00; --pita1: #1F5FD6; --pita2: #E9546B; position: relative; width: min(58vw, 210px); margin: .75rem auto .25rem; aspect-ratio: 1 / 1.25; }
+    .medali[data-k="Silver"] { --c1: #FFFFFF; --c2: #C9D3E3; --c3: #7F8CA6; --pita1: #2F7BFF; --pita2: #11307E; }
+    .medali[data-k="Bronze"] { --c1: #FFD2A8; --c2: #D9833F; --c3: #8A4B1B; --pita1: #0F7A4F; --pita2: #E9546B; }
+    .medali .pita { position: absolute; top: 0; left: 50%; width: 46%; height: 44%; transform: translateX(-50%); }
+    .medali .pita::before, .medali .pita::after { content: ""; position: absolute; top: 0; width: 52%; height: 100%; background: var(--pita1); }
+    .medali .pita::before { left: 0; transform: skewX(14deg); transform-origin: top; background: linear-gradient(90deg, var(--pita1) 50%, var(--pita2) 50%); }
+    .medali .pita::after { right: 0; transform: skewX(-14deg); transform-origin: top; background: linear-gradient(90deg, var(--pita2) 50%, var(--pita1) 50%); }
+    .medali .koin { position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 28%, var(--c1), var(--c2) 48%, var(--c3) 100%); box-shadow: inset 0 0 0 7px rgb(255 255 255 / .28), inset 0 -10px 24px rgb(0 0 0 / .25), 0 18px 40px -10px rgb(0 0 0 / .6); display: grid; place-items: center; overflow: hidden; }
+    .medali .koin::before { content: ""; position: absolute; inset: 14%; border-radius: 50%; border: 2px dashed rgb(255 255 255 / .45); }
+    .medali .koin::after { content: ""; position: absolute; top: -30%; bottom: -30%; width: 30%; left: -60%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .75), transparent); transform: rotate(20deg); }
+    .medali .koin svg { width: 44%; height: 44%; color: rgb(255 255 255 / .92); filter: drop-shadow(0 2px 2px rgb(0 0 0 / .25)); }
+    .hasil.main .medali { animation: jatuh .9s var(--ease-pop) .15s both; }
+    .hasil.main .medali .koin::after { animation: kilau 1.4s var(--ease-out) 1s both; }
+    @keyframes jatuh { 0% { opacity: 0; transform: translate3d(0, -40px, 0) scale(.6) rotate(-10deg); } 60% { opacity: 1; } 100% { transform: none; } }
+    @keyframes kilau { to { left: 130%; } }
+    .sinar { position: absolute; left: 50%; top: 9rem; width: 460px; height: 460px; margin: -230px 0 0 -230px; background: repeating-conic-gradient(from 0deg, rgb(255 201 60 / .16) 0 10deg, transparent 10deg 30deg); border-radius: 50%; -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); z-index: -1; opacity: 0; }
+    .hasil.main .sinar { animation: muncul .8s ease-out .6s both, putar 40s linear infinite; }
+    @keyframes muncul { to { opacity: 1; } }
+    .predikat { margin: .25rem 0 0; font-size: .8rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--text-2); }
+    .kategori { margin: .1rem 0 .25rem; font-size: clamp(2.1rem, 11vw, 3rem); font-weight: 800; line-height: 1.05; background: linear-gradient(180deg, #fff, var(--c, #FFE27A)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hasil.main .predikat, .hasil.main .kategori, .hasil.main .love, .hasil.main .nama { animation: masuk .5s var(--ease-out) both; }
+    .hasil.main .predikat { animation-delay: .75s; } .hasil.main .kategori { animation-delay: .85s; } .hasil.main .nama { animation-delay: .95s; } .hasil.main .love { animation-delay: 1.05s; }
+    .nama { font-weight: 800; font-size: 1.05rem; margin: 0; }
+    .nama small { display: block; font-weight: 600; color: var(--text-2); font-size: .82rem; }
+    .love { display: inline-flex; gap: .35rem; align-items: center; margin-top: .6rem; padding: .35rem .8rem; border-radius: 99px; background: rgb(255 92 138 / .16); color: #FFC2D4; font-weight: 800; font-size: .85rem; }
+    .love svg { width: 1rem; height: 1rem; color: var(--rose); }
+    .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: hujan var(--d) var(--ease-out) var(--t) both; }
+    @keyframes hujan { 0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); } 100% { opacity: 0; transform: translate3d(var(--x), 105vh, 0) rotate(var(--r)); } }
+    .info { margin-top: 1rem; text-align: left; }
+    .info h3 { margin: 0 0 .4rem; font-size: .95rem; font-weight: 800; }
+    .hadiah { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .45rem; }
+    .hadiah li { display: flex; gap: .6rem; align-items: flex-start; font-weight: 700; font-size: .93rem; }
+    .hadiah li::before { content: ""; flex: none; width: 1.15rem; height: 1.15rem; margin-top: .15rem; border-radius: 50%; background: var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23061840' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center / 70% no-repeat; }
+    .catatan { margin-top: .6rem; font-size: .82rem; color: var(--text-2); font-style: italic; }
+    .disclaimer { margin-top: 1rem; padding: .85rem 1rem; border-radius: 14px; background: rgb(6 24 64 / .6); border: 1px dashed var(--line); font-size: .82rem; color: var(--text-2); text-align: left; }
+    .disclaimer b { color: var(--text); }
+    footer { margin-top: 1.5rem; text-align: center; font-size: .75rem; color: var(--text-2); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    [hidden] { display: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+      .confetti { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="langit" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-kunci" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+    <symbol id="i-bintang" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9Z"/></symbol>
+    <symbol id="i-love" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21Z"/></symbol>
+  </svg>
+  <main class="wrap">
+    <header class="top"><img src="/assets/img/logo/ycs2026-logo-96.webp" alt="" width="44" height="44"><div><b>Youth Character Summit 2026</b><span>Evaluasi &amp; Predikat Karakter</span></div></header>
+    <div id="layar" aria-live="polite"></div>
+    <footer>Panitia Youth Character Summit 2026 · Universitas STEKOM</footer>
+  </main>
+  <noscript><p style="padding:1rem">Aktifkan JavaScript untuk mengisi evaluasi.</p></noscript>
+
+  <script>
+  (function () {
+    'use strict';
+    var API = '/api/evaluasi';
+    var SIMPAN = 'ycs-evaluasi';
+    var HADIAH = ['Kalender', 'Sertifikat Finalist', 'Sertifikat Beasiswa', 'Sertifikat Predikat', 'Plakat (untuk sekolah)', 'Publikasi Artikel'];
+    var DISCLAIMER = 'Basis penilaian berasal dari perspektif <b>panitia penyelenggara sekaligus penilai karakter</b> selama kegiatan YCS 2026, bukan penilaian mutlak atas pribadi peserta. Setiap peserta punya keunikan dan kekuatan karakter masing-masing.';
+    var KATEGORI = {Gold: {label: 'Gold Medal', warna: '#FFE27A'}, Silver: {label: 'Silver Medal', warna: '#DCE4F2'}, Bronze: {label: 'Bronze Medal', warna: '#FFC28F'}};
+    var GALAT = {hp_salah: '4 digit No HP tidak cocok dengan data pendaftaran.', terlalu_banyak: 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.', tidak_ditemukan: 'Nama tidak ditemukan. Muat ulang halaman.', validation: 'Ada jawaban yang belum lengkap.', sesi_habis: 'Sesi berakhir. Silakan pilih nama lagi.', busy: 'Server sedang sibuk, coba beberapa detik lagi.', jaringan: 'Koneksi terputus. Periksa internet lalu coba lagi.'};
+
+    var $ = function (s, el) { return (el || document).querySelector(s); };
+    var layar = $('#layar');
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+    var diam = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var data = null;       // {peserta, nilai, aspek}
+    var sesi = baca();     // {id, token, nama, sekolah}
+    var jawaban = {};
+    var langkah = 0;
+
+    function baca() { try { return JSON.parse(localStorage.getItem(SIMPAN) || 'null'); } catch (e) { return null; } }
+    function tulis(v) { try { if (v) localStorage.setItem(SIMPAN, JSON.stringify(v)); else localStorage.removeItem(SIMPAN); } catch (e) {} }
+    var kunciDraf = function () { return SIMPAN + ':draf:' + (sesi && sesi.id); };
+    function simpanDraf() { try { localStorage.setItem(kunciDraf(), JSON.stringify({j: jawaban, l: langkah})); } catch (e) {} }
+    function bacaDraf() { try { var d = JSON.parse(localStorage.getItem(kunciDraf()) || 'null'); if (d) { jawaban = d.j || {}; langkah = d.l || 0; } } catch (e) {} }
+
+    function kirim(body) {
+      return fetch(API, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), cache: 'no-store'})
+        .then(function (r) { return r.json().catch(function () { return {ok: false, error: r.status === 503 ? 'busy' : 'jaringan'}; }); })
+        .catch(function () { return {ok: false, error: 'jaringan'}; });
+    }
+    function tampil(html, fokus) {
+      layar.innerHTML = html;
+      window.scrollTo(0, 0);
+      var f = fokus && $(fokus, layar);
+      if (f) setTimeout(function () { f.focus({preventScroll: true}); }, 60);
+    }
+
+    /* ---------- 1. Pembuka ---------- */
+    function pembuka() {
+      tampil('<section class="card q">' +
+        '<h1>Saatnya lihat <em>Predikat Karaktermu</em></h1>' +
+        '<p class="muted">Terima kasih sudah berproses bersama di Youth Character Summit 2026.</p>' +
+        '<div class="kunci" role="note"><svg aria-hidden="true"><use href="#i-kunci"/></svg><div><b>Isi evaluasi &amp; saran dulu, ya.</b> Predikat karaktermu baru terbuka setelah evaluasi kegiatan terkirim. Hanya ±3 menit, 8 pertanyaan.</div></div>' +
+        '<ol class="langkah"><li><i>1</i>Pilih namamu</li><li><i>2</i>Masukkan 4 digit terakhir No HP</li><li><i>3</i>Isi evaluasi &amp; saran</li><li><i>4</i>Predikatmu terbuka ✨</li></ol>' +
+        '<div class="aksi"><button class="btn btn--lebar" id="mulai" type="button">Mulai isi evaluasi</button></div></section>');
+      $('#mulai').onclick = pilihNama;
+    }
+
+    /* ---------- 2. Pilih nama + verifikasi ---------- */
+    function pilihNama() {
+      tampil('<section class="card q"><h2>Siapa namamu?</h2><p class="muted small">Ketik sebagian nama lalu pilih dari daftar.</p>' +
+        '<div class="cari"><label class="lbl" for="q-nama">Nama peserta</label><input class="input" id="q-nama" type="search" autocomplete="off" placeholder="Memuat daftar nama…" role="combobox" aria-expanded="true" aria-controls="q-daftar" aria-autocomplete="list" disabled>' +
+        '<ul class="daftar" id="q-daftar" role="listbox" aria-label="Daftar peserta"></ul></div>' +
+        '<div id="q-pilih" hidden></div>' +
+        '<div id="q-hp" hidden><label class="lbl" for="q-hp4">4 digit terakhir No HP yang kamu daftarkan</label><input class="input pin" id="q-hp4" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></div>' +
+        '<p class="galat" id="q-galat" role="alert"></p>' +
+        '<div class="aksi"><button class="btn btn--ghost" id="q-kembali" type="button">Kembali</button><button class="btn" id="q-lanjut" type="button" disabled>Lanjut</button></div></section>');
+      var inp = $('#q-nama'), ul = $('#q-daftar'), pilih = null;
+      $('#q-kembali').onclick = pembuka;
+      function render() {
+        var q = inp.value.trim().toLowerCase();
+        var list = data.peserta.filter(function (p) { return !q || (p.nama + ' ' + p.sekolah).toLowerCase().indexOf(q) >= 0; }).slice(0, 60);
+        ul.innerHTML = list.length ? list.map(function (p) { return '<li><button type="button" role="option" data-id="' + esc(p.id) + '">' + esc(p.nama) + '<small>' + esc(p.sekolah) + '</small></button></li>'; }).join('') : '<li class="kosong">Nama tidak ditemukan. Coba ketik nama depan saja.</li>';
+      }
+      function setPilih(p) {
+        pilih = p;
+        $('.cari', layar).hidden = !!p;
+        $('#q-pilih').hidden = !p; $('#q-hp').hidden = !p;
+        $('#q-galat').textContent = '';
+        if (p) {
+          $('#q-pilih').innerHTML = '<div class="terpilih"><div><b>' + esc(p.nama) + '</b><span class="muted small">' + esc(p.sekolah) + '</span></div><button type="button" id="q-ganti">Ganti</button></div>';
+          $('#q-ganti').onclick = function () { setPilih(null); inp.focus(); };
+          setTimeout(function () { $('#q-hp4').focus(); }, 50);
+        }
+        cekLanjut();
+      }
+      function cekLanjut() { $('#q-lanjut').disabled = !(pilih && /^\d{4}$/.test($('#q-hp4').value)); }
+      ul.onclick = function (e) { var b = e.target.closest('button[data-id]'); if (b) setPilih(data.peserta.filter(function (p) { return p.id === b.dataset.id; })[0]); };
+      inp.oninput = render;
+      $('#q-hp4').oninput = function (e) { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); cekLanjut(); };
+      $('#q-hp4').onkeydown = function (e) { if (e.key === 'Enter' && !$('#q-lanjut').disabled) $('#q-lanjut').click(); };
+      $('#q-lanjut').onclick = function () {
+        var b = this; b.disabled = true; b.textContent = 'Memeriksa…';
+        kirim({aksi: 'masuk', id: pilih.id, hp4: $('#q-hp4').value}).then(function (d) {
+          b.textContent = 'Lanjut';
+          if (!d.ok) { $('#q-galat').textContent = (GALAT[d.error] || 'Gagal, coba lagi.') + (d.sisa != null && d.error === 'hp_salah' ? ' Sisa ' + d.sisa + ' percobaan.' : ''); cekLanjut(); return; }
+          sesi = {id: d.id, token: d.token, nama: d.nama, sekolah: d.sekolah}; tulis(sesi);
+          if (d.sudah) return hasil(d.hasil, false);
+          jawaban = {}; langkah = 0; bacaDraf(); pertanyaan();
+        });
+      };
+      muatDaftar().then(function (ok) {
+        if (!ok) { inp.placeholder = 'Gagal memuat. Muat ulang halaman.'; return; }
+        if (!data.peserta.length) { inp.placeholder = 'Data peserta belum tersedia.'; $('#q-galat').textContent = 'Data predikat belum diunggah panitia. Coba lagi nanti.'; return; }
+        inp.disabled = false; inp.placeholder = 'cth. Anna'; render(); inp.focus();
+      });
+    }
+    function muatDaftar() {
+      if (data) return Promise.resolve(true);
+      return fetch(API).then(function (r) { return r.json(); }).then(function (d) { if (d.ok) data = d; return !!d.ok; }).catch(function () { return false; });
+    }
+
+    /* ---------- 3. Pertanyaan ---------- */
+    var SKALA = {q1: ['Tidak berkesan', 'Sangat berkesan'], q4: ['Tidak ada', 'Sangat besar'], q6: ['Sangat kurang', 'Sangat baik']};
+    function daftarQ() {
+      return [
+        {k: 'q1', j: 'Skala 1–5', t: 'Seberapa berkesan pengalaman Anda selama mengikuti Youth Character Summit 2026?', tipe: 'skala'},
+        {k: 'q2', j: 'Jawaban singkat', t: 'Kegiatan atau pengalaman apa yang paling bermakna bagi Anda selama YCS? Mengapa?', tipe: 'teks', min: 3, max: 300, ph: 'cth. Bakti sosial di pantai, karena…'},
+        {k: 'q3', j: 'Boleh pilih lebih dari satu', t: 'Nilai karakter apa yang paling Anda pelajari atau kembangkan selama mengikuti YCS?', tipe: 'pilih'},
+        {k: 'q4', j: 'Skala 1–5', t: 'Apakah YCS memberikan perubahan positif terhadap cara Anda berpikir, bersikap, atau berinteraksi dengan orang lain?', tipe: 'skala'},
+        {k: 'q5', j: 'Jawaban paragraf', t: 'Pelajaran paling penting apa yang akan Anda terapkan dalam kehidupan sehari-hari setelah mengikuti YCS?', tipe: 'paragraf', min: 10, max: 2000, ph: 'Tulis dengan bahasamu sendiri…'},
+        {k: 'q6', j: 'Skala 1–5 per aspek', t: 'Bagaimana penilaian Anda terhadap materi, pemateri, aktivitas, pelayanan panitia, dan penyelenggaraan YCS?', tipe: 'aspek'},
+        {k: 'q7', j: 'Saran & masukan', t: 'Apa saran atau harapan Anda agar Youth Character Summit berikutnya menjadi lebih baik dan berdampak?', tipe: 'paragraf', min: 10, max: 2000, ph: 'Saran jujurmu sangat membantu panitia…'},
+        {k: 'q8', j: 'Jawaban singkat', t: 'Tuliskan satu kalimat singkat yang menggambarkan kesan Anda terhadap YCS 2026.', tipe: 'teks', min: 3, max: 200, ph: 'cth. Sebelas hari yang mengubah cara pandangku.'},
+      ];
+    }
+    function skalaHtml(nama, nilai, ujung) {
+      var s = '<div class="skala" role="radiogroup">';
+      for (var i = 1; i <= 5; i++) s += '<label><input type="radio" name="' + nama + '" value="' + i + '"' + (nilai === i ? ' checked' : '') + ' aria-label="' + i + (i === 1 ? ' — ' + ujung[0] : i === 5 ? ' — ' + ujung[1] : '') + '"><span>' + i + '</span></label>';
+      return s + '</div><div class="ujung" aria-hidden="true"><span>' + ujung[0] + '</span><span>' + ujung[1] + '</span></div>';
+    }
+    function lengkap(q) {
+      var v = jawaban[q.k];
+      if (q.tipe === 'skala') return v >= 1 && v <= 5;
+      if (q.tipe === 'teks' || q.tipe === 'paragraf') return typeof v === 'string' && v.trim().length >= q.min;
+      if (q.tipe === 'pilih') return (v && v.length) || (jawaban.q3lain || '').trim().length > 0;
+      if (q.tipe === 'aspek') return data.aspek.every(function (a) { return v && v[a.k] >= 1; });
+      return false;
+    }
+    function pertanyaan() {
+      var qs = daftarQ(), q = qs[langkah], isi = '';
+      if (q.tipe === 'skala') isi = skalaHtml('s', jawaban[q.k], SKALA[q.k]);
+      if (q.tipe === 'teks') isi = '<input class="input" id="q-teks" maxlength="' + q.max + '" placeholder="' + esc(q.ph) + '" value="' + esc(jawaban[q.k] || '') + '" aria-label="Jawaban"><span class="hitung" id="q-hitung"></span>';
+      if (q.tipe === 'paragraf') isi = '<textarea id="q-teks" maxlength="' + q.max + '" placeholder="' + esc(q.ph) + '" aria-label="Jawaban">' + esc(jawaban[q.k] || '') + '</textarea><span class="hitung" id="q-hitung"></span>';
+      if (q.tipe === 'pilih') {
+        var dipilih = jawaban.q3 || [];
+        isi = '<div class="chips">' + data.nilai.map(function (n) { return '<label><input type="checkbox" value="' + esc(n) + '"' + (dipilih.indexOf(n) >= 0 ? ' checked' : '') + '><span>' + esc(n) + '</span></label>'; }).join('') + '</div>' +
+          '<label class="lbl" for="q-lain">Lainnya (opsional)</label><input class="input" id="q-lain" maxlength="60" placeholder="Nilai lain…" value="' + esc(jawaban.q3lain || '') + '">';
+      }
+      if (q.tipe === 'aspek') {
+        var v = jawaban.q6 || {};
+        isi = data.aspek.map(function (a) { return '<div class="aspek"><b>' + esc(a.l) + '</b>' + skalaHtml('a-' + a.k, v[a.k], SKALA.q6) + '</div>'; }).join('');
+      }
+      tampil('<section class="card q" id="kartu-q">' +
+        '<div class="kemajuan"><span>' + (langkah + 1) + ' / ' + qs.length + '</span><div class="bar" aria-hidden="true"><i id="bar"></i></div></div>' +
+        '<span class="q__jenis">' + esc(q.j) + '</span><h2 id="q-judul">' + esc(q.t) + '</h2>' + isi +
+        '<p class="galat" id="q-galat" role="alert"></p>' +
+        '<div class="aksi"><button class="btn btn--ghost" id="q-kembali" type="button">Kembali</button><button class="btn" id="q-lanjut" type="button">' + (langkah === qs.length - 1 ? 'Kirim &amp; lihat predikat' : 'Lanjut') + '</button></div></section>', q.tipe === 'teks' || q.tipe === 'paragraf' ? '#q-teks' : '#q-judul');
+      $('#q-judul').tabIndex = -1;
+      var bar = $('#bar');
+      bar.style.transform = 'scaleX(' + (langkah / qs.length) + ')';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.transform = 'scaleX(' + ((langkah + 1) / qs.length) + ')'; }); });
+      var kartu = $('#kartu-q');
+      function segar() {
+        var t = $('#q-teks');
+        if (t) { var n = t.value.trim().length; $('#q-hitung').textContent = n < q.min ? 'minimal ' + q.min + ' karakter' : n + ' / ' + q.max; }
+        simpanDraf();
+      }
+      kartu.addEventListener('change', function (e) {
+        var el = e.target;
+        if (el.type === 'radio' && el.name === 's') jawaban[q.k] = +el.value;
+        if (el.type === 'radio' && el.name.indexOf('a-') === 0) { jawaban.q6 = jawaban.q6 || {}; jawaban.q6[el.name.slice(2)] = +el.value; }
+        if (el.type === 'checkbox') jawaban.q3 = [].slice.call(kartu.querySelectorAll('.chips input:checked')).map(function (x) { return x.value; });
+        $('#q-galat').textContent = '';
+        segar();
+        // Skala tunggal: lanjut otomatis setelah jeda singkat (terasa cepat di HP)
+        if (el.type === 'radio' && el.name === 's' && langkah < qs.length - 1) setTimeout(function () { if (lengkap(q)) maju(); }, diam ? 0 : 280);
+      });
+      kartu.addEventListener('input', function (e) {
+        if (e.target.id === 'q-teks') jawaban[q.k] = e.target.value;
+        if (e.target.id === 'q-lain') jawaban.q3lain = e.target.value;
+        segar();
+      });
+      if ($('#q-teks')) segar();
+      $('#q-kembali').onclick = function () { if (langkah === 0) return pilihNama(); langkah--; simpanDraf(); ganti(pertanyaan); };
+      $('#q-lanjut').onclick = function () {
+        if (!lengkap(q)) { $('#q-galat').textContent = q.tipe === 'aspek' ? 'Beri nilai untuk semua aspek, ya.' : q.tipe === 'pilih' ? 'Pilih minimal satu nilai karakter.' : q.tipe === 'skala' ? 'Pilih salah satu angka 1–5.' : 'Jawaban minimal ' + q.min + ' karakter.'; return; }
+        if (langkah === qs.length - 1) return kirimJawaban();
+        maju();
+      };
+      var busy = false;
+      function maju() { if (busy) return; busy = true; langkah++; simpanDraf(); ganti(pertanyaan); }
+    }
+    function ganti(fn) {
+      var k = $('#kartu-q');
+      if (!k || diam) return fn();
+      k.classList.add('keluar');
+      setTimeout(fn, 180);
+    }
+
+    /* ---------- 4. Kirim & reveal ---------- */
+    function kirimJawaban() {
+      tampil('<section class="card proses"><div class="cincin" aria-hidden="true"></div><h2>Menyimpan evaluasimu…</h2><p class="muted small">Sebentar, predikat karaktermu sedang dibuka.</p></section>');
+      var mulai = Date.now();
+      var body = {aksi: 'kirim', id: sesi.id, token: sesi.token, perangkat: /Mobi|Android/i.test(navigator.userAgent) ? 'HP' : 'Komputer',
+        jawaban: {q1: jawaban.q1, q2: (jawaban.q2 || '').trim(), q3: jawaban.q3 || [], q3lain: (jawaban.q3lain || '').trim(), q4: jawaban.q4, q5: (jawaban.q5 || '').trim(), q6: jawaban.q6 || {}, q7: (jawaban.q7 || '').trim(), q8: (jawaban.q8 || '').trim()}};
+      kirim(body).then(function (d) {
+        // Jeda minimal agar animasi "menghitung" terasa, tanpa membuat lambat.
+        setTimeout(function () {
+          if (d.ok) { try { localStorage.removeItem(kunciDraf()); } catch (e) {} return hasil(d.hasil, true); }
+          if (d.error === 'sesi_habis') { tulis(null); sesi = null; return pilihNama(); }
+          langkah = daftarQ().length - 1; pertanyaan();
+          $('#q-galat').textContent = (GALAT[d.error] || 'Gagal menyimpan, coba lagi.') + (d.error === 'validation' ? ' Periksa kembali jawaban sebelumnya.' : '');
+        }, Math.max(0, (diam ? 0 : 1100) - (Date.now() - mulai)));
+      });
+    }
+    function confetti() {
+      if (diam) return '';
+      var warna = ['#FFC93C', '#FF7A59', '#FF5C8A', '#2F7BFF', '#3DDC97', '#FFFFFF'], s = '';
+      for (var i = 0; i < 28; i++) {
+        s += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + warna[i % warna.length] + ';--x:' + ((Math.random() - .5) * 120).toFixed(0) + 'px;--r:' + (Math.random() * 720 - 360).toFixed(0) + 'deg;--d:' + (1.8 + Math.random() * 1.6).toFixed(2) + 's;--t:' + (0.7 + Math.random() * .6).toFixed(2) + 's"></i>';
+      }
+      return '<div class="confetti" aria-hidden="true">' + s + '</div>';
+    }
+    function hasil(h, baru) {
+      var k = KATEGORI[h.kategori] || {label: h.kategori, warna: '#FFE27A'};
+      var love = h.love > 0 ? '<span class="love"><svg aria-hidden="true"><use href="#i-love"/></svg>' + h.love + ' stiker love tambahan dari Tim Leader</span>' : '';
+      tampil('<section class="card hasil main" style="--c:' + k.warna + '" aria-labelledby="h-kategori">' + confetti() +
+        '<div class="sinar" aria-hidden="true"></div>' +
+        '<p class="sapa">' + (baru ? 'Terima kasih sudah mengisi evaluasi! 🎉' : 'Predikat karaktermu') + '</p>' +
+        '<div class="medali" data-k="' + esc(h.kategori) + '" aria-hidden="true"><div class="pita"></div><div class="koin"><svg><use href="#i-bintang"/></svg></div></div>' +
+        '<p class="predikat">Predikat Karakter YCS 2026</p>' +
+        '<p class="kategori" id="h-kategori">' + esc(k.label) + '</p>' +
+        '<p class="nama">' + esc(h.nama) + '<small>' + esc(h.sekolah) + '</small></p>' + love +
+        '<div class="info card" style="margin-top:1.25rem"><h3>Setiap peserta mendapatkan</h3><ul class="hadiah">' + HADIAH.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
+        '<p class="catatan">Sertifikat &amp; hadiah tambahan jika berkesempatan.</p></div>' +
+        '<div class="disclaimer" role="note"><b>Catatan penilaian:</b> ' + DISCLAIMER + '</div>' +
+        '<div class="aksi"><button class="btn btn--ghost" id="h-keluar" type="button">Keluar</button><button class="btn" id="h-bagi" type="button">Bagikan</button></div></section>', '#h-kategori');
+      $('#h-kategori').tabIndex = -1;
+      $('#h-keluar').onclick = function () { tulis(null); sesi = null; pembuka(); };
+      $('#h-bagi').onclick = function () {
+        var t = 'Aku meraih predikat ' + k.label + ' di Youth Character Summit 2026! ✨ #YCS2026 #UniversitasSTEKOM';
+        if (navigator.share) navigator.share({text: t}).catch(function () {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { $('#h-bagi').textContent = 'Teks disalin ✓'; });
+      };
+    }
+
+    /* ---------- Mulai ---------- */
+    if (sesi && sesi.id && sesi.token) {
+      tampil('<section class="card proses"><div class="cincin" aria-hidden="true"></div><p class="muted">Memuat…</p></section>');
+      Promise.all([kirim({aksi: 'lihat', id: sesi.id, token: sesi.token}), muatDaftar()]).then(function (r) {
+        var d = r[0];
+        if (!d.ok || !r[1]) { tulis(null); sesi = null; return pembuka(); }
+        sesi.token = d.token; tulis(sesi);
+        if (d.sudah) return hasil(d.hasil, false);
+        bacaDraf(); pertanyaan();
+      });
+    } else pembuka();
+  })();
+  </script>
+</body>
+</html>
