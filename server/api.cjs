@@ -50,7 +50,7 @@ function buatApi(data, o = {}) {
   const plaza = buatPlaza();
   const pantau = buatPantau({now: o.now});
   // Evaluasi kegiatan + predikat karakter (MRKT-143): halaman khusus di subdomain, predikat terbuka setelah evaluasi terkirim.
-  const evaluasi = buatEvaluasi({app, ubah: () => data.tandai(), rahasia: o.rahasia, now: o.now});
+  const evaluasi = buatEvaluasi({app, duta: () => duta, ubah: () => data.tandai(), rahasia: o.rahasia, now: o.now});
   const gambar = buatGambar(data.dataDir);
   const popupTampil = buatPopupTampil({config: () => app().get('config'), gambar, ambil: o.ambilGambar});
   // Blasting email kode wildcard (server/blast.cjs). SMTP dari env; uji memberi o.smtp tiruan.
@@ -154,7 +154,7 @@ function buatApi(data, o = {}) {
     if (p.perintah === 'monster') return jawab(data.monster.admin({...p.data, token: p.token}));
     if (p.perintah === 'kartu-misi') { const d = kartuMisi.admin(p.data); if (d.ok && p.data && p.data.aksi && p.data.aksi !== 'daftar') app().ctx.logAdmin_('kartu misi ' + p.data.aksi, String(p.data.aksi === 'reset-referral' ? (d.direset || 0) + ' peserta' : p.data.kode || (p.data.kunci ? 'kunci' : 'buka'))); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 404); }
     if (p.perintah === 'blast') { const d = await blast.admin(p.data || {}); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 422); }
-    if (p.perintah === 'evaluasi') { const d = evaluasi.admin(p.data); if (d.ok && p.data && ['impor', 'hapus'].includes(p.data.aksi)) app().ctx.logAdmin_('evaluasi ' + p.data.aksi, String(p.data.aksi === 'impor' ? d.diimpor + ' peserta' : p.data.id)); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 404); }
+    if (p.perintah === 'evaluasi') { const d = evaluasi.admin(p.data); if (d.ok && p.data && !p.data.uji && ['impor', 'hapus'].includes(p.data.aksi)) app().ctx.logAdmin_('evaluasi ' + p.data.aksi, String(p.data.aksi === 'impor' ? d.diimpor + ' peserta' : p.data.id)); return jawab(d, CACHE.tidak, d.ok ? 200 : d.error === 'validation' ? 400 : 404); }
     if (p.perintah === 'pantau') return jawab(laporanPantau(), CACHE.tidak);
     if (p.perintah === 'popup-gambar') { const d = gambar.simpan(p.data && p.data.gambar); if (d.ok) app().ctx.logAdmin_('unggah gambar pop-up', d.url); return jawab(d); }
     if (p.perintah === 'tarik-sheet') {

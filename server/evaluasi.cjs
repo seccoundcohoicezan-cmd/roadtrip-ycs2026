@@ -7,6 +7,7 @@
 //   "Evaluasi YCS"      : satu baris per peserta yang sudah mengisi
 // Repo ini publik: nama/predikat/No HP peserta TIDAK boleh ada di kode; selalu lewat impor admin.
 const crypto = require('node:crypto');
+const {cocokkan} = require('./cocok-nama.cjs');
 
 const TAB_PESERTA = 'Predikat Karakter';
 const TAB_JAWABAN = 'Evaluasi YCS';
@@ -143,24 +144,37 @@ function buatEvaluasi(o) {
       rata: {kesan: rata(5), perubahan: rata(8), ...Object.fromEntries(ASPEK.map(([k], i) => [k, rata(10 + i)]))},
       daftar: ps.map((x) => { const r = jw.get(x.id); return {id: x.id, nama: x.nama, sekolah: x.sekolah, kategori: x.kategori, love: x.love, adaHp: !!x.hp4, terisi: !!r, waktu: r && r[0] instanceof Date ? r[0].toISOString() : r ? String(r[0]) : ''}; }).sort((a, b) => a.nama.localeCompare(b.nama, 'id'))};
   }
-  // peserta: [{nama, sekolah, kategori, love, hp}] → ganti isi tab Predikat Karakter. Jawaban yang sudah masuk tetap (ID = nama+sekolah).
-  function impor(list) {
+  // peserta: [{nama, sekolah, kategori, love, hp}] → ganti isi tab Predikat Karakter. Jawaban yang sudah masuk tetap.
+  // Tiap baris dicocokkan ke database sistem (tab Finalis / Duta): bila cocok, ID = kode duta dan nama/sekolah mengikuti
+  // database (sama dengan Kartu Misi & beranda). Yang tidak cocok tetap diimpor dengan nama dari file, dan dilaporkan.
+  // uji: true → hanya laporan pencocokan, tidak menyimpan.
+  function impor(list, uji) {
     if (!Array.isArray(list) || !list.length || list.length > 5000) return {ok: false, error: 'validation'};
-    const rows = [], lihatId = new Set(), salah = [];
+    const db = o.duta ? o.duta().semua().map((d) => ({kode: d.kode, nama: norm(d.nama), sekolah: norm(d.sekolah)})) : [];
+    const valid = [], salah = [];
     list.forEach((x, i) => {
       const nama = norm(x && x.nama), sekolah = norm(x && x.sekolah), kategori = kategoriDari(x && x.kategori);
-      if (!nama || nama.length > 120 || sekolah.length > 160 || !kategori) { salah.push(i + 1); return; }
-      const id = idDari(nama, sekolah);
-      if (lihatId.has(id)) { salah.push(i + 1); return; }
-      lihatId.add(id);
-      const love = Math.max(0, Math.min(2, Number(x.love) || 0));
-      rows.push([id, "'" + nama, "'" + sekolah, kategori, love, (hp4Dari(x.hp) ? "'" + hp4Dari(x.hp) : '')]);
+      if (!nama || nama.length > 120 || sekolah.length > 160 || !kategori) salah.push(i + 1);
+      else valid.push({baris: i + 1, nama, sekolah, kategori, love: Math.max(0, Math.min(2, Number(x.love) || 0)), hp4: hp4Dari(x.hp)});
     });
+    const hasilCocok = db.length ? cocokkan(valid, db) : valid.map((x, i) => ({i, db: null}));
+    const rows = [], lihatId = new Set(), beda = [], tidakCocok = [];
+    valid.forEach((x, i) => {
+      const d = hasilCocok[i].db;
+      const nama = d ? d.nama : x.nama, sekolah = d ? d.sekolah : x.sekolah, id = d ? d.kode : idDari(x.nama, x.sekolah);
+      if (lihatId.has(id)) { salah.push(x.baris); return; }
+      lihatId.add(id);
+      if (!d && db.length) tidakCocok.push({nama: x.nama, sekolah: x.sekolah});
+      if (d && nama.toLowerCase() !== x.nama.toLowerCase()) beda.push({file: x.nama, database: nama, sekolah});
+      rows.push([id, "'" + nama, "'" + sekolah, x.kategori, x.love, x.hp4 ? "'" + x.hp4 : '']);
+    });
+    const laporan = {cocok: rows.length - tidakCocok.length, tidakCocok, beda, salah, adaDatabase: db.length > 0, jumlahDatabase: db.length};
+    if (uji) return {ok: true, uji: true, ...laporan, jumlah: rows.length};
     if (!rows.length) return {ok: false, error: 'validation', salah};
     const sh = tab(TAB_PESERTA, KOLOM_PESERTA);
     sh.rows.splice(0, sh.rows.length, KOLOM_PESERTA.slice(), ...rows);
     if (o.ubah) o.ubah();
-    return {...ringkas(), diimpor: rows.length, salah};
+    return {...ringkas(), diimpor: rows.length, ...laporan};
   }
   function ekspor() {
     const sh = app().sheets[TAB_JAWABAN];
@@ -181,7 +195,7 @@ function buatEvaluasi(o) {
   function admin(d) {
     d = d || {};
     if (d.aksi === 'ringkas') return ringkas();
-    if (d.aksi === 'impor') return impor(d.peserta);
+    if (d.aksi === 'impor') return impor(d.peserta, d.uji === true);
     if (d.aksi === 'ekspor') return ekspor();
     if (d.aksi === 'hapus') return hapus(d.id);
     return {ok: false, error: 'validation'};

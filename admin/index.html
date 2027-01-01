@@ -791,7 +791,7 @@
             <div class="mon-adm-aksi"><button class="btn btn--cta btn--sm" type="button" id="ev-ekspor"><svg aria-hidden="true" style="width:1rem;height:1rem"><use href="#i-download"/></svg> Ekspor Excel (.xlsx)</button><button class="btn btn--ghost btn--sm" type="button" id="ev-segarkan">Muat ulang</button><button class="btn btn--ghost btn--sm" type="button" id="ev-salin">Salin pesan untuk peserta</button></div>
           </section>
           <section class="set-card" aria-labelledby="g-ev-impor">
-            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-upload"/></svg></span><div><h2 id="g-ev-impor">Impor data predikat</h2><p>Unggah file Excel panitia (<b>DATA KEGIATAN YCS.xlsx</b>): dibaca dari sheet <b>Penilaian Karakter</b> (Nama, Love, Kategori, sekolah) dan No HP dari sheet <b>Data Peserta</b>. Bisa juga satu sheet sederhana berkolom Nama, Sekolah, Kategori, Love, No HP. Impor ulang mengganti daftar predikat; jawaban evaluasi yang sudah masuk tetap aman.</p></div></header>
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-upload"/></svg></span><div><h2 id="g-ev-impor">Impor data predikat</h2><p>Unggah file Excel panitia (<b>DATA KEGIATAN YCS.xlsx</b>): dibaca dari sheet <b>Penilaian Karakter</b> (Nama, Love, Kategori, sekolah) dan No HP dari sheet <b>Data Peserta</b>. Bisa juga satu sheet sederhana berkolom Nama, Sekolah, Kategori, Love, No HP. Nama otomatis dicocokkan dengan database peserta (tab Finalis), termasuk yang ejaannya berbeda/disingkat; nama & sekolah yang tampil mengikuti database. Impor ulang mengganti daftar predikat; jawaban evaluasi yang sudah masuk tetap aman.</p></div></header>
             <label class="btn btn--soft btn--sm" for="ev-file">Pilih file Excel<input type="file" id="ev-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="visually-hidden"></label>
             <p class="field__hint" id="ev-pratinjau" aria-live="polite"></p>
             <button class="btn btn--cta btn--sm" type="button" id="ev-simpan" hidden>Simpan data predikat</button>
@@ -2776,7 +2776,10 @@
         const r = window.YCS_EVALUASI_IMPOR.pesertaDari(pk, dp);
         if (!r.peserta.length) throw new Error('kosong');
         evImpor = r;
-        st.textContent = `${nf.format(r.peserta.length)} peserta terbaca: Gold ${r.perKategori.Gold}, Silver ${r.perKategori.Silver}, Bronze ${r.perKategori.Bronze}. No HP cocok untuk ${nf.format(r.cocokHp)} peserta` + (r.cocokHp < r.peserta.length ? ` (${r.peserta.length - r.cocokHp} lainnya cukup memilih nama)` : '') + '.' + (r.lewat.length ? ` Dilewati ${r.lewat.length}: ${r.lewat.slice(0, 5).map((x) => x.nama + ' (' + x.alasan + ')').join(', ')}.` : '');
+        // Cocokkan ke database sistem (tab Finalis) tanpa menyimpan.
+        const u = await evApi({aksi: 'impor', uji: true, peserta: r.peserta});
+        const db = u.ok && u.adaDatabase ? ` Cocok dengan database peserta: ${nf.format(u.cocok)} dari ${nf.format(u.jumlah)}.` + (u.tidakCocok.length ? ` Tidak ditemukan di database (${u.tidakCocok.length}, tetap diimpor memakai nama di file): ${u.tidakCocok.map((x) => x.nama).join(', ')}.` : '') + (u.beda.length ? ` ${u.beda.length} nama beda ejaan, memakai nama di database: ${u.beda.map((x) => x.file + ' → ' + x.database).join('; ')}.` : '') : '';
+        st.textContent = `${nf.format(r.peserta.length)} peserta terbaca: Gold ${r.perKategori.Gold}, Silver ${r.perKategori.Silver}, Bronze ${r.perKategori.Bronze}. No HP cocok untuk ${nf.format(r.cocokHp)} peserta` + (r.cocokHp < r.peserta.length ? ` (${r.peserta.length - r.cocokHp} lainnya cukup memilih nama)` : '') + '.' + db + (r.lewat.length ? ` Dilewati ${r.lewat.length}: ${r.lewat.slice(0, 5).map((x) => x.nama + ' (' + x.alasan + ')').join(', ')}.` : '');
         $('#ev-simpan').hidden = false;
       } catch (err) { st.textContent = 'File tidak terbaca. Pastikan Excel (.xlsx) dengan sheet "Penilaian Karakter" (kolom Nama & Kategori).'; }
     });
@@ -2788,7 +2791,7 @@
       sibuk(b, false);
       if (!d.ok) { toast(pesan(d)); return; }
       evImpor = null; b.hidden = true; $('#ev-file').value = '';
-      $('#ev-pratinjau').textContent = `${nf.format(d.diimpor)} peserta disimpan.` + (d.salah && d.salah.length ? ` ${d.salah.length} baris ditolak (nama ganda/kategori kosong).` : '');
+      $('#ev-pratinjau').textContent = `${nf.format(d.diimpor)} peserta disimpan` + (d.adaDatabase ? ` (${nf.format(d.cocok)} cocok dengan database peserta).` : '.') + (d.salah && d.salah.length ? ` ${d.salah.length} baris ditolak (nama ganda/kategori kosong).` : '');
       evTerapkan(d);
     });
     $('#ev-ekspor').addEventListener('click', async (e) => {
