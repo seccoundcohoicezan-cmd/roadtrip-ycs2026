@@ -71,16 +71,34 @@ function buatEvaluasi(o) {
   }
   const hasil = (p) => ({nama: p.nama, sekolah: p.sekolah, kategori: p.kategori, love: p.love});
 
+  // Buka/tutup pengisian (admin). Disimpan di state server (primer.json). Belum pernah diatur = terbuka.
+  const st = () => { const s = o.state ? o.state() : (o._st = o._st || {}); s.evaluasi = s.evaluasi || {}; return s.evaluasi; };
+  const terbuka = () => st().buka !== false;
+  // Mode uji coba (admin): token 12 jam dari panel admin; 3 peserta tiruan, jawaban tidak disimpan, berlaku walau ditutup.
+  const UJI = KATEGORI.map((k, i) => ({id: 'uji-' + k.toLowerCase(), nama: 'Peserta Uji Coba (' + k + ')', sekolah: 'Mode uji coba · jawaban tidak disimpan', kategori: k, love: 2 - i, hp4: ''}));
+  const ujiDari = (t) => t.toString(36) + '.' + crypto.createHmac('sha256', rahasia).update('evaluasi-uji|' + t).digest('base64url').slice(0, 24);
+  function ujiSah(tok) {
+    const [t36, sig] = String(tok || '').split('.');
+    const t = parseInt(t36, 36);
+    if (!sig || !Number.isFinite(t) || now() - t > 12 * 3600e3 || t - now() > 60e3) return false;
+    const a = Buffer.from(ujiDari(t)), b = Buffer.from(String(tok));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
   function terkunci(k, maks) { const g = gagal.get(k); if (g && g.sampai < now()) { gagal.delete(k); return false; } return !!g && g.n >= maks; }
   function catatGagal(k, ms) { const g = gagal.get(k) && gagal.get(k).sampai >= now() ? gagal.get(k) : {n: 0, sampai: now() + ms}; g.n++; gagal.set(k, g); return g; }
 
   /* ---------- publik ---------- */
   // Daftar nama untuk dropdown (tanpa predikat & tanpa No HP).
-  function daftar() {
-    const ps = peserta().map((p) => ({id: p.id, nama: p.nama, sekolah: p.sekolah})).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
-    return {ok: true, peserta: ps, nilai: NILAI, aspek: ASPEK.map(([k, l]) => ({k, l}))};
+  function daftar(uji) {
+    const modeUji = ujiSah(uji);
+    const ps = (modeUji ? UJI : peserta()).map((p) => ({id: p.id, nama: p.nama, sekolah: p.sekolah})).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+    return {ok: true, buka: modeUji || terbuka(), uji: modeUji, peserta: ps, nilai: NILAI, aspek: ASPEK.map(([k, l]) => ({k, l}))};
   }
+  const ujiCari = (p) => (ujiSah(p.uji) ? UJI.find((x) => x.id === String(p.id || '')) : null);
   function masuk(p, ip) {
+    const u = ujiCari(p);
+    if (u) return {ok: true, uji: true, buka: true, id: u.id, nama: u.nama, sekolah: u.sekolah, token: tokenDari(u.id, now()), sudah: false};
     const ps = cari(p.id);
     if (!ps) return {ok: false, error: 'tidak_ditemukan'};
     if (terkunci('p:' + ip, BATAS.gagalIp) || terkunci('i:' + ps.id, BATAS.gagalId)) return {ok: false, error: 'terlalu_banyak'};
@@ -93,7 +111,7 @@ function buatEvaluasi(o) {
     }
     gagal.delete('i:' + ps.id);
     const sudah = jawaban().has(ps.id);
-    return {ok: true, id: ps.id, nama: ps.nama, sekolah: ps.sekolah, token: tokenDari(ps.id, now()), sudah, ...(sudah ? {hasil: hasil(ps)} : {})};
+    return {ok: true, buka: terbuka(), id: ps.id, nama: ps.nama, sekolah: ps.sekolah, token: tokenDari(ps.id, now()), sudah, ...(sudah ? {hasil: hasil(ps)} : {})};
   }
   // Periksa isian; kembalikan baris tab Evaluasi atau null.
   function barisDari(ps, j, perangkat) {
@@ -109,10 +127,13 @@ function buatEvaluasi(o) {
       ...ASPEK.map(([k]) => q6[k]), aman(String(j.q7).trim()), aman(norm(j.q8)), norm(perangkat).slice(0, 80)];
   }
   function kirim(p) {
+    const u = ujiCari(p);
+    if (u) return barisDari(u, p.jawaban, p.perangkat) ? {ok: true, uji: true, sudah: true, baru: true, hasil: hasil(u)} : {ok: false, error: 'validation'};
     const ps = cari(p.id);
     if (!ps) return {ok: false, error: 'tidak_ditemukan'};
     if (!tokenSah(ps.id, p.token)) return {ok: false, error: 'sesi_habis'};
     if (jawaban().has(ps.id)) return {ok: true, sudah: true, hasil: hasil(ps)}; // idempoten: kirim ulang tidak menggandakan baris
+    if (!terbuka()) return {ok: false, error: 'ditutup'};
     const baris = barisDari(ps, p.jawaban, p.perangkat);
     if (!baris) return {ok: false, error: 'validation'};
     tab(TAB_JAWABAN, KOLOM_JAWABAN).rows.push(baris);
@@ -121,11 +142,13 @@ function buatEvaluasi(o) {
   }
   // Buka ulang hasil di perangkat yang sama (token tersimpan di perangkat) tanpa verifikasi ulang.
   function lihat(p) {
+    const u = ujiCari(p);
+    if (u) return {ok: true, uji: true, buka: true, id: u.id, nama: u.nama, sekolah: u.sekolah, sudah: false, token: tokenDari(u.id, now())};
     const ps = cari(p.id);
     if (!ps) return {ok: false, error: 'tidak_ditemukan'};
     if (!tokenSah(ps.id, p.token)) return {ok: false, error: 'sesi_habis'};
     const sudah = jawaban().has(ps.id);
-    return {ok: true, id: ps.id, nama: ps.nama, sekolah: ps.sekolah, sudah, token: tokenDari(ps.id, now()), ...(sudah ? {hasil: hasil(ps)} : {})};
+    return {ok: true, buka: terbuka(), id: ps.id, nama: ps.nama, sekolah: ps.sekolah, sudah, token: tokenDari(ps.id, now()), ...(sudah ? {hasil: hasil(ps)} : {})};
   }
   function post(p, ip) {
     if (p.aksi === 'masuk') return masuk(p, ip);
@@ -140,7 +163,7 @@ function buatEvaluasi(o) {
     const rata = (i) => { const v = [...jw.values()].map((r) => Number(r[i])).filter((x) => x >= 1 && x <= 5); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : null; };
     const per = {}; KATEGORI.forEach((k) => { per[k] = {total: 0, terisi: 0}; });
     ps.forEach((x) => { if (per[x.kategori]) { per[x.kategori].total++; if (jw.has(x.id)) per[x.kategori].terisi++; } });
-    return {ok: true, peserta: ps.length, terisi: ps.filter((x) => jw.has(x.id)).length, tanpaHp: ps.filter((x) => !x.hp4).length, perKategori: per,
+    return {ok: true, buka: terbuka(), peserta: ps.length, terisi: ps.filter((x) => jw.has(x.id)).length, tanpaHp: ps.filter((x) => !x.hp4).length, perKategori: per,
       rata: {kesan: rata(5), perubahan: rata(8), ...Object.fromEntries(ASPEK.map(([k], i) => [k, rata(10 + i)]))},
       daftar: ps.map((x) => { const r = jw.get(x.id); return {id: x.id, nama: x.nama, sekolah: x.sekolah, kategori: x.kategori, love: x.love, adaHp: !!x.hp4, terisi: !!r, waktu: r && r[0] instanceof Date ? r[0].toISOString() : r ? String(r[0]) : ''}; }).sort((a, b) => a.nama.localeCompare(b.nama, 'id'))};
   }
@@ -192,12 +215,23 @@ function buatEvaluasi(o) {
     if (o.ubah) o.ubah();
     return ringkas();
   }
+  // Isi template Excel: semua peserta database (tab Finalis) + predikat yang sudah diimpor (bila ada).
+  function template() {
+    const ada = new Map(peserta().map((p) => [p.id, p]));
+    const db = o.duta ? o.duta().semua() : [];
+    const rows = db.map((d) => { const p = ada.get(d.kode); return [norm(d.nama), norm(d.sekolah), p ? p.kategori : '', p ? String(p.love) : '', p && p.hp4 ? p.hp4 : '']; });
+    const lain = peserta().filter((p) => !db.some((d) => d.kode === p.id)).map((p) => [p.nama, p.sekolah, p.kategori, String(p.love), p.hp4]);
+    return {ok: true, kolom: ['Nama', 'Sekolah', 'Kategori', 'Love', 'No HP'], rows: rows.concat(lain).sort((a, b) => a[0].localeCompare(b[0], 'id'))};
+  }
   function admin(d) {
     d = d || {};
     if (d.aksi === 'ringkas') return ringkas();
     if (d.aksi === 'impor') return impor(d.peserta, d.uji === true);
     if (d.aksi === 'ekspor') return ekspor();
     if (d.aksi === 'hapus') return hapus(d.id);
+    if (d.aksi === 'buka') { if (typeof d.buka !== 'boolean') return {ok: false, error: 'validation'}; st().buka = d.buka; if (o.ubah) o.ubah(); return ringkas(); }
+    if (d.aksi === 'uji') return {ok: true, uji: ujiDari(now()), berlakuJam: 12};
+    if (d.aksi === 'template') return template();
     return {ok: false, error: 'validation'};
   }
 

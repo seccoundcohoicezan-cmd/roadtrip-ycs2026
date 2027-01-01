@@ -262,6 +262,12 @@
     .misi-tabel th:nth-child(1), .misi-tabel th:nth-child(2) { width: auto; } .misi-tabel th:nth-child(3) { width: 9rem; } .misi-tabel th:nth-child(4) { width: 14rem; } .misi-tabel th:nth-child(5) { width: 5.5rem; }
     .misi-tabel td { vertical-align: middle; }
     .misi-tabel .icon-btn { width: 1.75rem; height: 1.75rem; }
+    .ev-status { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .75rem; border-radius: 999px; font-weight: 700; font-size: .85rem; background: #FDECEA; color: #A42A1C; }
+    .ev-status::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; }
+    .ev-status--buka { background: #E3F7EC; color: #0F7A4F; }
+    .ev-hp { display: flex; justify-content: center; margin-top: var(--space-3); }
+    .ev-hp__bingkai { width: 360px; max-width: 100%; height: 720px; padding: 10px; border-radius: 38px; background: #0B1220; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .45); }
+    .ev-hp__bingkai iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 28px; background: #061840; }
     .uji-link { display: flex; gap: .5rem; flex-wrap: wrap; }
     .uji-link .input { flex: 1; min-width: 14rem; }
     #spin-card:fullscreen { overflow: auto; padding: 1.5rem; background: var(--navy-900); }
@@ -785,13 +791,26 @@
 
         <section role="tabpanel" id="p-evaluasi" aria-labelledby="t-evaluasi" tabindex="0" hidden>
           <div class="content__head"><div><h1>Evaluasi &amp; Predikat Karakter</h1><p class="muted small">Halaman khusus (tidak ditautkan dari beranda): <a id="ev-link" href="/karakter-ycs/" target="_blank" rel="noopener">/karakter-ycs/</a>. Peserta memilih nama, memasukkan 4 digit terakhir No HP, mengisi 8 pertanyaan evaluasi, lalu predikatnya terbuka. Jawaban tersimpan di server dan tab <b>Evaluasi YCS</b> di Sheet cadangan.</p></div></div>
+          <section class="set-card" aria-labelledby="g-ev-buka">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-lock"/></svg></span><div><h2 id="g-ev-buka">Buka / tutup pengisian</h2><p>Saat <b>dibuka</b>, peserta bisa mengakses dan mengisi evaluasi. Saat <b>ditutup</b>, formulir tidak bisa diisi; peserta yang sudah mengisi tetap bisa melihat predikatnya. Info <b>Coming Soon FKP &amp; YCS 2027</b> dan <b>Priority Ticket FKP 2027</b> selalu tampil di bawah halaman, baik dibuka maupun ditutup.</p></div></header>
+            <div class="mon-adm-aksi" style="align-items:center"><span class="ev-status" id="ev-status" role="status">Memuat…</span><button class="btn btn--cta btn--sm" type="button" id="ev-buka" disabled>…</button></div>
+          </section>
+          <section class="set-card" aria-labelledby="g-ev-uji">
+            <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-play"/></svg></span><div><h2 id="g-ev-uji">Mode uji coba &amp; pratinjau tampilan</h2><p>Coba alur peserta dengan 3 peserta tiruan (Gold, Silver, Bronze) tanpa No HP. Jawaban uji coba <b>tidak disimpan</b> dan tidak masuk ekspor. Mode uji tetap bisa diisi walau pengisian ditutup. Link berlaku 12 jam.</p></div></header>
+            <div class="mon-adm-aksi"><button class="btn btn--cta btn--sm" type="button" id="ev-uji-pratinjau">Tampilkan pratinjau</button><button class="btn btn--soft btn--sm" type="button" id="ev-uji-buka">Buka mode uji di tab baru</button><button class="btn btn--ghost btn--sm" type="button" id="ev-pratinjau-asli">Pratinjau halaman peserta (asli)</button></div>
+            <p class="field__hint" id="ev-uji-info"></p>
+            <div class="ev-hp" id="ev-hp" hidden><div class="ev-hp__bingkai"><iframe id="ev-frame" title="Pratinjau halaman evaluasi peserta" loading="lazy"></iframe></div></div>
+          </section>
           <section class="set-card" aria-labelledby="g-ev-ringkas">
             <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><div><h2 id="g-ev-ringkas">Ringkasan</h2><p id="ev-ringkas">Memuat…</p></div></header>
             <p class="field__hint" id="ev-rata"></p>
-            <div class="mon-adm-aksi"><button class="btn btn--cta btn--sm" type="button" id="ev-ekspor"><svg aria-hidden="true" style="width:1rem;height:1rem"><use href="#i-download"/></svg> Ekspor Excel (.xlsx)</button><button class="btn btn--ghost btn--sm" type="button" id="ev-segarkan">Muat ulang</button><button class="btn btn--ghost btn--sm" type="button" id="ev-salin">Salin pesan untuk peserta</button></div>
+            <p class="field__hint">Ekspor berisi <b>data evaluasi</b> (jawaban 8 pertanyaan per peserta) beserta predikatnya, plus sheet daftar peserta yang belum mengisi.</p>
+            <div class="mon-adm-aksi"><button class="btn btn--cta btn--sm" type="button" id="ev-ekspor"><svg aria-hidden="true" style="width:1rem;height:1rem"><use href="#i-download"/></svg> Ekspor data evaluasi (.xlsx)</button><button class="btn btn--ghost btn--sm" type="button" id="ev-segarkan">Muat ulang</button><button class="btn btn--ghost btn--sm" type="button" id="ev-salin">Salin pesan untuk peserta</button></div>
           </section>
           <section class="set-card" aria-labelledby="g-ev-impor">
             <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-upload"/></svg></span><div><h2 id="g-ev-impor">Impor data predikat</h2><p>Unggah file Excel panitia (<b>DATA KEGIATAN YCS.xlsx</b>): dibaca dari sheet <b>Penilaian Karakter</b> (Nama, Love, Kategori, sekolah) dan No HP dari sheet <b>Data Peserta</b>. Bisa juga satu sheet sederhana berkolom Nama, Sekolah, Kategori, Love, No HP. Nama otomatis dicocokkan dengan database peserta (tab Finalis), termasuk yang ejaannya berbeda/disingkat; nama & sekolah yang tampil mengikuti database. Impor ulang mengganti daftar predikat; jawaban evaluasi yang sudah masuk tetap aman.</p></div></header>
+            <div class="mon-adm-aksi"><button class="btn btn--ghost btn--sm" type="button" id="ev-template"><svg aria-hidden="true" style="width:1rem;height:1rem"><use href="#i-download"/></svg> Unduh template Excel</button></div>
+            <p class="field__hint">Template berisi kolom <b>Nama, Sekolah, Kategori, Love, No HP</b> dan sudah terisi daftar peserta dari database (plus predikat yang sudah diimpor, bila ada). Isi/ubah Kategori (Gold/Silver/Bronze), Love (0–2), dan No HP, lalu unggah kembali di sini.</p>
             <label class="btn btn--soft btn--sm" for="ev-file">Pilih file Excel<input type="file" id="ev-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="visually-hidden"></label>
             <p class="field__hint" id="ev-pratinjau" aria-live="polite"></p>
             <button class="btn btn--cta btn--sm" type="button" id="ev-simpan" hidden>Simpan data predikat</button>
@@ -2738,7 +2757,16 @@
       $('#ev-ringkas').textContent = d.peserta ? `${nf.format(d.terisi)} dari ${nf.format(d.peserta)} peserta sudah mengisi (${Math.round(d.terisi / d.peserta * 100)}%) · Gold ${pk.Gold.terisi}/${pk.Gold.total} · Silver ${pk.Silver.terisi}/${pk.Silver.total} · Bronze ${pk.Bronze.terisi}/${pk.Bronze.total}` + (d.tanpaHp ? ` · ${d.tanpaHp} peserta tanpa No HP (cukup pilih nama)` : '') : 'Belum ada data predikat. Impor file Excel panitia di bawah.';
       const r = d.rata;
       $('#ev-rata').textContent = d.terisi ? `Rata-rata (1–5): kesan ${evRata(r.kesan)} · perubahan positif ${evRata(r.perubahan)} · materi ${evRata(r.materi)} · pemateri ${evRata(r.pemateri)} · aktivitas ${evRata(r.aktivitas)} · pelayanan panitia ${evRata(r.panitia)} · penyelenggaraan ${evRata(r.penyelenggaraan)}` : '';
+      evStatus(d.buka !== false);
       renderEvaluasi();
+    }
+    function evStatus(buka) {
+      const s = $('#ev-status'), b = $('#ev-buka');
+      s.className = 'ev-status' + (buka ? ' ev-status--buka' : '');
+      s.textContent = buka ? 'Pengisian DIBUKA' : 'Pengisian DITUTUP';
+      b.textContent = buka ? 'Tutup pengisian' : 'Buka pengisian';
+      b.dataset.buka = buka ? '1' : '';
+      b.disabled = false;
     }
     async function muatEvaluasi() { evTerapkan(await evApi({aksi: 'ringkas'})); }
     function renderEvaluasi() {
@@ -2751,6 +2779,41 @@
     $('#ev-cari').addEventListener('input', renderEvaluasi);
     $('#ev-filter').addEventListener('change', renderEvaluasi);
     $('#ev-segarkan').addEventListener('click', muatEvaluasi);
+    $('#ev-buka').addEventListener('click', async (e) => {
+      const b = e.currentTarget, buka = !b.dataset.buka;
+      if (!confirm(buka ? 'Buka pengisian evaluasi? Peserta bisa langsung mengisi.' : 'Tutup pengisian evaluasi? Peserta yang belum mengisi tidak bisa mengisi lagi sampai dibuka kembali.')) return;
+      sibuk(b, true); const d = await evApi({aksi: 'buka', buka}); sibuk(b, false);
+      if (!d.ok) { toast(pesan(d)); return; }
+      evStatus(d.buka !== false); toast(d.buka !== false ? 'Pengisian dibuka.' : 'Pengisian ditutup.');
+      if (!$('#ev-hp').hidden && !/uji=/.test($('#ev-frame').src)) $('#ev-frame').src = EV_URL + '/?t=' + Date.now();
+    });
+    let evUji = null;
+    async function evUjiUrl(b) {
+      if (evUji && evUji.sampai > Date.now()) return evUji.url;
+      sibuk(b, true); const d = await evApi({aksi: 'uji'}); sibuk(b, false);
+      if (!d.ok) { toast(pesan(d)); return null; }
+      evUji = {url: EV_URL + '/?uji=' + encodeURIComponent(d.uji), sampai: Date.now() + (d.berlakuJam || 12) * 36e5 - 6e4};
+      $('#ev-uji-info').textContent = 'Link uji coba (berlaku 12 jam): ' + evUji.url;
+      return evUji.url;
+    }
+    function evTampil(url) { $('#ev-hp').hidden = false; $('#ev-frame').src = url; }
+    $('#ev-uji-pratinjau').addEventListener('click', async (e) => { const u = await evUjiUrl(e.currentTarget); if (u) evTampil(u); });
+    $('#ev-uji-buka').addEventListener('click', async (e) => { const w = window.open('', '_blank'); const u = await evUjiUrl(e.currentTarget); if (u && w) { w.opener = null; w.location = u; } else if (w) w.close(); });
+    $('#ev-pratinjau-asli').addEventListener('click', () => evTampil(EV_URL + '/?t=' + Date.now()));
+    $('#ev-template').addEventListener('click', async (e) => {
+      const b = e.currentTarget; sibuk(b, true);
+      const d = await evApi({aksi: 'template'});
+      sibuk(b, false);
+      if (!d.ok) { toast(pesan(d)); return; }
+      const xlsx = JX.buatXlsx([
+        {nama: 'Predikat', rows: [d.kolom, ...d.rows.map((r) => r.map((c) => (c == null ? '' : String(c))))], lebar: [34, 38, 12, 8, 18]},
+        {nama: 'Petunjuk', rows: [['Kolom', 'Isi'], ['Nama', 'Nama peserta (dicocokkan otomatis dengan database, ejaan boleh sedikit beda)'], ['Sekolah', 'Asal sekolah (membantu bila ada nama yang mirip)'], ['Kategori', 'Gold / Silver / Bronze (wajib)'], ['Love', 'Stiker love tambahan dari Tim Leader: 0, 1, atau 2'], ['No HP', 'No HP lengkap atau 4 digit terakhir; kosong = peserta cukup memilih nama'], ['', 'Jangan ubah nama sheet "Predikat" dan baris judul kolom. Unggah kembali di menu Impor data predikat.']], lebar: [14, 90]},
+      ]);
+      const url = URL.createObjectURL(new Blob([xlsx], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      const a = Object.assign(document.createElement('a'), {href: url, download: 'template-predikat-ycs2026.xlsx'});
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`Template diunduh (${nf.format(d.rows.length)} peserta).`);
+    });
     $('#ev-tabel').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-ev-hapus]');
       if (!b || !ev) return;
@@ -2772,7 +2835,7 @@
         const buf = new Uint8Array(await f.arrayBuffer());
         let pk, dp = null;
         try { pk = await JX.bacaXlsx(buf, 'Penilaian Karakter'); try { dp = await JX.bacaXlsx(buf, 'Data Peserta'); } catch (err) { dp = null; } }
-        catch (err) { pk = await JX.bacaXlsx(buf); }
+        catch (err) { try { pk = await JX.bacaXlsx(buf, 'Predikat'); } catch (err2) { pk = await JX.bacaXlsx(buf); } }
         const r = window.YCS_EVALUASI_IMPOR.pesertaDari(pk, dp);
         if (!r.peserta.length) throw new Error('kosong');
         evImpor = r;
