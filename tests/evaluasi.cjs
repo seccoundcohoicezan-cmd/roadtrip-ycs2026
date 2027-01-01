@@ -126,3 +126,29 @@ test('impor workbook panitia: Penilaian Karakter + No HP dari Data Peserta; shee
   assert.deepEqual(s.peserta, [{nama: 'Eka', sekolah: 'SMA 2', kategori: 'Silver Medal', love: 1, hp: '0812 9999 3333'}]);
   assert.throws(() => EI.pesertaDari([['a', 'b']]), /kolom_tidak_ada/);
 });
+
+test('impor dicocokkan ke database Finalis: ejaan beda/disingkat ikut database, ID = kode duta; uji tidak menyimpan', async () => {
+  const {kodeDuta} = require('../server/duta.cjs');
+  const {rute, admin, app} = siapkan();
+  app.sheets.Finalis.rows.push(['Natasya Shakeila', 'SMA NEGERI 1 TEMANGGUNG', '', 'Jawa Tengah', '', '', 'YA'], ['Muhammad Khairul Anam', 'SMA NEGERI 1 INDRALAYA', '', '', '', '', ''],
+    ['Maria Felishia Putri', 'SMA PANGUDI LUHUR ST. YOSEF SURAKARTA', '', '', '', '', ''], ['Safaraz', 'SMA NEGERI 3 SEMARANG', '', '', '', '', ''], ['Intan', 'SMAN 3 KOTA PARE-PARE', '', '', '', '', '']);
+  const file = [
+    {nama: 'Natasya Shakeila Amalia', sekolah: 'SMA NEGERI 1 TEMANGGUNG', kategori: 'Gold', love: 2, hp: '0811112222'},
+    {nama: 'M.Khairul Anam', sekolah: 'SMAN NEGERI 1 INDRALAYA, KAB. OGAN ILIR', kategori: 'Silver', love: 1, hp: '0811113333'},
+    {nama: 'Maria Fellishia Putri', sekolah: 'SMAS PANGUDI LUHUR ST, YOSEF, KOTA SURAKARTA', kategori: 'Bronze', hp: '0811114444'},
+    {nama: 'Safaraz Aufa Azalia Dwianto', sekolah: 'SMA NEGERI 07 SEMARANG', kategori: 'Bronze', hp: '0811115555'}, // sekolah beda → jangan dipaksa cocok
+    {nama: 'Orang Baru', sekolah: 'SMA 9', kategori: 'Silver', hp: '0811116666'},
+  ];
+  const u = (await admin({aksi: 'impor', uji: true, peserta: file})).body;
+  assert.equal(u.uji, true); assert.equal(u.cocok, 3); assert.deepEqual(u.tidakCocok.map((x) => x.nama), ['Safaraz Aufa Azalia Dwianto', 'Orang Baru']);
+  assert.equal(app.sheets['Predikat Karakter'], undefined); // uji tidak menyimpan
+  const im = (await admin({aksi: 'impor', peserta: file})).body;
+  assert.equal(im.diimpor, 5); assert.equal(im.cocok, 3);
+  const g = (await rute['GET evaluasi'].fn(null, '', new URL('http://x'))).body;
+  const natasya = g.peserta.find((p) => p.nama === 'Natasya Shakeila');
+  assert.equal(natasya.id, kodeDuta('Natasya Shakeila', 'SMA NEGERI 1 TEMANGGUNG'));
+  assert.ok(g.peserta.some((p) => p.nama === 'Muhammad Khairul Anam' && p.sekolah === 'SMA NEGERI 1 INDRALAYA'));
+  assert.ok(!g.peserta.some((p) => p.nama === 'Intan')); // di database tapi tanpa predikat → tidak tampil
+  const m = await kirim(rute, {aksi: 'masuk', id: natasya.id, hp4: '2222'});
+  assert.equal(m.kode, 200);
+});
