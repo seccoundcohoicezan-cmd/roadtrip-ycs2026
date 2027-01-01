@@ -784,7 +784,7 @@
         </section>
 
         <section role="tabpanel" id="p-evaluasi" aria-labelledby="t-evaluasi" tabindex="0" hidden>
-          <div class="content__head"><div><h1>Evaluasi &amp; Predikat Karakter</h1><p class="muted small">Halaman khusus (tidak ditautkan dari beranda): <a id="ev-link" href="/evaluasi/" target="_blank" rel="noopener">/evaluasi/</a>. Peserta memilih nama, memasukkan 4 digit terakhir No HP, mengisi 8 pertanyaan evaluasi, lalu predikatnya terbuka. Jawaban tersimpan di server dan tab <b>Evaluasi YCS</b> di Sheet cadangan.</p></div></div>
+          <div class="content__head"><div><h1>Evaluasi &amp; Predikat Karakter</h1><p class="muted small">Halaman khusus (tidak ditautkan dari beranda): <a id="ev-link" href="/karakter-ycs/" target="_blank" rel="noopener">/karakter-ycs/</a>. Peserta memilih nama, memasukkan 4 digit terakhir No HP, mengisi 8 pertanyaan evaluasi, lalu predikatnya terbuka. Jawaban tersimpan di server dan tab <b>Evaluasi YCS</b> di Sheet cadangan.</p></div></div>
           <section class="set-card" aria-labelledby="g-ev-ringkas">
             <header class="set-card__head"><span class="set-card__icon" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><div><h2 id="g-ev-ringkas">Ringkasan</h2><p id="ev-ringkas">Memuat…</p></div></header>
             <p class="field__hint" id="ev-rata"></p>
@@ -2727,8 +2727,8 @@
 
     /* ---------- Evaluasi & Predikat Karakter (MRKT-143) ---------- */
     const evApi = (d) => api('admin-primer', {perintah: 'evaluasi', data: d});
-    const EV_URL = 'https://karakter-ycs.topstar.id/';
-    $('#ev-link').href = EV_URL; $('#ev-link').textContent = EV_URL.replace('https://', '').replace(/\/$/, '');
+    const EV_URL = location.origin + '/karakter-ycs';
+    $('#ev-link').href = EV_URL; $('#ev-link').textContent = EV_URL.replace(/^https?:\/\//, '');
     let ev = null, evImpor = null;
     const evRata = (v) => (v == null ? '–' : String(v).replace('.', ','));
     function evTerapkan(d) {
